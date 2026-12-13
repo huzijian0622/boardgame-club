@@ -9,7 +9,7 @@ export async function memberId(accessToken,authApi,deny=()=>null){
   const reason=String(e.error||e.code||'')
   if(/unauthenticated|invalid_token|token_expired/i.test(reason))return deny('AUTH_EXPIRED')
   if(reason==='SDK_UPGRADE_REQUIRED')return deny('AUTH_SDK')
-  return deny('AUTH_PROVIDER')
+  return deny('AUTH_PROVIDER_'+(/^[a-zA-Z0-9_.]{1,40}$/.test(reason)?reason:e.name==='TypeError'?'TYPE':'OTHER'))
  }
  if(profile.data?.sub||profile.data?.uid)profile=profile.data
  const id=profile.sub||profile.uid
