@@ -57,7 +57,7 @@ export async function main(event,context){
     }
    }
   }
-  return await shared(store,{uid,isAnonymous:anonymous},event)
+  return await shared(store,{uid},event)
  }catch(e){
   const code=/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(String(e.code)+' '+e.message)?'DB_CONFIG':stage
   console.error('boardclubV2',code)
