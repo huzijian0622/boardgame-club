@@ -1,0 +1,33 @@
+name: CloudBase Health
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/health.mjs", ".github/workflows/health.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: cloudbase-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Check CloudBase
+        env:
+          TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}
+          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
+          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
+          TCB_REGION: ${{ vars.TCB_REGION }}
+          PGDOC_PRIVATE_COLLECTION: ${{ vars.PGDOC_PRIVATE_COLLECTION }}
+        run: node scripts/health.mjs
