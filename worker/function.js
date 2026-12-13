@@ -1,18 +1,30 @@
 import {memberId} from './identity.js'
+import {Auth} from '@cloudbase/js-sdk/oauth'
 import sdk from '@cloudbase/node-sdk'
 import {webcrypto} from 'node:crypto'
 import {shared} from './shared.js'
 globalThis.crypto??=webcrypto
+const env='insufficient-quail-d2c4637511257'
+const profiles=new Auth({env,clientId:env,request:async(path,options)=>{
+ const credentials=await options.getCredentials()
+ const response=await fetch('https://'+env+'.api.tcloudbasegateway.com/auth'+path,{
+  headers:{Authorization:'Bearer '+credentials.access_token,'X-SDK-Version':'@cloudbase/js-sdk/'+sdk.version},
+  redirect:'error',signal:AbortSignal.timeout(6500)
+ })
+ const data=await response.json()
+ if(!response.ok||data.code||data.error)throw {error:data.error||data.code||'HTTP_'+response.status}
+ return data
+}})
 let app
 export async function main(event,context){
  // The invocation context is supplied by CloudBase. Never accept identities from event data.
  let stage='INIT'
  try{
-  app??=sdk.init({region:'ap-shanghai',env:'insufficient-quail-d2c4637511257'})
+  app??=sdk.init({region:'ap-shanghai',env})
   let uid,reason='AUTH_MISSING'
   if(event?.memberProof){
    stage='IDENTITY_SERVICE'
-   uid=await memberId(event.memberProof,app.auth().oauthInstance.authApi,code=>{reason=code;return null})
+   uid=await memberId(event.memberProof,profiles,code=>{reason=code;return null})
   }else{
    stage='AUTH_CONTEXT'
    const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)
