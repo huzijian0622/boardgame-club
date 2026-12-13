@@ -1,0 +1,19 @@
+{
+  "name": "kaiju-club",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.27.3",
+    "lucide-react": "^1.31.0",
+    "qrcode": "^1.5.4",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@cloudbase/manager-node": "5.10.9"
+  }
+}

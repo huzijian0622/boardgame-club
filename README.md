@@ -1,2 +1,15 @@
 # boardgame-club
 桌游社 · 桌游管理与组局预约平台
+# 桌游社 H5
+
+访客模拟版，数据仅保存在本机。使用独立 CloudBase 静态托管环境，根目录的同名文件会被覆盖，未清理历史文件。
+
+## 初次设置
+1. 在 https://console.cloud.tencent.com/tcb 选择环境，开通静态网站托管，记录环境 ID、地域和静态托管桶名。注意不要选成云存储桶。
+2. 打开 https://console.cloud.tencent.com/cam ，进入用户列表，新建自定义子用户 boardgame-deploy，仅开启编程访问。不要给管理员权限。
+3. 在策略中新建自定义策略，通过策略生成器选择云开发环境查询及静态托管查询（DescribeEnvInfo、DescribeStaticStore），按控制台支持范围限定到目标环境；再为该环境的静态托管桶对象配置 COS PutObject 上传权限。实际所需权限会随托管类型变化，若某项操作无法限定资源，先核实后再授权。将策略关联给子用户。
+4. 在子用户的安全凭证中创建 API 密钥，仅保存到 GitHub 仓库的 Actions Secrets，勿提交到 Git。填写 TCB_ENV_ID、TENCENTCLOUD_SECRET_ID、TENCENTCLOUD_SECRET_KEY。可在 Actions Variables 填写 TCB_REGION，如 ap-shanghai。
+5. 将本目录内容（含 .github/workflows/deploy.yml）合并到仓库根目录，避免覆盖已有改动。main 推送后会自动部署；也可在 Actions → CloudBase H5 → Run workflow 选择 main。未配置完整时仅检查构建，日志有跳过提示。
+6. 发布后用 HTTPS 域名在手机验收，页尾可生成分享二维码。访问失败检查域名、备案、HTTPS 和托管配置。上传失败时核对授权目标和具体拒绝的操作，不要直接授予全局管理权限。
+## 本地验证和回退
+使用 Node.js 22，依次运行 npm ci、npm run build、node scripts/check.mjs。回退时在 GitHub 上还原相应合并提交，检查变更再合并到 main。
