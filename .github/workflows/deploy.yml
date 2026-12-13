@@ -2,6 +2,7 @@ name: CloudBase H5
 on:
   push:
     branches: [main]
+    paths-ignore: ["scripts/backend.mjs", ".github/workflows/backend.yml"]
   workflow_dispatch:
 permissions:
   contents: read

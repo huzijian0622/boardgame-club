@@ -1,0 +1,32 @@
+name: CloudBase Backend
+on:
+  push:
+    branches: [main]
+    paths: ["scripts/backend.mjs", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cloudbase-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Deploy to CloudBase
+        env:
+          TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}
+          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
+          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
+          TCB_REGION: ${{ vars.TCB_REGION }}
+        run: node scripts/backend.mjs
