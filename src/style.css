@@ -330,3 +330,47 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .memberLogin{color:#c4f966;font-size:14px;font-weight:700;white-space:nowrap}.pad [role=alert]{color:#ffb49f;margin-top:12px}
+.leadIn{display:flex;align-items:center;gap:14px;min-width:0}
+.rewardBox{margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:#241c12;border:1px solid #8d6a32}
+.rewardBox p{color:#d9c4a2;font-size:.86rem;margin:4px 0 10px}
+.rewardBox .subhead small{margin-left:8px;color:#e7b15a;font-weight:650}
+.rewardActs{display:flex;gap:8px;flex-wrap:wrap}
+.rewardActs .btn{height:36px;padding:0 12px}
+.mallBtn{height:40px;padding:0 12px 0 11px;border-radius:999px;background:#243044;border:1px solid #8d6a32;color:#f6e2b8;font-weight:750;font-size:.9rem;gap:6px;flex-shrink:0}
+.mallBtn svg{width:18px;height:18px;color:#e7b15a}
+.mallBtn em{font-style:normal;min-width:18px;height:20px;padding:0 6px;border-radius:99px;background:#e7b15a;color:#2a1c08;font:750 12px/20px Arial,sans-serif;display:grid;place-items:center}
+.mallBtn:hover:not(:disabled){background:#2d3c56}
+dialog[aria-label="购物商城"]{width:min(880px,94vw)}
+.mallHead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.mallHead .modalTitle{margin-bottom:0}
+.coinPill{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:999px;background:#2a2116;border:1px solid #8d6a32;color:#f6e2b8;flex-shrink:0}
+.coinPill svg{width:16px;height:16px;color:#e7b15a}
+.coinPill strong{color:#e7b15a;font-size:1.05rem}
+.mallTabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.mallTabs button{height:34px;padding:0 12px;border-radius:999px;border:1px solid #37445a;background:#182433;font-size:.86rem}
+.mallTabs button.chosen{background:#e7b15a;color:#2a1c08;border-color:#e7b15a;font-weight:700}
+.prizeGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.prize{display:flex;gap:12px;padding:12px;border-radius:16px;background:#141f30;border:1px solid #2c3b50;align-items:stretch}
+.prize img,.prizeMark{width:92px;height:72px;border-radius:10px;flex-shrink:0;object-fit:cover}
+.prizeMark{display:grid;place-items:center;background:#2a2116;color:#e7b15a}
+.prizeMark svg{width:26px;height:26px}
+.prize>div{min-width:0;flex:1;display:flex;flex-direction:column}
+.prizeTitle{display:flex;align-items:center;gap:8px}
+.prizeTitle b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prizeTitle em{font-style:normal;font-size:.72rem;color:#e7b15a;background:#3a2c18;border-radius:6px;padding:2px 6px;flex-shrink:0}
+.prize p{color:var(--muted);font-size:.8rem;line-height:1.45;margin:6px 0 8px}
+.prizeFoot{display:flex;align-items:center;gap:8px;margin-top:auto}
+.prizeFoot span{color:#e7b15a;font-weight:750}
+.prizeFoot small{color:#8ea0b8}
+.prizeFoot .btn{margin-left:auto;height:32px;padding:0 12px}
+.redeemLog{display:flex;flex-direction:column}
+.redeemLog>div{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.redeemLog svg{width:18px;height:18px;color:#e7b15a}
+.redeemLog small{display:block;color:var(--muted);margin-top:4px}
+@media(max-width:790px){
+ .leadIn{gap:8px}
+ .mallBtn{height:34px;padding:0 9px}
+ .mallBtn span{display:none}
+ .prizeGrid{grid-template-columns:1fr}
+ .mallHead{flex-direction:column}
+}
