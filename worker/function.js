@@ -42,7 +42,7 @@ export async function main(event,context){
   const store={
    async read(){
     stage='DB_READ'
-    const result=await table.where({_id:'club'}).limit(1).get()
+    const result=await table.where({_id:app.database().command.in(['club'])}).limit(1).get()
     if(!Array.isArray(result.data))throw Error('Unexpected database response')
     return result.data[0]
    },
@@ -61,6 +61,6 @@ export async function main(event,context){
  }catch(e){
   const code=/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(String(e.code)+' '+e.message)?'DB_CONFIG':stage
   console.error('boardclubV2',code)
-  return {code,error:'共享大厅连接失败，请稍后重试。'}
+  const reason=String(e.code||e.name);const detail=/^[a-zA-Z0-9_.-]{1,48}$/.test(reason)?reason:'UNKNOWN';return {code:code+'_'+detail,error:'共享大厅连接失败（'+code+'_'+detail+'）'}
  }
 }
