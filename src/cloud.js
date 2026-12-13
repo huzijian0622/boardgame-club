@@ -4,7 +4,10 @@ const app=cloudbase.init({env,region:__CLUB_REGION__})
 const auth=app.auth({persistence:'local'})
 const messages={
  IDENTITY_SERVICE:'身份服务暂时无法连接，请重试。',
- AUTH:'登录状态已失效，请重新验证邮箱。',
+ AUTH:'云端返回旧版身份提示，请联系社长。',
+ AUTH_CONTEXT:'无法读取云端身份。',
+ SESSION_EMPTY:'登录信息已失效，请重新验证邮箱。',
+ SESSION_GATEWAY:'登录服务要求重新验证邮箱。',
  AUTH_MISSING:'没有收到登录信息，请刷新页面。',
  AUTH_INPUT:'登录信息不完整，请刷新页面。',
  AUTH_GUEST:'当前为访客身份，请重新登录。',
@@ -45,8 +48,9 @@ window.clubCloud={
  },
  async sync(action,revision,retried=false){
   try{
-   const {accessToken}=await auth.getAccessToken()
-   if(!accessToken)return failure('AUTH')
+   const login=await auth.getAccessToken()
+   const accessToken=typeof login==='string'?login:login?.accessToken||login?.access_token
+   if(!accessToken)return failure('SESSION_EMPTY')
    const res=await app.callFunction({name:'boardclubV2',data:{action,revision,memberProof:accessToken}})
    if(res.code&&!res.result)throw res
    const data=typeof res.result==='string'?JSON.parse(res.result):res.result
@@ -60,7 +64,7 @@ window.clubCloud={
   }catch(e){
    const reason=String(e?.code)+' '+String(e?.message)
    if(/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(reason))return failure('DB_CONFIG')
-   if(/NOT_LOGIN|INVALID_ACCESS_TOKEN|TOKEN_EXPIRED|UNAUTHENTICATED/i.test(reason))return failure('AUTH')
+   if(/NOT_LOGIN|INVALID_ACCESS_TOKEN|TOKEN_EXPIRED|UNAUTHENTICATED/i.test(reason))return failure('SESSION_GATEWAY')
    if(/timeout|TIME_LIMIT|timed out/i.test(reason))return failure('TIMEOUT')
    if(navigator.onLine===false||/fetch failed|failed to fetch|networkerror/i.test(reason))return failure('NETWORK')
    return failure('FUNCTION')

@@ -9,17 +9,17 @@ export async function main(event,context){
  let stage='INIT'
  try{
   app??=sdk.init({env:process.env.TCB_ENV||process.env.SCF_NAMESPACE})
-  stage='AUTH'
-  const caller=app.auth().getUserInfo()
-  const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)
-  let uid=runtime.TCB_UUID||caller.uid||context?.extendedContext?.userId
-  const anonymous=caller.isAnonymous||String(runtime.TCB_ISANONYMOUS_USER)==='true'||runtime.LOGINTYPE==='ANONYMOUS'
-  let reason=anonymous?'AUTH_GUEST':'AUTH_MISSING'
-  if(!uid&&!anonymous&&event?.memberProof){
+  let uid,reason='AUTH_MISSING'
+  if(event?.memberProof){
    stage='IDENTITY_SERVICE'
    uid=await memberId(event.memberProof,process.env.TCB_ENV,fetch,code=>{reason=code;return null})
+  }else{
+   stage='AUTH_CONTEXT'
+   const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)
+   if(String(runtime.TCB_ISANONYMOUS_USER)==='true'||runtime.LOGINTYPE==='ANONYMOUS')reason='AUTH_GUEST'
+   else uid=runtime.TCB_UUID
   }
-  if(!uid||anonymous){
+  if(!uid){
    console.warn('boardclubV2 identity',reason)
    return {error:'无法确认当前登录身份（'+reason+'）',code:reason}
   }
