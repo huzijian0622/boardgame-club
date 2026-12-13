@@ -10,7 +10,11 @@ export async function memberId(accessToken,env,request=fetch,deny=()=>null){
  if(response.status===403)return deny('AUTH_FORBIDDEN')
  if(!response.ok)throw Error('Identity provider unavailable')
  const body=await response.json()
- if(body.error||body.code)return deny('AUTH_PROVIDER')
+ if(body.error||body.code&&!['0','200','SUCCESS'].includes(String(body.code))){
+  const value=String(body.error||body.code)
+  const code=/^[a-zA-Z_][a-zA-Z_0-9.]{1,38}$|^[0-9]{1,7}$/.test(value)?value:'UNKNOWN'
+  return deny('AUTH_PROVIDER_'+code)
+ }
  const profile=body.data?.sub||body.data?.uid?body.data:body
  const id=profile.sub||profile.uid
  if(profile.is_anonymous)return deny('AUTH_GUEST')
