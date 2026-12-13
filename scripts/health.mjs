@@ -7,7 +7,7 @@ const api=manager.init({...config,envId:env})
 const fn='boardclubV2'
 // Only report predefined error categories. Never print raw events, SDK responses or logs.
 function classify(value){
- return [...new Set(String(value).match(/fetch failed|Missing credentials|MISSING_CREDENTIALS|INVALID_PARAMS|env must|env not|MODULE_NOT_FOUND|Cannot find module|permission|unauthorized|not allowed|not found|invalid signature|invalid request|access denied|timeout|timed out|TypeError|ReferenceError|SyntaxError|not defined|cannot read properties|is not a function|collection does not exist|function not exist|internal error|function error|not supported|ECONNRESET|ENOTFOUND|超时|未授权|权限|不存在|调用失败|初始化失败|鉴权失败|没有开通|tcb:[A-Z][a-zA-Z]+/ig)||[])]
+ return [...new Set(String(value).match(/Body is unusable|already been read|Body has already|Failed to parse URL|Cannot convert argument|Headers.append|Invalid URL|Cannot convert|non ISO-8859-1|byteString|fetch failed|Missing credentials|MISSING_CREDENTIALS|INVALID_PARAMS|env must|env not|MODULE_NOT_FOUND|Cannot find module|permission|unauthorized|not allowed|not found|invalid signature|invalid request|access denied|timeout|timed out|TypeError|ReferenceError|SyntaxError|not defined|cannot read properties|is not a function|collection does not exist|function not exist|internal error|function error|not supported|ECONNRESET|ENOTFOUND|超时|未授权|权限|不存在|调用失败|初始化失败|鉴权失败|没有开通|tcb:[A-Z][a-zA-Z]+/ig)||[])]
 }
 async function check(label,work){
  try{console.log(label,await work())}
@@ -26,6 +26,6 @@ await check('status',async()=>{
 await check('function call',async()=>{
  const client=sdk.init({...config,env})
  const {result}=await client.callFunction({name:fn,data:{action:{type:'health'}}})
- return result?.health|| (result?.error==='请重新登录会员账号'?'login required':'response received')
+ return result?.code==='AUTH'||result?.error==='请重新登录会员账号'?'login required':'response received'
 })
 process.exit()
