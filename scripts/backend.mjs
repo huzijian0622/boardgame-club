@@ -14,7 +14,7 @@ await run('function lookup',async()=>{
 })
 import {resolve} from 'node:path'
 if(!process.exitCode)await run('function deploy',async()=>{
- const config={func:{name:fn,handler:'index.main',timeout:15,memorySize:512},functionPath:resolve('.function'),deployMode:'zip'}
+ const config={func:{name:fn,handler:'index.main',timeout:15,memorySize:1024},functionPath:resolve('.function'),deployMode:'zip'}
  if(exists)await app.functions.updateFunctionCode(config)
  else await app.functions.createFunction(config)
 })
