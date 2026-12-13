@@ -3,6 +3,7 @@ const env=__CLUB_ENV__
 const app=cloudbase.init({env,region:__CLUB_REGION__})
 const auth=app.auth({persistence:'local'})
 const messages={
+ IDENTITY_SERVICE:'身份服务暂时无法连接，请重试。',
  AUTH:'未能确认社员身份，请换用邮箱重新登录。',
  DB_CONFIG:'共享大厅还没有数据库访问权限，请联系社长。',
  DB_READ:'无法读取大厅数据，请稍后重试。',
@@ -35,7 +36,9 @@ window.clubCloud={
  },
  async sync(action,revision){
   try{
-   const res=await app.callFunction({name:'boardclubV2',data:{action,revision}})
+   const {accessToken}=await auth.getAccessToken()
+   if(!accessToken)return failure('AUTH')
+   const res=await app.callFunction({name:'boardclubV2',data:{action,revision,memberProof:accessToken}})
    if(res.code&&!res.result)throw res
    const data=typeof res.result==='string'?JSON.parse(res.result):res.result
    if(data?.code&&Object.prototype.hasOwnProperty.call(messages,data.code))return failure(data.code)

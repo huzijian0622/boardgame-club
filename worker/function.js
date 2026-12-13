@@ -1,3 +1,4 @@
+import {memberId} from './identity.js'
 import sdk from '@cloudbase/node-sdk'
 import {webcrypto} from 'node:crypto'
 import {shared} from './shared.js'
@@ -11,8 +12,12 @@ export async function main(event,context){
   stage='AUTH'
   const caller=app.auth().getUserInfo()
   const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)
-  const uid=runtime.TCB_UUID||caller.uid||context?.extendedContext?.userId
+  let uid=runtime.TCB_UUID||caller.uid||context?.extendedContext?.userId
   const anonymous=caller.isAnonymous||String(runtime.TCB_ISANONYMOUS_USER)==='true'||runtime.LOGINTYPE==='ANONYMOUS'
+  if(!uid&&!anonymous&&event?.memberProof){
+   stage='IDENTITY_SERVICE'
+   uid=await memberId(event.memberProof,process.env.TCB_ENV)
+  }
   if(!uid||anonymous)return {error:'未能确认社员身份，请重新登录。',code:'AUTH'}
   if(process.env.TCB_ENV&&!process.env.SCF_NAMESPACE&&!process.env.CLOUDBASE_APIKEY)
    return {error:'共享大厅尚未配置数据库访问权限，请联系社长。',code:'DB_CONFIG'}
