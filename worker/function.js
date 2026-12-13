@@ -8,7 +8,7 @@ export async function main(event,context){
  // The invocation context is supplied by CloudBase. Never accept identities from event data.
  let stage='INIT'
  try{
-  app??=sdk.init({env:process.env.TCB_ENV||process.env.SCF_NAMESPACE})
+  app??=sdk.init({endPointMode:'CLOUD_API',region:'ap-shanghai',env:process.env.TCB_ENV||process.env.SCF_NAMESPACE})
   let uid,reason='AUTH_MISSING'
   if(event?.memberProof){
    stage='IDENTITY_SERVICE'
