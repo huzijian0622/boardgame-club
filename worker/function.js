@@ -15,12 +15,12 @@ const profiles=new Auth({env,clientId:env,request:async(path,options)=>{
  if(!response.ok||data.code||data.error)throw {error:data.error||data.code||'HTTP_'+response.status}
  return data
 }})
-let app
+
 export async function main(event,context){
  // The invocation context is supplied by CloudBase. Never accept identities from event data.
  let stage='INIT'
  try{
-  app??=sdk.init({region:'ap-shanghai',env})
+
   let uid,reason='AUTH_MISSING'
   if(event?.memberProof){
    stage='IDENTITY_SERVICE'
@@ -38,18 +38,33 @@ export async function main(event,context){
   if(process.env.TCB_ENV&&!process.env.SCF_NAMESPACE&&!process.env.CLOUDBASE_APIKEY)
    return {error:'共享大厅尚未配置数据库访问权限，请联系社长。',code:'DB_CONFIG'}
   stage='DB_READ'
-  const table=app.database().collection('boardclub_v2')
+  const endpoint='https://'+env+'.api.tcloudbasegateway.com/v1/database/instances/(default)/databases/(default)/collections/boardclub_v2/documents'
+  async function documents(method,body){
+   const query=method==='GET'?'?limit=1&query='+encodeURIComponent(JSON.stringify({_id:{$in:['club']}})):''
+   const response=await fetch(endpoint+query,{method,redirect:'error',signal:AbortSignal.timeout(6000),
+    headers:{Authorization:'Bearer '+process.env.CLOUDBASE_APIKEY,'Content-Type':'application/json','X-SDK-Version':'@cloudbase/js-sdk/'+sdk.version},
+    body:body?JSON.stringify(body):undefined})
+   const result=await response.json()
+   if(!response.ok||result.error||result.code)throw {code:result.code||result.error||'HTTP_'+response.status}
+   return result
+  }
   const store={
    async read(){
     stage='DB_READ'
-    const result=await table.where({_id:app.database().command.in(['club'])}).limit(1).get()
-    if(!Array.isArray(result.data))throw Error('Unexpected database response')
-    return result.data[0]
+    const result=await documents('GET')
+    const rows=result.data||result.documents
+    if(!Array.isArray(rows))throw {code:'FORMAT'}
+    const row=rows[0]
+    if(!row)return
+    const rev=Number(row.rev?.$numberInt??row.rev)
+    if(!Number.isSafeInteger(rev)||rev<1||typeof row.payload!=='string')throw {code:'ROW'}
+    return {rev,payload:row.payload}
    },
    async save(rev,next){
     stage='DB_WRITE'
-    if(rev)return (await table.where({_id:'club',rev}).update(next)).updated===1
-    try{await table.add({_id:'club',...next});return true}
+    const data={...next,rev:{$numberInt:String(next.rev)}}
+    if(rev)return (await documents('PATCH',{query:{_id:'club',rev:{$numberInt:String(rev)}},data:{$set:data},multi:true,upsert:false,replaceMode:false})).updated===1
+    try{await documents('POST',{data:[{_id:'club',...data}]});return true}
     catch(e){
      if(await this.read())return false
      stage='DB_WRITE'
