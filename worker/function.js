@@ -12,7 +12,7 @@ export async function main(event,context){
   let uid,reason='AUTH_MISSING'
   if(event?.memberProof){
    stage='IDENTITY_SERVICE'
-   uid=await memberId(event.memberProof,process.env.TCB_ENV,fetch,code=>{reason=code;return null})
+   uid=await memberId(event.memberProof,app.auth().oauthInstance.authApi,code=>{reason=code;return null})
   }else{
    stage='AUTH_CONTEXT'
    const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)

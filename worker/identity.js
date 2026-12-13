@@ -1,21 +1,17 @@
 // Only CloudBase's authenticated profile can supply a member ID.
 // Never persist or log the request credential or the profile.
-export async function memberId(accessToken,env,request=fetch,deny=()=>null){
- if(typeof accessToken!=='string'||!accessToken||accessToken.length>16384||!env)return deny('AUTH_INPUT')
- const response=await request('https://'+env+'.ap-shanghai.tcb-api.tencentcloudapi.com/auth/v1/user/me',{
-  headers:{Authorization:'Bearer '+accessToken,Accept:'application/json'},
-  redirect:'error',signal:AbortSignal.timeout(6000)
- })
- if(response.status===401)return deny('AUTH_EXPIRED')
- if(response.status===403)return deny('AUTH_FORBIDDEN')
- if(!response.ok)throw Error('Identity provider unavailable')
- const body=await response.json()
- if(body.error||body.code&&!['0','200','SUCCESS'].includes(String(body.code))){
-  const value=String(body.error||body.code)
-  const code=/^[a-zA-Z_][a-zA-Z_0-9.]{1,38}$|^[0-9]{1,7}$/.test(value)?value:'UNKNOWN'
-  return deny('AUTH_PROVIDER_'+code)
+export async function memberId(accessToken,authApi,deny=()=>null){
+ if(typeof accessToken!=='string'||!accessToken||accessToken.length>16384)return deny('AUTH_INPUT')
+ let profile
+ try{
+  profile=await authApi.getUserInfo({credentials:{access_token:accessToken,token_type:'Bearer'}})
+ }catch(e){
+  const reason=String(e.error||e.code||'')
+  if(/unauthenticated|invalid_token|token_expired/i.test(reason))return deny('AUTH_EXPIRED')
+  if(reason==='SDK_UPGRADE_REQUIRED')return deny('AUTH_SDK')
+  return deny('AUTH_PROVIDER')
  }
- const profile=body.data?.sub||body.data?.uid?body.data:body
+ if(profile.data?.sub||profile.data?.uid)profile=profile.data
  const id=profile.sub||profile.uid
  if(profile.is_anonymous)return deny('AUTH_GUEST')
  if(typeof id!=='string'||!id)return deny('AUTH_UID')
