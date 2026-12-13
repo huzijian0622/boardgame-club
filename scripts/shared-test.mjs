@@ -22,3 +22,12 @@ await call('c',{type:'profile',name:'南风',av:5})
 assert.deepEqual((await call('a')).events[0].players[1],{name:'南风',av:5})
 assert.equal((await call('a',{...join,type:'cancel'})).events.length,0)
 console.log('Shared roster checks passed')
+// The real bundled Node function must reject client-supplied identity, even on a fresh instance.
+process.env.TCB_ENV='test'
+const {main}=await import('../.function/index.js')
+assert.equal((await main({uid:'a',user:{uid:'a'}})).code,'AUTH')
+assert.equal((await main({},{environment:JSON.stringify({TCB_UUID:'a',TCB_ISANONYMOUS_USER:'true'})})).code,'AUTH')
+if(!process.env.CLOUDBASE_APIKEY&&!process.env.SCF_NAMESPACE)
+ assert.equal((await main({},{environment:JSON.stringify({TCB_UUID:'a'})})).code,'DB_CONFIG')
+console.log('Function identity & runtime checks passed')
+process.exit(0)

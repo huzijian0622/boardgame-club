@@ -2,7 +2,25 @@ import cloudbase from '@cloudbase/js-sdk'
 const env=__CLUB_ENV__
 const app=cloudbase.init({env,region:__CLUB_REGION__})
 const auth=app.auth({persistence:'local'})
+const messages={
+ AUTH:'未能确认社员身份，请换用邮箱重新登录。',
+ DB_CONFIG:'共享大厅还没有数据库访问权限，请联系社长。',
+ DB_READ:'无法读取大厅数据，请稍后重试。',
+ DB_WRITE:'无法保存社员数据，请稍后重试。',
+ INIT:'共享大厅启动失败，请联系社长。',
+ NETWORK:'网络连接中断，请检查网络后重试。',
+ TIMEOUT:'大厅响应超时，请重试。',
+ FUNCTION:'无法调用共享大厅，请稍后重试。',
+ RESPONSE:'大厅返回的数据异常，请联系社长。'
+}
+function failure(code){
+ return {error:messages[code]+'（'+code+'）',code}
+}
 window.clubCloud={
+ async hasSession(){
+  const {data,error}=await auth.getSession()
+  return !!(!error&&data?.session&&data.user&&!data.user.is_anonymous)
+ },
  async requestCode(email){
   const {data,error}=await auth.signInWithOtp({email})
   if(error)throw error
@@ -11,9 +29,25 @@ window.clubCloud={
    if(response.error)throw response.error
   }
  },
- async logout(){await auth.signOut()},
+ async logout(){
+  const result=await auth.signOut()
+  if(result?.error)throw result.error
+ },
  async sync(action,revision){
-  const {result}=await app.callFunction({name:'boardclubV2',data:{action,revision}})
-  return result
+  try{
+   const res=await app.callFunction({name:'boardclubV2',data:{action,revision}})
+   if(res.code&&!res.result)throw res
+   const data=typeof res.result==='string'?JSON.parse(res.result):res.result
+   if(data?.code&&Object.prototype.hasOwnProperty.call(messages,data.code))return failure(data.code)
+   if(data?.error||data?.unchanged||data?.me&&Array.isArray(data.events)&&Array.isArray(data.games))return data
+   return failure('RESPONSE')
+  }catch(e){
+   const reason=String(e?.code)+' '+String(e?.message)
+   if(/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(reason))return failure('DB_CONFIG')
+   if(/NOT_LOGIN|INVALID_ACCESS_TOKEN|TOKEN_EXPIRED|UNAUTHENTICATED/i.test(reason))return failure('AUTH')
+   if(/timeout|TIME_LIMIT|timed out/i.test(reason))return failure('TIMEOUT')
+   if(navigator.onLine===false||/fetch failed|failed to fetch|networkerror/i.test(reason))return failure('NETWORK')
+   return failure('FUNCTION')
+  }
  }
 }

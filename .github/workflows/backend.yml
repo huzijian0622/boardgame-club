@@ -20,7 +20,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node scripts/shared-test.mjs && node scripts/function-build.mjs
+      - run: node scripts/function-build.mjs && node scripts/shared-test.mjs
       - name: Deploy to CloudBase
         env:
           TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}

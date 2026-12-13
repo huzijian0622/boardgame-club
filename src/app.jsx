@@ -16,34 +16,43 @@ const navFromUrl=()=>Math.max(0,pages.indexOf(location.hash.slice(1)))
 import {guest} from './guest.js'
 import {hosted,cloud} from './account.jsx'
 function Root(){
- const [online,switchMode]=useState(()=>hosted&&localStorage.getItem('club.member')==='yes')
+ const [online,switchMode]=useState(()=>{
+  try{return hosted&&localStorage.getItem('club.member')==='yes'}catch{return false}
+ })
+ const initial=useRef(null)
  function change(value){
-  if(value)localStorage.setItem('club.member','yes')
-  else localStorage.removeItem('club.member')
-  switchMode(value)
+  try{
+   if(value)localStorage.setItem('club.member','yes')
+   else localStorage.removeItem('club.member')
+  }catch{}
+  initial.current=value||null
+  switchMode(!!value)
  }
- return <App key={String(online)} online={online} change={change}/>
+ return <App key={String(online)} online={online} initial={initial.current} change={change}/>
 }
-function App({online,change}){
+function App({online,change,initial}){
  const latest=useRef(null)
- async function connect(verify,token){
+ async function connect(verify,token,verified){
   if(locked.current)return
   locked.current=true;setBusy(true)
   try{
    const client=await cloud()
-   try{await verify(token)}
-   catch{return '验证码无效或已过期，请重新获取。'}
+   if(verify){
+    try{await verify(token)}
+    catch{return '验证码无效或已过期，请重新获取。'}
+    verified()
+   }
    const result=await client.sync()
    if(!result?.me)return result?.error||'共享大厅暂时无法连接'
-   change(true)
-  }catch{return '共享服务暂时无法连接，请稍后重试'}
+   change(result)
+  }catch{return '无法加载登录服务，请刷新页面后重试。（CLIENT）'}
   finally{locked.current=false;setBusy(false)}
  }
  async function logout(){
   if(locked.current)return
   locked.current=true;setBusy(true)
-  try{await (await cloud()).logout()}catch{say('网络异常，请重新登录后确认退出')}
-  finally{change(false)}
+  try{await (await cloud()).logout();change(false)}catch{say('无法退出当前账号，请检查网络后重试。')}
+  finally{locked.current=false;setBusy(false)}
  }
  const [data,setData]=useState(null),[page,setPage]=useState(navFromUrl),[modal,setModal]=useState(null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  const [filters,setFilters]=useState(defaults),[list,setList]=useState(false),[tab,setTab]=useState(0)
@@ -54,7 +63,7 @@ function App({online,change}){
  useEffect(()=>{localStorage.setItem('club.wallet.v2',JSON.stringify(wallet))},[wallet])
  const refresh=useCallback(async action=>{
   try{
-   const next=online?await (await cloud()).sync(action,latest.current):guest(action)
+   const next=initial&&first.current&&!action?initial:online?await (await cloud()).sync(action,latest.current):guest(action)
    if(next?.error)throw Error(next.error)
    if(next?.unchanged){setError('');setNow(Date.now());return}
    if(!next?.me)throw Error('共享大厅暂不可用')
