@@ -5,7 +5,7 @@ import {guest} from '../src/guest.js'
 const html=readFileSync('dist/index.html','utf8')
 assert.match(html,/桌游社/)
 for(const path of [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map(m=>m[1]).concat(library.map(g=>g.art))){
- assert.ok(statSync('dist'+path).size>0,path)
+ assert.ok(statSync('dist'+path.split('?')[0]).size>0,path)
 }
 const id=guest().events[0].id
 assert.ok(guest({type:'join',id}).events[0].index>=0)

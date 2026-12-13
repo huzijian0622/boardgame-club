@@ -6,7 +6,7 @@ export function cloud(){
  if(window.clubCloud)return Promise.resolve(window.clubCloud)
  return loading??=new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='/cloud.js?v=2.1.2'
+  script.src='/cloud.js?v=2.1.3'
   script.onerror=reject
   script.onload=()=>window.clubCloud?resolve(window.clubCloud):reject()
   document.head.append(script)

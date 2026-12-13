@@ -14,11 +14,15 @@ export async function main(event,context){
   const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)
   let uid=runtime.TCB_UUID||caller.uid||context?.extendedContext?.userId
   const anonymous=caller.isAnonymous||String(runtime.TCB_ISANONYMOUS_USER)==='true'||runtime.LOGINTYPE==='ANONYMOUS'
+  let reason=anonymous?'AUTH_GUEST':'AUTH_MISSING'
   if(!uid&&!anonymous&&event?.memberProof){
    stage='IDENTITY_SERVICE'
-   uid=await memberId(event.memberProof,process.env.TCB_ENV)
+   uid=await memberId(event.memberProof,process.env.TCB_ENV,fetch,code=>{reason=code;return null})
   }
-  if(!uid||anonymous)return {error:'未能确认社员身份，请重新登录。',code:'AUTH'}
+  if(!uid||anonymous){
+   console.warn('boardclubV2 identity',reason)
+   return {error:'无法确认当前登录身份（'+reason+'）',code:reason}
+  }
   if(process.env.TCB_ENV&&!process.env.SCF_NAMESPACE&&!process.env.CLOUDBASE_APIKEY)
    return {error:'共享大厅尚未配置数据库访问权限，请联系社长。',code:'DB_CONFIG'}
   stage='DB_READ'

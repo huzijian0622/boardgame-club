@@ -4,7 +4,16 @@ const app=cloudbase.init({env,region:__CLUB_REGION__})
 const auth=app.auth({persistence:'local'})
 const messages={
  IDENTITY_SERVICE:'身份服务暂时无法连接，请重试。',
- AUTH:'未能确认社员身份，请换用邮箱重新登录。',
+ AUTH:'登录状态已失效，请重新验证邮箱。',
+ AUTH_MISSING:'没有收到登录信息，请刷新页面。',
+ AUTH_INPUT:'登录信息不完整，请刷新页面。',
+ AUTH_GUEST:'当前为访客身份，请重新登录。',
+ AUTH_UID:'身份服务未返回社员编号，请联系社长。',
+ AUTH_EMAIL:'身份服务未返回邮箱，请联系社长。',
+ AUTH_UNVERIFIED:'身份服务尚未确认邮箱验证状态。',
+ AUTH_EXPIRED:'登录已过期，请重新验证邮箱。',
+ AUTH_FORBIDDEN:'身份服务拒绝访问，请联系社长。',
+ AUTH_PROVIDER:'身份服务未能验证登录信息，请联系社长。',
  DB_CONFIG:'共享大厅还没有数据库访问权限，请联系社长。',
  DB_READ:'无法读取大厅数据，请稍后重试。',
  DB_WRITE:'无法保存社员数据，请稍后重试。',
@@ -34,13 +43,17 @@ window.clubCloud={
   const result=await auth.signOut()
   if(result?.error)throw result.error
  },
- async sync(action,revision){
+ async sync(action,revision,retried=false){
   try{
    const {accessToken}=await auth.getAccessToken()
    if(!accessToken)return failure('AUTH')
    const res=await app.callFunction({name:'boardclubV2',data:{action,revision,memberProof:accessToken}})
    if(res.code&&!res.result)throw res
    const data=typeof res.result==='string'?JSON.parse(res.result):res.result
+   if(data?.code==='AUTH_EXPIRED'&&!retried&&!action){
+    const refreshed=await auth.refreshSession()
+    if(!refreshed.error&&refreshed.data?.session)return this.sync(action,revision,true)
+   }
    if(data?.code&&Object.prototype.hasOwnProperty.call(messages,data.code))return failure(data.code)
    if(data?.error||data?.unchanged||data?.me&&Array.isArray(data.events)&&Array.isArray(data.games))return data
    return failure('RESPONSE')
