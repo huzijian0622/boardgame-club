@@ -52,7 +52,7 @@ export async function main(event,context){
    async read(){
     stage='DB_READ'
     const result=await documents('GET')
-    const rows=result.data||result.documents
+    const rows=result.list??result.data??result.documents??(result.list===null?[]:undefined)
     if(!Array.isArray(rows))throw {code:'FORMAT'}
     const row=rows[0]
     if(!row)return
