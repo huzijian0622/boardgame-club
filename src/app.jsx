@@ -14,7 +14,37 @@ const pages=['lobby','library','schedule','subscriptions']
 const defaults={cat:0,query:'',time:0,level:0,duration:0,only:false,count:0,date:'',sort:0}
 const navFromUrl=()=>Math.max(0,pages.indexOf(location.hash.slice(1)))
 import {guest} from './guest.js'
-function App(){
+import {hosted,cloud} from './account.jsx'
+function Root(){
+ const [online,switchMode]=useState(()=>hosted&&localStorage.getItem('club.member')==='yes')
+ function change(value){
+  if(value)localStorage.setItem('club.member','yes')
+  else localStorage.removeItem('club.member')
+  switchMode(value)
+ }
+ return <App key={String(online)} online={online} change={change}/>
+}
+function App({online,change}){
+ const latest=useRef(null)
+ async function connect(verify,token){
+  if(locked.current)return
+  locked.current=true;setBusy(true)
+  try{
+   const client=await cloud()
+   try{await verify(token)}
+   catch{return '验证码无效或已过期，请重新获取。'}
+   const result=await client.sync()
+   if(!result?.me)return result?.error||'共享大厅暂时无法连接'
+   change(true)
+  }catch{return '共享服务暂时无法连接，请稍后重试'}
+  finally{locked.current=false;setBusy(false)}
+ }
+ async function logout(){
+  if(locked.current)return
+  locked.current=true;setBusy(true)
+  try{await (await cloud()).logout()}catch{say('网络异常，请重新登录后确认退出')}
+  finally{change(false)}
+ }
  const [data,setData]=useState(null),[page,setPage]=useState(navFromUrl),[modal,setModal]=useState(null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  const [filters,setFilters]=useState(defaults),[list,setList]=useState(false),[tab,setTab]=useState(0)
  const [now,setNow]=useState(Date.now())
@@ -22,26 +52,31 @@ function App(){
  const say=useCallback(text=>{clearTimeout(timer.current);setToast(text);timer.current=setTimeout(()=>setToast(''),2900)},[])
  const refresh=useCallback(async action=>{
   try{
-   const next=guest(action)
+   const next=online?await (await cloud()).sync(action,latest.current):guest(action)
+   if(next?.error)throw Error(next.error)
+   if(next?.unchanged){setError('');setNow(Date.now());return}
+   if(!next?.me)throw Error('共享大厅暂不可用')
+   latest.current=Math.max(latest.current||0,next.rev)
    setData(prev=>prev?.rev>=next.rev?prev:next)
    setError('');setNow(Date.now())
    if(first.current){
     first.current=false
     const id=new URLSearchParams(location.search).get('event')
-    if(id){
+    if(id&&hosted&&!online&&!id.startsWith('demo'))setModal({kind:'account'})
+    else if(id){
      if(next.events.some(e=>e.id===id))setModal({kind:'event',id})
      else say('该组局已取消或不存在')
      history.replaceState(null,'',location.pathname+location.hash)
     }
    }
    return next
-  }catch(e){const text=e instanceof TypeError?'网络连接失败，请稍后重试':e.message
+  }catch(e){const text=online&&(!e?.message||!/[一-龥]/.test(e.message))?'同步失败，请检查网络或重新登录':e instanceof TypeError?'网络连接失败，请稍后重试':e.message
    if(action)say(text);else setError(text);return null}
  },[])
  useEffect(()=>{
   refresh()
   const sync=()=>{if(!document.hidden&&!locked.current)refresh()}
-  const int=setInterval(sync,25000)
+  const int=setInterval(sync,online?10000:25000)
   const go=()=>{setPage(navFromUrl());setTab(0);setFilters(defaults);setModal(null);window.scrollTo(0,0)}
   window.addEventListener('hashchange',go);window.addEventListener('focus',sync)
   return ()=>{clearInterval(int);window.removeEventListener('focus',sync);window.removeEventListener('hashchange',go)}
@@ -72,21 +107,22 @@ function App(){
   const pool=available.length>1?available.filter(e=>e.id!==modal?.id):available
   open('event',{id:pool[Math.floor(Math.random()*pool.length)].id,random:true})
  }
- return <ctx.Provider value={{data,page,tab,setTab,filters,update,nav,open,modal,close,busy,send,say,toggle,getGame,upcoming,random,now}}>
+ return <ctx.Provider value={{online,connect,logout,data,page,tab,setTab,filters,update,nav,open,modal,close,busy,send,say,toggle,getGame,upcoming,random,now}}>
  <CoverWall lobby={page===0}/>
  <header><div className="wrap bar">
  <a className="brand" href="#lobby" onClick={e=>{e.preventDefault();nav(0)}}><img src={clubAsset('/logo.svg')} alt=""/>桌游社</a>
  <nav><button className="quick" aria-label="快速组局" disabled={!data} onClick={()=>open("create")}><Plus/></button>{tabs.map((label,i)=><a key={i} className={page===i?'active':''} aria-current={page===i?'page':undefined} href={'#'+pages[i]} onClick={e=>{e.preventDefault();nav(i)}}>{React.createElement([Home,Boxes,CalendarCheck,Like][i])}{label}</a>)}</nav>
  <div className="right">
+ {hosted&&!online&&<button className="memberLogin" onClick={()=>open('account')}>登录</button>}
  <button className="icon bell" aria-label="通知" disabled={!data} onClick={()=>{open('messages');if(unread)send({type:'read'})}}><Bell/>{unread&&<b/>}</button>
  <button className="profile" aria-label="个人设置" disabled={!data} onClick={()=>open('profile')}><Avatar p={data?.me||{av:0,name:'个人设置'}}/></button>
  <button className="btn primary create" onClick={()=>open('create')} disabled={!data}><Plus strokeWidth={2.6}/>发起组局</button></div>
  </div></header>
  <main className="wrap">
- {error&&<div className="alert">{error}<button onClick={()=>refresh()}>重新连接</button></div>}
+ {error&&<div className="alert">{error}<button onClick={()=>refresh()}>重新连接</button>{online&&<button onClick={logout}>返回访客模式</button>}</div>}
  {page===0&&<Hero/>}
  {data?<Board key={page} list={list} setList={setList}/>:!error&&<div className="loading"><LoaderCircle/>正在准备桌游…</div>}
- {data&&<footer><span>访客体验 · 仅本机生效</span><Share/></footer>}
+ {data&&<footer><span>{online?'社员大厅 · 云端同步':'访客体验 · 仅本机生效'}</span><Share/></footer>}
  </main>
  {data&&modal&&<Popups key={modal.kind+(modal.id||'')}/>}
  {toast&&!modal&&<div key={toast} className="toast" role="status">{toast}</div>}
@@ -100,12 +136,12 @@ function ModalToast({text}){
  return host?createPortal(<div className="toast" role="status">{text}</div>,host):null
 }
 function Hero(){
- const {random,data}=useClub()
+ const {online,random,data}=useClub()
  return <section className="hero">
  <div className="intro">
-  <span className="guest-tag">访客体验 · 无需登录</span>
+  <span className="guest-tag">{online?'共享大厅 · '+data?.me.name:'访客体验 · 无需登录'}</span>
   <h1>今天，<span>玩点啥？</span></h1>
-  <p>模拟组局和预约，仅在本机生效。</p>
+  <p>{online?'发起一局，邀请社友一起上桌。':'模拟组局和预约，仅在本机生效。'}</p>
   <button className="btn primary lucky" onClick={random} disabled={!data}><Dices size={21}/>帮我选一局</button>
  </div>
  </section>
@@ -185,7 +221,7 @@ function EventCard({e,i}){
  <button className={'btn small '+(ended||mine||left<=0?'soft':'primary')}>{ended||mine?'查看详情':left<=0?'加入候补':'立即预约'}</button></div>
  </div></article>
 }
-createRoot(document.getElementById('app')).render(<App/>)
+createRoot(document.getElementById('app')).render(<Root/>)
 
 function Share(){
  const ref=useRef(null),[img,setImg]=useState('')
@@ -195,5 +231,5 @@ function Share(){
  setImg(await QRCode.toDataURL(url,{width:720,margin:4,errorCorrectionLevel:'M'}))
  ref.current.showModal()
  }
- return <><button onClick={show}>分享二维码</button><dialog className="pad qr" ref={ref}><h2>桌游社 · 访客体验</h2>{img&&<img src={img} alt="本网站二维码"/>}<p>长按保存图片，分享给朋友</p><button className="btn primary" onClick={()=>ref.current.close()}>关闭</button></dialog></>
+ return <><button onClick={show}>分享二维码</button><dialog className="pad qr" ref={ref}><h2>桌游社 · 邀请好友</h2>{img&&<img src={img} alt="本网站二维码"/>}<p>长按保存图片，分享给朋友</p><button className="btn primary" onClick={()=>ref.current.close()}>关闭</button></dialog></>
 }

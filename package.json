@@ -7,6 +7,8 @@
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@cloudbase/js-sdk": "^3.11.3",
+    "@cloudbase/node-sdk": "^4.2.2",
     "esbuild": "^0.27.3",
     "lucide-react": "^1.31.0",
     "qrcode": "^1.5.4",

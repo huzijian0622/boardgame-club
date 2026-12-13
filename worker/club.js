@@ -1,5 +1,5 @@
 import {seed,day} from '../src/data.js'
-class Rule extends Error {}
+export class Rule extends Error {}
 function check(ok,message='请检查填写的内容'){if(!ok)throw new Rule(message)}
 function str(x,max,required=true){check(typeof x==='string'&&x.trim().length<=max&&(!required||x.trim()));return x.trim()}
 function num(x,min,max){check(Number.isInteger(x)&&x>=min&&x<=max);return x}

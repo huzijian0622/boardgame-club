@@ -2,7 +2,6 @@ name: CloudBase H5
 on:
   push:
     branches: [main]
-    paths-ignore: ["scripts/backend.mjs", ".github/workflows/backend.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,11 +23,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}
+          TCB_REGION: ${{ vars.TCB_REGION }}
       - run: node scripts/check.mjs
+      - run: node scripts/shared-test.mjs && node scripts/function-build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boardclubV2
+          path: .function/*
       - name: Deploy to CloudBase
         env:
           TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}
           TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
           TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
           TCB_REGION: ${{ vars.TCB_REGION }}
-        run: node scripts/deploy.mjs
+        run: node scripts/backend.mjs && node scripts/deploy.mjs

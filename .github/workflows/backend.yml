@@ -1,8 +1,5 @@
 name: CloudBase Backend
 on:
-  push:
-    branches: [main]
-    paths: ["scripts/backend.mjs", ".github/workflows/backend.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +20,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: node scripts/shared-test.mjs && node scripts/function-build.mjs
       - name: Deploy to CloudBase
         env:
           TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}

@@ -329,3 +329,4 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
  .faces img{width:26px}.filters{width:100%}.pad .eventmeta{font-size:.86rem}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+.memberLogin{color:#c4f966;font-size:14px;font-weight:700;white-space:nowrap}.pad [role=alert]{color:#ffb49f;margin-top:12px}
