@@ -6,7 +6,7 @@ for(const f of await readdir('public')){
  const mime={otf:'font/otf',woff2:'font/woff2',webp:'image/webp',svg:'image/svg+xml'}[f.split('.').pop()]
  if(mime&&f!=='dice.webp')files['/'+f]='data:'+mime+';base64,'+(await readFile('public/'+f)).toString('base64')
 }
-const {outputFiles}=await build({entryPoints:['src/app.jsx'],bundle:true,write:false,outdir:'dist',target:'es2021',jsx:'automatic',minify:true,external:['/*.otf','/*.woff2','/*.webp']})
+const {outputFiles}=await build({entryPoints:['src/app.jsx'],define:{__AVATAR_DEMO__:JSON.stringify(process.env.AVATAR_PREVIEW==='1')},bundle:true,write:false,outdir:'dist',target:'es2021',jsx:'automatic',minify:true,external:['/*.otf','/*.woff2','/*.webp']})
 const js=outputFiles.find(f=>f.path.endsWith('.js')).text,css=outputFiles.find(f=>f.path.endsWith('.css')).text
 await writeFile('dist/app.js','function clubAsset(p){return p}\n'+js)
 await writeFile('dist/app.css',css)

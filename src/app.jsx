@@ -10,6 +10,8 @@ import {CoverWall} from './cover-wall.jsx'
 import './style.css'
 import './scene.css'
 import {Opening} from './opening.jsx'
+import {preview,walletKey,initialWallet,displayRoster,spiritById} from './spirits.js'
+import './vault.css'
 const tabs=['组局大厅','桌游仓库','我的预约','我的订阅']
 const pages=['lobby','library','schedule','subscriptions']
 const defaults={cat:0,query:'',time:0,level:0,duration:0,only:false,count:0,date:'',sort:0}
@@ -18,7 +20,7 @@ import {guest} from './guest.js'
 import {hosted,cloud} from './account.jsx'
 function Root(){
  // Let invitations and bookmarks open straight to their destination.
- const [entrance,setEntrance]=useState(()=>location.hash||new URLSearchParams(location.search).get('event')?'done':'intro')
+ const [entrance,setEntrance]=useState(()=>preview||location.hash||new URLSearchParams(location.search).get('event')?'done':'intro')
  const enter=useCallback(()=>setEntrance('leaving'),[])
  useEffect(()=>{
   if(entrance==='intro'){
@@ -72,13 +74,21 @@ function App({online,change,initial}){
   try{await (await cloud()).logout();change(false)}catch{say('无法退出当前账号，请检查网络后重试。')}
   finally{locked.current=false;setBusy(false)}
  }
- const [data,setData]=useState(null),[page,setPage]=useState(navFromUrl),[modal,setModal]=useState(null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+ const [data,setData]=useState(null),[page,setPage]=useState(navFromUrl),[modal,setModal]=useState(()=>preview&&!location.hash?{kind:'mall'}:null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  const [filters,setFilters]=useState(defaults),[list,setList]=useState(false),[tab,setTab]=useState(0)
  const [now,setNow]=useState(Date.now())
- const [wallet,setWallet]=useState(()=>{try{const saved=JSON.parse(localStorage.getItem('club.wallet.v2')||'{}');return {balance:Math.max(0,saved.balance|0),played:Array.isArray(saved.played)?saved.played:[],won:Array.isArray(saved.won)?saved.won:[],redeemed:Array.isArray(saved.redeemed)?saved.redeemed:[]}}catch{return {balance:0,played:[],won:[],redeemed:[]}}})
+ const [wallet,setWallet]=useState(initialWallet)
+ const roster=React.useMemo(()=>displayRoster(data,wallet.equipped),[data,wallet.equipped])
+ function equip(id){
+  if(id&&(!spiritById(id)||!wallet.redeemed.some(x=>x.id===id)))return
+  setWallet(w=>({...w,equipped:id||null}))
+ }
  const locked=useRef(false),timer=useRef(),first=useRef(true)
  const say=useCallback(text=>{clearTimeout(timer.current);setToast(text);timer.current=setTimeout(()=>setToast(''),2900)},[])
- useEffect(()=>{localStorage.setItem('club.wallet.v2',JSON.stringify(wallet))},[wallet])
+ useEffect(()=>{
+  try{localStorage.setItem(walletKey,JSON.stringify(wallet))}
+  catch{say('浏览器未能保存商城记录')}
+ },[wallet,say])
  const refresh=useCallback(async action=>{
   try{
    const next=initial&&first.current&&!action?initial:online?await (await cloud()).sync(action,latest.current):guest(action)
@@ -172,7 +182,7 @@ function App({online,change,initial}){
   say('已兑换「'+prize.name+'」')
   return true
  }
- return <ctx.Provider value={{online,connect,logout,data,page,tab,setTab,filters,update,nav,open,modal,close,busy,send,say,toggle,getGame,upcoming,random,now,coins:wallet.balance,wallet,settle,drop,redeem}}>
+ return <ctx.Provider value={{online,connect,logout,data:roster,equip,page,tab,setTab,filters,update,nav,open,modal,close,busy,send,say,toggle,getGame,upcoming,random,now,coins:wallet.balance,wallet,settle,drop,redeem}}>
  <CoverWall lobby={page===0}/>
  <header><div className="wrap bar">
  <div className="leadIn">
@@ -183,7 +193,7 @@ function App({online,change,initial}){
  <div className="right">
  {hosted&&!online&&<button className="memberLogin" onClick={()=>open('account')}>登录</button>}
  <button className="icon bell" aria-label="通知" disabled={!data} onClick={()=>{open('messages');if(unread)send({type:'read'})}}><Bell/>{unread&&<b/>}</button>
- <button className="profile" aria-label="个人设置" disabled={!data} onClick={()=>open('profile')}><Avatar p={data?.me||{av:0,name:'个人设置'}}/></button>
+ <button className="profile" aria-label="个人设置" disabled={!data} onClick={()=>open('profile')}><Avatar p={roster?.me||{av:0,name:'个人设置'}}/></button>
  <button className="btn primary create" onClick={()=>open('create')} disabled={!data}><Plus strokeWidth={2.6}/>发起组局</button></div>
  </div></header>
  <main className="wrap">

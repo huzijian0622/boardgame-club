@@ -1,9 +1,11 @@
+import {Mall} from './mall.jsx'
+import {spirits} from './spirits.js'
 import {Account} from './account.jsx'
 import {useState,useRef} from 'react'
-import {Bell,Check,UsersRound,Plus,CalendarPlus,CalendarDays,MapPin,Copy,Upload,LoaderCircle,Heart,Trash2,RotateCw,Dices,ChevronRight,Clock3,CircleCheck,Info,UserRound,Settings,Store,Ticket} from 'lucide-react'
+import {Bell,Check,UsersRound,Plus,CalendarPlus,CalendarDays,MapPin,Copy,Upload,LoaderCircle,Heart,Trash2,RotateCw,Dices,ChevronRight,Clock3,CircleCheck,Info,UserRound,Settings} from 'lucide-react'
 import {categories,useClub,Modal,Avatar,GameMeta,EventMeta,Category,Field,Select,Choices,Empty,saveDate,dateLabel,hm,interval} from './ui.jsx'
 import {Favorite} from './app.jsx'
-import {dateKey,day,timeAt,levels,prizes,playReward,winReward} from './data.js'
+import {dateKey,day,timeAt,levels,playReward,winReward} from './data.js'
 export function Popups(){
  const {modal:m,close,data}=useClub()
  const content={account:Account,event:EventDetail,game:GameDetail,create:Create,add:Add,profile:Profile,filter:Filters,messages:Messages,mall:Mall}
@@ -151,43 +153,19 @@ function Filters(){
  </form>
 }
 function Profile(){
- const {online,logout,data,send,say,close}=useClub(),{me}=data
- const [av,setAv]=useState(me.av),[clear,set]=useState(false)
- return <form className="pad" onSubmit={async e=>{e.preventDefault();const name=new FormData(e.currentTarget).get('name');if(await send({type:'profile',name,av})){close();say('个人资料已更新')}}}>
- <Title hint="你的昵称和头像会显示在组局成员名单里。">个人设置</Title>
+ const {online,logout,data,send,say,close,wallet,equip,open}=useClub(),{me}=data
+ const collected=spirits.filter(p=>wallet.redeemed.some(x=>x.id===p.id))
+ const [av,setAv]=useState(me.special||me.av),[clear,set]=useState(false)
+ return <form className="pad" onSubmit={async e=>{e.preventDefault();const name=new FormData(e.currentTarget).get('name');if(await send({type:'profile',name,av:typeof av==='string'?me.av:av})){equip(typeof av==='string'?av:null);close();say('个人资料已更新')}}}>
+ <Title hint="珍藏头像仅在本机显示，其他社员看到的是你的基础头像。">个人设置</Title>
  <div className="avatars">{Array.from({length:12},(_,i)=><button aria-label={'头像 '+(i+1)} key={i} type="button" onClick={()=>setAv(i)} className={av===i?'selected':''}><Avatar p={{av:i,name:''}}/></button>)}</div>
+ <div className="collectionLink"><span>珍藏头像 · {collected.length} / {spirits.length}</span><button type="button" onClick={()=>open('mall')}>去商城<ChevronRight size={15}/></button></div>
+ {collected.length>0&&<div className="avatars">{collected.map(s=><button type="button" aria-label={s.name} aria-pressed={av===s.id} key={s.id} onClick={()=>setAv(s.id)} className={av===s.id?'selected':''}><Avatar p={{special:s.id}}/></button>)}</div>}
  <Field name="小组昵称"><input name="name" required maxLength="12" defaultValue={me.name}/></Field>
  <div className="actions">{online&&<button type="button" onClick={logout}>退出登录</button>}<Submit>保存修改</Submit></div>
  {me.admin&&data.events.some(e=>e.demo)&&<div className="admin"><h3>示例场次管理</h3><p>清除大厅预设的体验场次和对应的预约，保留桌游仓库、订阅和成员自己发起的组局。此操作无法撤销。</p>
  {clear?<div className="actions"><button type="button" className="btn soft" onClick={()=>set(false)}>返回</button><button type="button" className="btn danger" onClick={async()=>{if(await send({type:'clear'})){close();say('已清除示例场次')}}}>确认清除</button></div>:<button type="button" className="dangerText" onClick={()=>set(true)}><Trash2/>清除示例场次</button>}</div>}
  </form>
-}
-function Mall(){
- const {coins,wallet,redeem,getGame}=useClub()
- const [kind,setKind]=useState('全部')
- const [log,setLog]=useState(false)
- const kinds=['全部',...new Set(prizes.map(p=>p.kind))]
- const list=prizes.filter(p=>kind==='全部'||p.kind===kind)
- const owned=id=>wallet.redeemed.filter(x=>x.id===id).length
- return <div className="pad mall">
- <div className="mallHead">
-  <Title hint={'参加过一场 +'+playReward+' 铜币，对局获胜再 +'+winReward+'。在已预约的组局里点「我参加了」或「我赢了」。奖品只存在这台设备上。'}>购物商城</Title>
-  <div className="coinPill"><Store/><span>铜币</span><strong>{coins}</strong></div>
- </div>
- <div className="mallTabs">
-  {kinds.map(k=><button key={k} className={kind===k&&!log?'chosen':''} onClick={()=>{setKind(k);setLog(false)}}>{k}</button>)}
-  <button className={log?'chosen':''} onClick={()=>setLog(true)}>我的兑换</button>
- </div>
- {log?wallet.redeemed.length?<div className="redeemLog">{[...wallet.redeemed].reverse().map((row,i)=>{const p=prizes.find(x=>x.id===row.id);return <div key={i}><Ticket/><div><strong>{p?.name||'奖品'}</strong><small>{dateLabel(row.at)} {hm(row.at)} · {p?.cost} 铜币</small></div></div>})}</div>:<Empty icon={Ticket} title="还没有兑换记录" hint="先在组局里领取参与或获胜铜币，再来兑换折扣券和奖品。"/>:
- <div className="prizeGrid">{list.map(p=>{
-  const left=p.stock-owned(p.id), art=p.gid&&getGame(p.gid)?.art
-  return <article key={p.id} className="prize">
-   {art?<img src={clubAsset(art)} alt=""/>:<span className={'prizeMark k'+p.kind}>{p.kind==='折扣券'?<Ticket/>:<Store/>}</span>}
-   <div><div className="prizeTitle"><b>{p.name}</b><em>{p.kind}</em></div><p>{p.desc}</p>
-   <div className="prizeFoot"><span>{p.cost} 铜币</span><small>剩 {Math.max(0,left)}</small>
-   <button className="btn small primary" disabled={left<=0||coins<p.cost} onClick={()=>redeem(p)}>{left<=0?'已兑完':coins<p.cost?'铜币不足':'兑换'}</button></div></div>
-  </article>})}</div>}
- </div>
 }
 function Messages(){
  const {data,open}=useClub()

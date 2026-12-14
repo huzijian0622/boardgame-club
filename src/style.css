@@ -111,8 +111,8 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .joiners{font-size:.875rem;color:#a5b3c6;gap:9px}
 .joiners strong{color:var(--ink)}
 .faces{margin-left:1px}
-.faces img{width:31px;box-shadow:0 0 0 2px var(--paper)}
-.faces img+img{margin-left:-8px}
+.faces .avatar{width:31px;box-shadow:0 0 0 2px var(--paper)}
+.faces .avatar+.avatar{margin-left:-8px}
 .small{height:37px;font-size:.9rem;padding:0 17px;gap:5px}
 .avail{color:var(--muted);font-size:.9rem}
 .rowView{grid-template-columns:1fr;gap:16px}
@@ -164,7 +164,7 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
 .subhead small{margin-left:auto}
 .roster{margin-top:15px;display:flex;gap:12px 15px;flex-wrap:wrap}
 .roster div{display:flex;align-items:center;gap:6px;font-size:.875rem;overflow-wrap:anywhere}
-.roster img{width:27px}
+.roster .avatar{width:27px}
 .roster b{padding:3px 6px;border-radius:6px;background:#344732;color:#ceef98;font-size:.77rem;font-weight:500;white-space:nowrap}
 .note,.desc{line-height:1.7;color:#c4d0df;font-size:.95rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .note{border-top:1px solid #344154;padding-top:12px;margin-top:14px}
@@ -212,7 +212,7 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
 .gallery button.selected,.avatars button.selected{outline:3px solid #9cdc33;outline-offset:2px}
 .gallery img{border-radius:10px;width:100%;aspect-ratio:1.5}
 .avatars button{border-radius:50%}
-.avatars img{width:100%}
+.avatars .avatar{width:100%}
 .upload{position:relative;justify-content:center;border:1px dashed #4e5f76;border-radius:10px;padding:9px;color:#bcc7d5;font-weight:400}
 .upload svg{width:18px}
 .upload input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
@@ -225,7 +225,7 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
  .grid{gap:20px}
  .meta{gap:10px;font-size:.84rem}
  .info{padding:17px}
- .faces img{width:27px}
+ .faces .avatar{width:27px}
  .eventmeta{font-size:.89rem}
 }
 @media(max-width:1040px){
@@ -239,7 +239,7 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
  .eventmeta{font-size:.875rem}.eventmeta div{gap:6px}
  .cardTitle h3{font-size:1.24rem}
  .small{padding:0 13px}
- .faces img{width:24px}
+ .faces .avatar{width:24px}
  .meta{flex-wrap:wrap;gap:8px}
  .meta span{gap:4px}
  .joiners{font-size:.825rem}
@@ -254,7 +254,7 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
  .info{padding:18px}
  .eventmeta{font-size:.94rem}
- .eventmeta div{gap:8px}.small{padding:0 18px}.faces img{width:30px}
+ .eventmeta div{gap:8px}.small{padding:0 18px}.faces .avatar{width:30px}
  .rowView .cover{width:200px}
  .rowView .bottom{flex-direction:column;gap:14px;align-items:flex-end}
  .rowView .info{gap:0 10px}
@@ -272,7 +272,7 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
  .eventmeta{font-size:.86rem}.eventmeta div{gap:6px}
  .rowView .cover{width:168px}.rowView .info{padding:14px}
  .rowView .status{display:none}
- .faces img{width:25px}.small{font-size:.875rem;padding:0 13px}
+ .faces .avatar{width:25px}.small{font-size:.875rem;padding:0 13px}
  .tools{gap:9px}.search{width:185px}.tag{font-size:.76rem}
  h2{font-size:1.46rem}
 }
@@ -284,7 +284,7 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
  .create{padding:0 13px;height:36px;gap:3px;font-size:.875rem}.create svg{width:17px;height:17px}
  .grid{grid-template-columns:minmax(0,1fr);gap:19px}
  .card{border-radius:18px}.info{padding:16px 18px}.eventmeta{font-size:.925rem;margin:10px 0 15px;gap:7px}
- .faces img{width:30px}.small{padding:0 16px}.joiners{font-size:.875rem}
+ .faces .avatar{width:30px}.small{padding:0 16px}.joiners{font-size:.875rem}
  .board{margin-top:23px}.titleRow{position:relative;gap:7px}
  .views{padding:3px}.views button{width:30px;height:29px}
  .views svg{width:17px;height:17px}
@@ -326,7 +326,7 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
  .chips{margin-right:-14px;width:calc(100% + 14px)}
  .titleRow .small{font-size:.82rem;padding:0 11px}
  .small{padding:0 12px}.eventmeta{font-size:.86rem}.rowView .tag{display:none}
- .faces img{width:26px}.filters{width:100%}.pad .eventmeta{font-size:.86rem}
+ .faces .avatar{width:26px}.filters{width:100%}.pad .eventmeta{font-size:.86rem}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .memberLogin{color:#c4f966;font-size:14px;font-weight:700;white-space:nowrap}.pad [role=alert]{color:#ffb49f;margin-top:12px}
@@ -340,15 +340,6 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
 .mallBtn svg{width:18px;height:18px;color:#e7b15a}
 .mallBtn em{font-style:normal;min-width:18px;height:20px;padding:0 6px;border-radius:99px;background:#e7b15a;color:#2a1c08;font:750 12px/20px Arial,sans-serif;display:grid;place-items:center}
 .mallBtn:hover:not(:disabled){background:#2d3c56}
-dialog[aria-label="购物商城"]{width:min(880px,94vw)}
-.mallHead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.mallHead .modalTitle{margin-bottom:0}
-.coinPill{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:999px;background:#2a2116;border:1px solid #8d6a32;color:#f6e2b8;flex-shrink:0}
-.coinPill svg{width:16px;height:16px;color:#e7b15a}
-.coinPill strong{color:#e7b15a;font-size:1.05rem}
-.mallTabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.mallTabs button{height:34px;padding:0 12px;border-radius:999px;border:1px solid #37445a;background:#182433;font-size:.86rem}
-.mallTabs button.chosen{background:#e7b15a;color:#2a1c08;border-color:#e7b15a;font-weight:700}
 .prizeGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .prize{display:flex;gap:12px;padding:12px;border-radius:16px;background:#141f30;border:1px solid #2c3b50;align-items:stretch}
 .prize img,.prizeMark{width:92px;height:72px;border-radius:10px;flex-shrink:0;object-fit:cover}
@@ -372,5 +363,4 @@ dialog[aria-label="购物商城"]{width:min(880px,94vw)}
  .mallBtn{height:34px;padding:0 9px}
  .mallBtn span{display:none}
  .prizeGrid{grid-template-columns:1fr}
- .mallHead{flex-direction:column}
 }

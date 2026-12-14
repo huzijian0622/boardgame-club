@@ -1,5 +1,6 @@
 import {createContext,useContext,useState,useEffect,useRef} from 'react'
 import {X,ChevronDown,Check,CalendarDays,Clock3,MapPin,UsersRound,Layers,PartyPopper,Drama,Puzzle,Coffee,LayoutGrid,ChessKnight} from 'lucide-react'
+import {spiritById,spiritStyle} from './spirits.js'
 import {dateKey,day} from './data.js'
 export const ctx=createContext()
 export const useClub=()=>useContext(ctx)
@@ -22,7 +23,10 @@ export function saveDate(e,game){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([x],{type:'text/calendar;charset=utf-8'}));a.download=game.name+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
-export function Avatar({p,className=''}){return <img className={'avatar '+className} src={clubAsset('/av'+p.av+'.svg')} alt={p.name} title={p.name}/>}
+export function Avatar({p,className=''}){
+ const item=spiritById(p.special)
+ if(item)return <span className={'avatar spiritMini tier'+item.rank+' '+className} style={spiritStyle(item)} role="img" aria-label={p.name||item.name} title={[p.name,item.name].filter(Boolean).join(' · ')}><i/></span>
+ return <img className={'avatar '+className} src={clubAsset('/av'+p.av+'.svg')} alt={p.name} title={p.name}/>}
 export function Category({id}){return <span className={'tag t'+id}>{categories[id]}</span>}
 export function GameMeta({g}){return <div className="meta"><span><UsersRound/>{g.min}–{g.max} 人</span><span><Clock3/>{g.minutes} 分钟</span><span><Layers/>{['入门','进阶','硬核'][g.level]}</span></div>}
 export function EventMeta({e}){return <div className="eventmeta"><div><CalendarDays/>{dateLabel(e.start)}<i/>{interval(e)}</div><div><MapPin/>{e.place}</div></div>}
