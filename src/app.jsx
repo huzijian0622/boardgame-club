@@ -9,6 +9,7 @@ import {Popups} from './popups.jsx'
 import {CoverWall} from './cover-wall.jsx'
 import './style.css'
 import './scene.css'
+import {Opening} from './opening.jsx'
 const tabs=['组局大厅','桌游仓库','我的预约','我的订阅']
 const pages=['lobby','library','schedule','subscriptions']
 const defaults={cat:0,query:'',time:0,level:0,duration:0,only:false,count:0,date:'',sort:0}
@@ -16,6 +17,20 @@ const navFromUrl=()=>Math.max(0,pages.indexOf(location.hash.slice(1)))
 import {guest} from './guest.js'
 import {hosted,cloud} from './account.jsx'
 function Root(){
+ // Let invitations and bookmarks open straight to their destination.
+ const [entrance,setEntrance]=useState(()=>location.hash||new URLSearchParams(location.search).get('event')?'done':'intro')
+ const enter=useCallback(()=>setEntrance('leaving'),[])
+ useEffect(()=>{
+  if(entrance==='intro'){
+   window.addEventListener('hashchange',enter)
+   return ()=>window.removeEventListener('hashchange',enter)
+  }
+  if(entrance==='leaving'){
+   const delay=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:440
+   const timeout=setTimeout(()=>setEntrance('done'),delay)
+   return ()=>clearTimeout(timeout)
+  }
+ },[entrance,enter])
  const [online,switchMode]=useState(()=>{
   try{return hosted&&localStorage.getItem('club.member')==='yes'}catch{return false}
  })
@@ -28,7 +43,10 @@ function Root(){
   initial.current=value||null
   switchMode(!!value)
  }
- return <App key={String(online)} online={online} initial={initial.current} change={change}/>
+ return <>
+  {entrance!=='intro'&&<App key={String(online)} online={online} initial={initial.current} change={change}/>}
+  {entrance!=='done'&&<Opening enter={enter} leaving={entrance==='leaving'}/>}
+ </>
 }
 function App({online,change,initial}){
  const latest=useRef(null)
