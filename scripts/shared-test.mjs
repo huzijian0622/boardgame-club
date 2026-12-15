@@ -22,6 +22,46 @@ await call('c',{type:'profile',name:'南风',av:5})
 assert.deepEqual((await call('a')).events[0].players[1],{name:'南风',av:5})
 assert.equal((await call('a',{...join,type:'cancel'})).events.length,0)
 console.log('Shared roster checks passed')
+// Simulate the last deployed database, including a user-added copy of 狼人杀.
+{
+ const custom={...library.find(g=>g.id==='g13'),id:'local-wolf',max:10,art:'/1.webp'}
+ const before={
+  games:[custom,...library.slice(0,12)],
+  members:{host:{name:'社长',av:2,subs:[custom.id],notes:[]}},
+  events:[{id:'prior',gid:custom.id,players:['host'],start:Date.now()+3600000,cap:10,duration:45}],
+  owner:'host'
+ }
+ let saved={rev:8,payload:JSON.stringify(before)}
+ const db={async read(){return saved},async save(r,v){if(saved.rev!==r)return false;saved=v;return true}}
+ const read=revision=>shared(db,{uid:'host'},{revision})
+ const [one,two]=await Promise.all([read(8),read(8)])
+ assert.equal(saved.rev,9)
+ for(const value of [one,two]){
+  assert.equal(value.games.length,14)
+  assert.deepEqual(value.games.filter(g=>g.name==='狼人杀'),[custom])
+  assert.equal(value.games.filter(g=>g.name==='猎巫镇').length,1)
+ }
+ const updated=JSON.parse(saved.payload)
+ for(const field of ['members','events','owner'])assert.deepEqual(updated[field],before[field])
+ assert.deepEqual(await read(9),{unchanged:true})
+ assert.equal(saved.rev,9)
+}
+{
+ // No pre-existing copies. Both titles must support subscriptions and bookings.
+ let saved={rev:1,payload:JSON.stringify({games:library.slice(0,12),events:[],owner:null,members:{}})}
+ const db={async read(){return saved},async save(r,v){if(saved.rev!==r)return false;saved=v;return true}}
+ const run=(uid,action)=>shared(db,{uid},{action})
+ for(const [gid,cap] of [['g12',8],['g13',12]]){
+  const sub=await run('reader',{type:'sub',gid,on:true})
+  assert.ok(sub.me.subs.includes(gid))
+  const event=(await run('host',{type:'create',gid,start:Date.now()+cap*3600000,cap,duration:45,place:'测试室',note:''})).events[0]
+  const join=await run('reader',{type:'join',id:event.id})
+  assert.ok(join.me.notes.some(note=>note.eid===event.id))
+  assert.equal(join.events.find(e=>e.id===event.id).index,1)
+ }
+ assert.equal((await run('reader')).games.length,14)
+}
+console.log('旧仓库升级、并发去重、订阅通知和预约测试通过')
 // The real bundled Node function must reject client-supplied identity, even on a fresh instance.
 process.env.TCB_ENV='test'
 const {main}=await import('../.function/index.js')

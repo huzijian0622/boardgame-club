@@ -6,13 +6,13 @@ const shelves=[
  [ 0,  0,    [2,11,1]],
  [ 1,  0.04, [8,0,5]],
  [-1, -0.37, [10,3,4]],
- [ 2,  0.36, [7,9,6]],
- [-2,  0.21, [7,10,6]],
+ [ 2,  0.36, [7,13,6]],
+ [-2,  0.21, [12,10,9]],
  [-3, -0.15, [5,8,2]],
  [-4, -0.68, [9,6,4]],
  [-5, -0.4,  [6,1,3]]
 ]
-const lettering=['Catan','Avalon','Wingspan','Dixit','Splendor','Ark Nova','LAMA','Sherlock Holmes','Terraforming Mars','Hanabi','Ticket to Ride','Everdell']
+const lettering=['Catan','Avalon','Wingspan','Dixit','Splendor','Ark Nova','LAMA','Sherlock Holmes','Terraforming Mars','Hanabi','Ticket to Ride','Everdell','Salem 1692','Werewolf']
 function Sleeve({number,priority}){
  const game=library[number]
  return <div className={'sleeve sleeve-'+number}>

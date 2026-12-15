@@ -1,9 +1,15 @@
-import {seed} from './data.js'
+import {seed,addMissingGames} from './data.js'
 import {perform,view,enroll} from '../worker/club.js'
 const key='zhuoyoushe.guest.1',uid='visitor'
 let state
 function load(){
- try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.data?.members?.visitor)return saved}catch{}
+ try{
+  const saved=JSON.parse(localStorage.getItem(key))
+  if(saved?.data?.members?.visitor){
+   if(addMissingGames(saved.data.games))saved.rev++
+   return saved
+  }
+ }catch{}
  const data=seed('demo-owner')
  enroll(data,uid)
  return {data,rev:1}

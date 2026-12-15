@@ -27,9 +27,20 @@ const list=[
  ['殖民火星','Terraforming Mars',1,1,5,150,2,'经营企业、建设城市、改造气候，让红色星球逐渐适宜人类生活。'],
  ['花火','Hanabi',5,2,5,30,0,'你只能看见队友手中的牌。通过有限的提示与大家合作，让五色烟花依次绽放。'],
  ['车票之旅','Ticket to Ride',4,2,5,60,0,'收集彩色车厢牌，抢先铺设铁路线，串起任务票上的城市，体验横跨大陆的旅行。'],
- ['仙境幽谷','Everdell',1,1,4,90,1,'追随四季变化派出森林居民，收集枝条、浆果和树脂，在古树下建造繁荣的林间小镇。']
+ ['仙境幽谷','Everdell',1,1,4,90,1,'追随四季变化派出森林居民，收集枝条、浆果和树脂，在古树下建造繁荣的林间小镇。'],
+ ['猎巫镇','Salem 1692',3,4,12,30,1,'1692 年的塞勒姆，谁才是真正的女巫？积累指控，翻开嫌疑人的身份牌。阴谋牌一出，连刚刚洗清嫌疑的同伴都可能变成女巫。'],
+ ['狼人杀','Werewolf',3,6,18,45,0,'夜晚闭眼，天亮发言。村民从发言和投票中寻找破绽，狼人则要让自己的故事经得起推敲。组局时可以在说明里写明角色配置和主持方式。']
 ]
 export const library=list.map(([name,en,category,min,max,minutes,level,desc],i)=>({id:'g'+i,name,en,category,min,max,minutes,level,desc,art:'/'+i+'.webp'}))
+// Only backfill these additions. A club may have recorded its own copy under
+// another ID, already referenced by bookings and subscriptions.
+const additions=library.filter(g=>g.id==='g12'||g.id==='g13')
+export function addMissingGames(games){
+ const key=name=>String(name).normalize('NFKC').replace(/\s+/g,'').toLowerCase()
+ const missing=additions.filter(g=>!games.some(item=>item.id===g.id||key(item.name)===key(g.name)))
+ games.push(...missing)
+ return missing.length
+}
 export const nicknames=['橘子汽水','阿北','林小雨','小鹿','豆包','茶茶','七喜','海盐','小熊','小满','三文鱼','阿布']
 export function seed(owner, now=Date.now()){
  const members={}
@@ -45,5 +56,5 @@ export function seed(owner, now=Date.now()){
  [6,6,'19:30','圆桌俱乐部 · 1 号包间',3,6,60,'轻松聚会，快乐至上。'],
  [10,7,'15:00','森林咖啡 · 靠窗长桌',2,5,90,'一起开启一场铁路旅行。']]
  const events=dates.map(([n,d,t,place,total,cap,duration,note],i)=>({id:'demo'+i,gid:'g'+n,start:timeAt(dateKey(now+d*day),t),place,cap,duration,note,demo:true,players:Array.from({length:total},(_,j)=>'s'+((1+i*3+j)%12))}))
- return {owner,members,games:library,events}
+ return {owner,members,games:library.slice(),events}
 }

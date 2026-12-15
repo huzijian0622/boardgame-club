@@ -69,6 +69,10 @@ main.wrap{position:relative}
 .sleeve-0 .box-title strong{font-size:.2em;color:#ffe990;letter-spacing:-.07em;text-shadow:0 .04em .02em #771905,0 0 .18em #8b2107;-webkit-text-stroke:.018em #8c2705}
 .sleeve-0 .box-title span{color:#681708;text-shadow:0 .03em .08em #ffdf90}
 .sleeve-0 img{object-position:29%}
+.sleeve-12{--spine:#25584a;--tone:#102920d6}
+.sleeve-13{--spine:#2b3462;--tone:#120d29dc}
+.sleeve-12 img,.sleeve-13 img{object-position:68%}
+.sleeve-13 .box-title strong{color:#d7e6ff}
 .sleeve-1{--spine:#133863}
 .sleeve-1 img{object-position:68%}
 .sleeve-1 .box-title strong{font-size:.155em;color:#f1ddae}
@@ -172,4 +176,40 @@ nav svg,.quick{display:none}
  nav .quick svg{width:26px;height:26px}
  .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
  .field input,.field textarea,.field select,.search input{font-size:16px}
+}
+/* The shop and category controls must stay readable with the full member bar. */
+.chips button,.filters{flex-shrink:0}
+@media(min-width:1201px) and (max-width:1300px){.bar{gap:3vw}}
+@media(min-width:791px) and (max-width:1200px){
+ .bar{gap:2vw}
+ .leadIn{gap:9px}
+ .mallBtn span{display:none}
+ .right{gap:12px}
+ nav{gap:1.85vw}
+ .chips{flex-wrap:wrap}
+}
+@media(min-width:791px) and (max-width:1000px){
+ .bar{gap:1.5vw}
+ .bar .brand{font-size:1.32rem;gap:5px}
+ .brand img{width:33px;height:33px}
+ .mallBtn{padding:0 8px;gap:4px;height:35px}
+ .right{gap:8px}
+ .right .create{padding:0 10px;font-size:14px;gap:4px}
+ .bar nav{gap:1.4vw}
+ nav a{font-size:14px}
+}
+@media(max-width:790px){
+ .bar{flex-wrap:nowrap}
+ .barFilters .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:0;padding:2px 0;gap:7px}
+ .chips button{padding-inline:3px;gap:5px}
+}
+@media(max-width:490px){
+ /* The bottom navigation already has a dedicated create button. */
+ .right .create{display:none}
+}
+@media(max-width:365px){
+ .right{gap:7px}
+ .leadIn{gap:6px}
+ .mallBtn{padding:0 6px;gap:4px}
+ .chips button{font-size:13px;gap:3px}
 }

@@ -1,5 +1,5 @@
 import {perform,view,Rule} from './club.js'
-import {library} from '../src/data.js'
+import {library,addMissingGames} from '../src/data.js'
 
 // One conditional write commits the roster, waitlist and notifications together.
 export async function shared(store,{uid,isAnonymous},{action,revision}={}){
@@ -10,7 +10,9 @@ export async function shared(store,{uid,isAnonymous},{action,revision}={}){
   const rev=row?.rev||0
   const state=row?JSON.parse(row.payload):{games:library.slice(),members:{},events:[],owner:null}
   const fresh=!state.members[uid]
-  if(!fresh&&!action)return revision===rev?{unchanged:true}:view(state,uid,rev)
+  // Apply the catalog change inside the same revision check as member edits.
+  const added=addMissingGames(state.games)
+  if(!fresh&&!action&&!added)return revision===rev?{unchanged:true}:view(state,uid,rev)
   if(fresh){
    const n=Object.keys(state.members).length
    state.members[uid]={name:'社员'+(n+1),av:n%12,subs:[],notes:[]}

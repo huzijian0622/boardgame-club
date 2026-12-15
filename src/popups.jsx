@@ -5,7 +5,7 @@ import {useState,useRef} from 'react'
 import {Bell,Check,UsersRound,Plus,CalendarPlus,CalendarDays,MapPin,Copy,Upload,LoaderCircle,Heart,Trash2,RotateCw,Dices,ChevronRight,Clock3,CircleCheck,Info,UserRound,Settings} from 'lucide-react'
 import {categories,useClub,Modal,Avatar,GameMeta,EventMeta,Category,Field,Select,Choices,Empty,saveDate,dateLabel,hm,interval} from './ui.jsx'
 import {Favorite} from './app.jsx'
-import {dateKey,day,timeAt,levels,playReward,winReward} from './data.js'
+import {dateKey,day,timeAt,levels,library,playReward,winReward} from './data.js'
 export function Popups(){
  const {modal:m,close,data}=useClub()
  const content={account:Account,event:EventDetail,game:GameDetail,create:Create,add:Add,profile:Profile,filter:Filters,messages:Messages,mall:Mall}
@@ -134,7 +134,7 @@ function Add(){
  <Field name="最多人数"><input type="number" name="max" defaultValue="4" min="2" max="30" required/></Field>
  </div>
  <Field name="单局时长（分钟）"><input type="number" name="minutes" defaultValue="60" min="10" max="720" required/></Field>
- <div className="field"><span>桌游封面</span><div className="gallery">{Array.from({length:12},(_,i)=><button key={i} aria-label={'插画 '+(i+1)} className={!cover&&art===i?'selected':''} type="button" onClick={()=>{choose(i);setCover(null)}}><img src={clubAsset('/'+i+'.webp')} alt=""/></button>)}</div>
+ <div className="field"><span>桌游封面</span><div className="gallery">{library.map((game,i)=><button key={i} aria-label={'插画 '+(i+1)} className={!cover&&art===i?'selected':''} type="button" onClick={()=>{choose(i);setCover(null)}}><img src={clubAsset(game.art)} alt=""/></button>)}</div>
  {!online&&<label className="upload">{cover?<img alt="自定义封面" src={cover}/>:<Upload/>}{uploading?'处理中…':cover?'更换自定义封面':'上传自定义封面（12 MB 以内）'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{const file=e.target.files[0];if(!file)return;setUpload(true);try{setCover(await compress(file))}catch{say('请选择 12 MB 以内的有效图片')}finally{setUpload(false)}}}/></label>}</div>
  <Field name="玩法简介（选填）"><textarea name="desc" rows={2} maxLength="350" placeholder="简单介绍这款桌游的玩法和亮点"/></Field>
  <div className="actions"><Submit disabled={uploading}>保存到仓库</Submit></div></form>

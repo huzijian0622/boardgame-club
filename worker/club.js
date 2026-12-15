@@ -1,4 +1,4 @@
-import {seed,day} from '../src/data.js'
+import {library,day} from '../src/data.js'
 export class Rule extends Error {}
 function check(ok,message='请检查填写的内容'){if(!ok)throw new Rule(message)}
 function str(x,max,required=true){check(typeof x==='string'&&x.trim().length<=max&&(!required||x.trim()));return x.trim()}
@@ -30,7 +30,7 @@ export function perform(data,uid,a,now=Date.now()){
   const name=str(a.name,26)
   check(!data.games.some(g=>g.name.toLowerCase()===name.toLowerCase()),'仓库已有同名桌游')
   const min=num(a.min,1,30),max=num(a.max,Math.max(2,min),30)
-  data.games.unshift({id:uniqueId(),name,category:num(a.category,1,5),min,max,minutes:num(a.minutes,10,720),level:num(a.level,0,2),desc:str(a.desc,350,false),art:a.image?'/covers/'+a.image:'/'+num(a.art,0,11)+'.webp'})
+  data.games.unshift({id:uniqueId(),name,category:num(a.category,1,5),min,max,minutes:num(a.minutes,10,720),level:num(a.level,0,2),desc:str(a.desc,350,false),art:a.image?'/covers/'+a.image:library[num(a.art,0,library.length-1)].art})
   break}
  case 'create':{
   check(game,'请先选择桌游')
