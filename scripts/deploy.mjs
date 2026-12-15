@@ -8,8 +8,8 @@ if(!envId||!secretId||!secretKey){
 // A stalled upload must not consume the whole Actions job. Give each stage
 // one retry with a fresh client. Only index.html depends on the site's assets.
 const stages={
- site:{seconds:120,options:{localPath:'dist',cloudPath:'/',entryFiles:['index.html'],ignore:['**/offline.html'],parallel:4,prune:false}},
- offline:{seconds:290,options:{localPath:'dist/offline.html',cloudPath:'/offline.html'}}
+ site:{seconds:160,options:{localPath:'dist',cloudPath:'/',entryFiles:['index.html'],ignore:['**/offline.html'],parallel:4,prune:false}},
+ offline:{seconds:240,options:{localPath:'dist/offline.html',cloudPath:'/offline.html'}}
 }
 const stage=process.argv[2]
 if(!stage){
@@ -29,11 +29,32 @@ if(!stage){
  try{
   const {default:CloudBase}=await import('@cloudbase/manager-node')
   const app=CloudBase.init({envId,secretId,secretKey,...(region?{region}:{})})
-  const result=await app.hosting.uploadFiles(stages[stage].options)
-  if(result?.failedFiles?.length)throw Error()
+  const options=stages[stage].options
+  let result
+  if(stage==='offline'){
+   try{result=await uploadOffline(app,options)}
+   catch(e){
+    console.warn('分块上传不可用，改用常规上传。',e.statusCode||'')
+    result=await app.hosting.uploadFiles(options)
+   }
+  }else result=await app.hosting.uploadFiles(options)
+  if(result?.failedFiles?.length||result?.statusCode>=400)throw Error()
   console.log('CloudBase uploaded',stage)
  }catch(e){
   console.error('上传失败，请检查环境、地域和子用户权限。',String(e.code||'').replace(/[^a-zA-Z0-9_.-]/g,'').slice(0,60))
   process.exitCode=1
  }
+}
+
+// Use the same hosting bucket and shared-environment prefix as uploadFiles.
+// One MiB parts can be retried without resending the full embedded game art.
+async function uploadOffline(app,options){
+ const {bucket,region,basePath=''}=await app.hosting.getHostingBucket()
+ if(!bucket||!region)throw Error('Hosting target missing')
+ const key=[...basePath.split('/'),'offline.html'].filter(Boolean).join('/')
+ const cos=app.storage.getCos()
+ return cos.sliceUploadFile({
+  Bucket:bucket,Region:region,Key:key,FilePath:options.localPath,
+  ContentType:'text/html; charset=utf-8',ChunkSize:1024*1024,AsyncLimit:3
+ })
 }
