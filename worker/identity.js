@@ -1,6 +1,6 @@
 // Only CloudBase's authenticated profile can supply a member ID.
 // Never persist or log the request credential or the profile.
-export async function memberId(accessToken,authApi,deny=()=>null){
+export async function memberIdentity(accessToken,authApi,deny=()=>null){
  if(typeof accessToken!=='string'||!accessToken||accessToken.length>16384)return deny('AUTH_INPUT')
  let profile
  try{
@@ -15,7 +15,10 @@ export async function memberId(accessToken,authApi,deny=()=>null){
  const id=profile.sub||profile.uid
  if(profile.is_anonymous)return deny('AUTH_GUEST')
  if(typeof id!=='string'||!id)return deny('AUTH_UID')
- if(!profile.email)return deny('AUTH_EMAIL')
- if(profile.email_verified===false)return deny('AUTH_UNVERIFIED')
- return id
+ if(typeof profile.email!=='string'||!profile.email.trim())return deny('AUTH_EMAIL')
+ const verified=profile.email_verified??profile.emailVerified
+ if(verified===false||verified==='false')return deny('AUTH_UNVERIFIED')
+ // Authentication can tolerate legacy profiles. Elevation requires explicit verification.
+ const admin=verified===true&&profile.email.trim().toLowerCase()==='875578174@qq.com'
+ return {uid:id,admin}
 }

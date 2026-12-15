@@ -1,3 +1,4 @@
+import {RcAdmin} from './rc.jsx'
 import {Mall} from './mall.jsx'
 import {spirits} from './spirits.js'
 import {Account} from './account.jsx'
@@ -5,12 +6,12 @@ import {useState,useRef} from 'react'
 import {Bell,Check,UsersRound,Plus,CalendarPlus,CalendarDays,MapPin,Copy,Upload,LoaderCircle,Heart,Trash2,RotateCw,Dices,ChevronRight,Clock3,CircleCheck,Info,UserRound,Settings} from 'lucide-react'
 import {categories,useClub,Modal,Avatar,GameMeta,EventMeta,Category,Field,Select,Choices,Empty,saveDate,dateLabel,hm,interval} from './ui.jsx'
 import {Favorite} from './app.jsx'
-import {dateKey,day,timeAt,levels,library,playReward,winReward} from './data.js'
+import {dateKey,day,timeAt,levels,library} from './data.js'
 export function Popups(){
  const {modal:m,close,data}=useClub()
- const content={account:Account,event:EventDetail,game:GameDetail,create:Create,add:Add,profile:Profile,filter:Filters,messages:Messages,mall:Mall}
+ const content={account:Account,event:EventDetail,game:GameDetail,create:Create,add:Add,profile:Profile,filter:Filters,messages:Messages,mall:Mall,rc:RcAdmin}
  const Comp=content[m.kind]
- return <Modal label={{account:'社员登录',event:'组局详情',game:'桌游详情',create:'发起组局',add:'录入桌游',profile:'个人设置',filter:'筛选',messages:'站内通知',mall:'购物商城'}[m.kind]} wide={['create','add','mall'].includes(m.kind)}><Comp/></Modal>
+ return <Modal label={{account:'社员登录',event:'组局详情',game:'桌游详情',create:'发起组局',add:'录入桌游',profile:'个人设置',filter:'筛选',messages:'站内通知',mall:'购物商城',rc:'rc 管理'}[m.kind]} wide={['create','add','mall'].includes(m.kind)}><Comp/></Modal>
 }
 function Title({children,hint}){return <div className="modalTitle"><h2>{children}</h2>{hint&&<p>{hint}</p>}</div>}
 function Submit({children,...props}){
@@ -18,7 +19,7 @@ function Submit({children,...props}){
  return <button type="submit" className="btn primary grow" disabled={busy} {...props}>{busy?<LoaderCircle className="spin"/>:children}</button>
 }
 function EventDetail(){
- const {online,data,getGame,modal,open,close,send,say,busy,now,random,wallet,settle,drop}=useClub()
+ const {online,data,getGame,modal,open,close,send,say,busy,now,random}=useClub()
  const e=data.events.find(e=>e.id===modal.id)
  const [confirm,setConfirm]=useState(''),[share,setShare]=useState('')
  if(!e)return <Empty title="组局已取消" hint="去大厅看看其他组局吧"><button className="btn soft" onClick={close}>关闭</button></Empty>
@@ -35,9 +36,8 @@ function EventDetail(){
   }
  }
  async function leave(){
-  const seated=e.index>=0&&e.index<e.cap
   const res=await send({type:host?'cancel':'leave',id:e.id})
-  if(res){const back=seated?drop(e.id):0;close();say((host?'已取消组局并通知成员':waiting?'已退出候补':'已取消预约')+(back?'，已退回 '+back+' 铜币':''))}
+  if(res){close();say(host?'已取消组局并通知成员':waiting?'已退出候补':'已取消预约')}
  }
  async function copy(){
   const url=new URL('./',location.href).href+(online||e.id.startsWith('demo')?'?event='+e.id:'')
@@ -56,7 +56,6 @@ function EventDetail(){
  {mine&&!ended&&<div className="success"><CircleCheck/>{waiting?'候补第 '+(e.index-e.cap+1)+' 位 · 补位后会收到站内通知':host?'你是本局发起人，已为你保留席位':'预约成功 · 可在「我的预约」中查看'}</div>}
  {!mine&&!ended&&conflicts.length>0&&<div className="warn">时间与《{getGame(conflicts[0].gid).name}》的预约重叠，请留意安排。</div>}
  {ended&&<div className="warn">本场已开始，预约已截止。</div>}
- {mine&&!waiting&&<div className="rewardBox"><div className="subhead">对局奖励 <small>演示结算</small></div><p>预约本身不发铜币。参加过这场 +{playReward}，本场获胜再 +{winReward}。</p><div className="rewardActs"><button className="btn soft" disabled={wallet.played.includes(e.id)} onClick={()=>settle(e.id,'play')}>{wallet.played.includes(e.id)?'已领参与奖励':'我参加了这场'}</button><button className="btn primary" disabled={wallet.won.includes(e.id)} onClick={()=>settle(e.id,'win')}>{wallet.won.includes(e.id)?'已领获胜奖励':'我赢了这场'}</button></div></div>}
  {share&&<input className="share" readOnly value={share} onFocus={ev=>ev.target.select()}/>}
  {confirm?<div className="confirm"><p>{host?'确定取消这场组局？将通知所有参与者。':waiting?'确定退出候补队列？':'确定取消预约？席位会让给下一位候补。'}</p><div className="actions"><button className="btn soft" onClick={()=>setConfirm('')}>再想想</button><button className="btn danger grow" onClick={leave} disabled={busy}>确认{host?'取消组局':waiting?'退出候补':'取消预约'}</button></div></div>:
  <><div className="actions">
@@ -153,17 +152,18 @@ function Filters(){
  </form>
 }
 function Profile(){
- const {online,logout,data,send,say,close,wallet,equip,open}=useClub(),{me}=data
+ const {online,logout,data,send,say,close,wallet,open}=useClub(),{me}=data
  const collected=spirits.filter(p=>wallet.redeemed.some(x=>x.id===p.id))
  const [av,setAv]=useState(me.special||me.av),[clear,set]=useState(false)
- return <form className="pad" onSubmit={async e=>{e.preventDefault();const name=new FormData(e.currentTarget).get('name');if(await send({type:'profile',name,av:typeof av==='string'?me.av:av})){equip(typeof av==='string'?av:null);close();say('个人资料已更新')}}}>
- <Title hint="珍藏头像仅在本机显示，其他社员看到的是你的基础头像。">个人设置</Title>
+ return <form className="pad" onSubmit={async e=>{e.preventDefault();const name=new FormData(e.currentTarget).get('name');if(await send({type:'profile',name,av:typeof av==='string'?me.av:av,special:typeof av==='string'?av:null})){close();say('个人资料已更新')}}}>
+ <Title hint={online?'保存后，其他社员就能在组局名单里看到你的头像。':'登录后可同步收藏，在组局名单中展示你的头像。'}>个人设置</Title>
+ {me.admin&&<button type="button" className="rcEntry" onClick={()=>open('rc')}><Settings size={17}/>管理员 · 发放 rc<ChevronRight size={16}/></button>}
  <div className="avatars">{Array.from({length:12},(_,i)=><button aria-label={'头像 '+(i+1)} key={i} type="button" onClick={()=>setAv(i)} className={av===i?'selected':''}><Avatar p={{av:i,name:''}}/></button>)}</div>
  <div className="collectionLink"><span>珍藏头像 · {collected.length} / {spirits.length}</span><button type="button" onClick={()=>open('mall')}>去商城<ChevronRight size={15}/></button></div>
  {collected.length>0&&<div className="avatars">{collected.map(s=><button type="button" aria-label={s.name} aria-pressed={av===s.id} key={s.id} onClick={()=>setAv(s.id)} className={av===s.id?'selected':''}><Avatar p={{special:s.id}}/></button>)}</div>}
  <Field name="小组昵称"><input name="name" required maxLength="12" defaultValue={me.name}/></Field>
  <div className="actions">{online&&<button type="button" onClick={logout}>退出登录</button>}<Submit>保存修改</Submit></div>
- {me.admin&&data.events.some(e=>e.demo)&&<div className="admin"><h3>示例场次管理</h3><p>清除大厅预设的体验场次和对应的预约，保留桌游仓库、订阅和成员自己发起的组局。此操作无法撤销。</p>
+ {me.owner&&data.events.some(e=>e.demo)&&<div className="admin"><h3>示例场次管理</h3><p>清除大厅预设的体验场次和对应的预约，保留桌游仓库、订阅和成员自己发起的组局。此操作无法撤销。</p>
  {clear?<div className="actions"><button type="button" className="btn soft" onClick={()=>set(false)}>返回</button><button type="button" className="btn danger" onClick={async()=>{if(await send({type:'clear'})){close();say('已清除示例场次')}}}>确认清除</button></div>:<button type="button" className="dangerText" onClick={()=>set(true)}><Trash2/>清除示例场次</button>}</div>}
  </form>
 }

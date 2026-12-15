@@ -1,4 +1,4 @@
-import {memberId} from './identity.js'
+import {memberIdentity} from './identity.js'
 import {Auth} from '@cloudbase/js-sdk/oauth'
 import sdk from '@cloudbase/node-sdk'
 import {webcrypto} from 'node:crypto'
@@ -21,10 +21,12 @@ export async function main(event,context){
  let stage='INIT'
  try{
 
-  let uid,reason='AUTH_MISSING'
+  let uid,admin=false,reason='AUTH_MISSING'
   if(event?.memberProof){
    stage='IDENTITY_SERVICE'
-   uid=await memberId(event.memberProof,profiles,code=>{reason=code;return null})
+   const identity=await memberIdentity(event.memberProof,profiles,code=>{reason=code;return null})
+   uid=identity?.uid
+   admin=identity?.admin===true
   }else{
    stage='AUTH_CONTEXT'
    const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)
@@ -72,7 +74,7 @@ export async function main(event,context){
     }
    }
   }
-  return await shared(store,{uid},event)
+  return await shared(store,{uid,admin},event)
  }catch(e){
   const code=/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(String(e.code)+' '+e.message)?'DB_CONFIG':stage
   console.error('boardclubV2',code)

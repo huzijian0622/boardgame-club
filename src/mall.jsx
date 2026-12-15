@@ -1,8 +1,9 @@
 import {useState} from 'react'
 import {Check,ChevronRight,Eye,History,Info,RotateCcw,Store,Ticket,ShieldCheck} from 'lucide-react'
 import {useClub,Avatar,Empty,dateLabel,hm} from './ui.jsx'
-import {prizes,playReward,winReward} from './data.js'
-import {spirits,spiritById,spiritStyle,ranks,preview} from './spirits.js'
+import {hosted} from './account.jsx'
+import {prizes} from './data.js'
+import {spirits,spiritById,spiritStyle,ranks} from './spirits.js'
 
 function Coin(){
  return <svg className="vCoin" viewBox="0 0 24 24" aria-hidden="true">
@@ -80,19 +81,19 @@ function Regalia({rank}){
 }
 
 function Showcase({item}){
- const {wallet,coins,redeem,equip,data,say}=useClub()
+ const {wallet,redeem,equip,data,say,busy,online,open}=useClub()
  const [mode,setMode]=useState('view')
  const [unlocked,celebrate]=useState(false)
  const owned=wallet.redeemed.some(x=>x.id===item.id),active=wallet.equipped===item.id
  const trial=mode==='try',confirm=mode==='confirm'
- const missing=item.cost-coins
+ const missing=item.cost-wallet.balance
  const who={...data.me,special:item.id}
- function action(){
+ async function action(){
+  if(!online&&hosted)return open('account')
   if(owned){
-   equip(active?null:item.id)
-   say(active?'已恢复基础头像':'已佩戴「'+item.name+'」')
+   if(await equip(active?null:item.id))say(active?'已恢复基础头像':'已佩戴「'+item.name+'」 · 社员可见')
   }else if(!confirm){setMode('confirm');return}
-  else if(redeem(item))celebrate(true)
+  else if(await redeem(item))celebrate(true)
   setMode('view')
  }
  return <section className={'vShow tier'+item.rank} style={spiritStyle(item)} aria-label="头像展示">
@@ -109,14 +110,14 @@ function Showcase({item}){
   <div className="vDetails">
    <div className="vRarity"><Gem level={item.rank}/>{ranks[item.rank].name}</div>
    <h3>{item.name}</h3>
-   <p>{confirm?'兑换后剩余 '+(coins-item.cost)+' 铜币':trial?'仅预览，尚未更改头像。':item.desc}</p>
+   <p>{confirm?'兑换后剩余 '+(wallet.balance-item.cost)+' rc':trial?'仅预览，尚未更改头像。':item.desc}</p>
   </div>
   <div className="vActions">
    <button className="vSecondary" onClick={()=>setMode(trial||confirm?'view':'try')}>
     {trial||confirm?<RotateCcw/>:<Eye/>}{confirm?'取消':trial?'返回':'试戴'}
    </button>
-   <button className="vBuy" disabled={!owned&&missing>0} onClick={action}>
-    {owned?<><ShieldCheck/>{active?'取消佩戴':'立即佩戴'}</>:missing>0?<>还差 {missing} 铜币</>:<><Coin/>{item.cost}<i/>{confirm?'确认兑换':'兑换头像'}</>}
+   <button className="vBuy" disabled={busy||(!owned&&missing>0&&(online||!hosted))} onClick={action}>
+    {!online&&hosted?'登录后兑换':owned?<><ShieldCheck/>{active?'取消佩戴':'立即佩戴'}</>:missing>0?<>还差 {missing} rc</>:<><Coin/>{item.cost} rc<i/>{confirm?'确认兑换':'兑换头像'}</>}
    </button>
   </div>
  </section>
@@ -140,7 +141,7 @@ function Gallery({selected,select}){
       <span className="vTileArt"/>
       <span className="vRank"><Gem level={item.rank}/>{ranks[item.rank].name}</span>
       <span className="vName">{item.name}</span>
-      <span className="vCost">{owned(item)?<><Check/>{wallet.equipped===item.id?'佩戴中':'已收藏'}</>:<><Coin/>{item.cost}</>}</span>
+      <span className="vCost">{owned(item)?<><Check/>{wallet.equipped===item.id?'佩戴中':'已收藏'}</>:<><Coin/>{item.cost} rc</>}</span>
       {current&&<span className="vSelected"><Check/></span>}
      </button>
     })}
@@ -150,11 +151,11 @@ function Gallery({selected,select}){
 }
 
 function Rewards({kind,select}){
- const {wallet,redeem,getGame,coins}=useClub()
+ const {wallet,redeem,getGame,busy}=useClub()
  if(kind==='我的兑换')return wallet.redeemed.length?<div className="redeemLog">{[...wallet.redeemed].reverse().map((row,i)=>{
   const item=spiritById(row.id),p=item||prizes.find(x=>x.id===row.id)
   return <div key={i}>{item?<Avatar p={{special:row.id}}/>:<Ticket/>}
-   <div><strong>{p?.name||'奖品'}</strong><small>{dateLabel(row.at)} {hm(row.at)} · {p?.cost} 铜币</small></div>
+   <div><strong>{p?.name||'奖品'}</strong><small>{dateLabel(row.at)} {hm(row.at)} · {row.restored?'管理员补录':(row.cost??p?.cost)+' rc'}</small></div>
    {item&&<button className="vInspect" onClick={()=>select(item)}>{row.id===wallet.equipped?'佩戴中':'查看'}<ChevronRight/></button>}
   </div>})}</div>:<Empty icon={Ticket} title="还没有兑换记录" hint="在商城兑换后，可在这里查看你的收藏和奖品。"/>
  return <div className="prizeGrid">{prizes.filter(p=>kind==='全部奖品'||p.kind===kind).map(p=>{
@@ -162,13 +163,13 @@ function Rewards({kind,select}){
   return <article key={p.id} className="prize">
    {art?<img src={clubAsset(art)} alt=""/>:<span className="prizeMark">{p.kind==='折扣券'?<Ticket/>:<Store/>}</span>}
    <div><div className="prizeTitle"><b>{p.name}</b><em>{p.kind}</em></div><p>{p.desc}</p>
-   <div className="prizeFoot"><span>{p.cost} 铜币</span><small>剩 {Math.max(0,left)}</small>
-   <button className="btn small primary" disabled={left<=0||coins<p.cost} onClick={()=>redeem(p)}>{left<=0?'已兑完':coins<p.cost?'铜币不足':'兑换'}</button></div></div>
+   <div className="prizeFoot"><span>{p.cost} rc</span><small>剩 {Math.max(0,left)}</small>
+   <button className="btn small primary" disabled={busy||left<=0||wallet.balance<p.cost} onClick={()=>redeem(p)}>{left<=0?'已兑完':wallet.balance<p.cost?'rc 不足':'兑换'}</button></div></div>
   </article>})}</div>
 }
 
 export function Mall(){
- const {wallet,coins}=useClub()
+ const {wallet,data,online,open}=useClub()
  const [kind,setKind]=useState('珍藏头像')
  const [selected,select]=useState(()=>spiritById(wallet.equipped)||spirits[spirits.length-1])
  const [info,showInfo]=useState(false)
@@ -176,19 +177,20 @@ export function Mall(){
  return <div className="vault">
   <div className="vHead">
    <h2><Store/>兑换商城</h2>
-   <div className="vMoney"><Coin/><strong>{coins}</strong>{preview?'体验铜币':'铜币'}</div>
+   <div className="vMoney"><Coin/><strong>{wallet.balance}</strong>rc</div>
    <button className="vHistory" aria-label="我的兑换" aria-pressed={kind==='我的兑换'} onClick={()=>setKind(kind==='我的兑换'?'珍藏头像':'我的兑换')}><History/><span>我的兑换</span></button>
   </div>
   <div className="vTabs">
+   {data.me.admin&&<button className="rcManage" onClick={()=>open('rc')}><ShieldCheck size={16}/>发放 rc</button>}
    {kinds.map(k=><button key={k} aria-pressed={kind===k} onClick={()=>setKind(k)}>{k}</button>)}
   </div>
   {kind==='珍藏头像'?<Gallery selected={selected} select={select}/>:<div className="vOther">
    <h3>{kind}</h3><Rewards kind={kind} select={s=>{select(s);setKind('珍藏头像')}}/>
   </div>}
   <div className="vHelp">
-   <span>{kind==='珍藏头像'?'每款限兑一次 · ':''}兑换记录仅保存在本机</span>
-   <button aria-expanded={info} onClick={()=>showInfo(!info)}><Info size={15}/>{info?'收起说明':'如何获得铜币'}</button>
+   <span>{online?'佩戴的头像会展示在组局名单中':'登录后可兑换并同步头像'}</span>
+   <button aria-expanded={info} onClick={()=>showInfo(!info)}><Info size={15}/>{info?'收起说明':'如何获得 rc'}</button>
   </div>
-  {info&&<p className="vInfo" ref={el=>{el?.scrollIntoView({block:'nearest'})}}>在「我的预约」打开组局详情，选择「我参加了」获 {playReward} 铜币，获胜再加 {winReward}。{preview&&'本次预览初始赠送 720 体验铜币，独立于正式站。'}头像仅在本浏览器显示，可在个人设置中切换。</p>}
+  {info&&<p className="vInfo" ref={el=>{el?.scrollIntoView({block:'nearest'})}}>rc 仅由管理员发放，到账时会收到通知。预约和获胜不会自动增加余额。已在旧版兑换过的头像，可请管理员补录。</p>}
  </div>
 }

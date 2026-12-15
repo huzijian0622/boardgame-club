@@ -1,17 +1,15 @@
 export const cats=['全部','策略','聚会','推理','休闲','合作']
 export const levels=['入门','进阶','硬核']
 export const day=86400000
-export const playReward=20
-export const winReward=40
 export const prizes=[
  {id:'coffee',kind:'折扣券',name:'森林咖啡 8 折券',cost:20,stock:8,desc:'到店点单时出示兑换记录。演示券不会产生真实优惠。'},
- {id:'seat',kind:'折扣券',name:'组局位费立减券',cost:30,stock:6,desc:'下一场组局位费减 10 元，仅在本机演示。'},
+ {id:'seat',kind:'折扣券',name:'组局位费立减券',cost:30,stock:6,desc:'下一场组局位费减 10 元，仅供演示。'},
  {id:'late',kind:'折扣券',name:'迟到免责券',cost:15,stock:10,desc:'迟到 15 分钟内不记缺席。'},
  {id:'badge',kind:'周边',name:'桌游社金属徽章',cost:40,stock:4,desc:'限定徽章，到店领取。演示库存。'},
- {id:'g0',kind:'桌游',name:'《卡坦岛》奖品',cost:80,stock:2,gid:'g0',desc:'用铜币兑换社内流转的一盒卡坦岛，不是从仓库购买。'},
- {id:'g2',kind:'桌游',name:'《展翅翱翔》奖品',cost:120,stock:1,gid:'g2',desc:'参与奖励兑换，到店核销后领取。'},
+ {id:'g0',kind:'桌游',name:'《卡坦岛》奖品',cost:80,stock:2,gid:'g0',desc:'用 rc 兑换一盒社内流转的卡坦岛。'},
+ {id:'g2',kind:'桌游',name:'《展翅翱翔》奖品',cost:120,stock:1,gid:'g2',desc:'用 rc 兑换，到店核销后领取。'},
  {id:'g4',kind:'桌游',name:'《璀璨宝石》奖品',cost:60,stock:2,gid:'g4',desc:'奖品桌游，与仓库里的可预约副本无关。'},
- {id:'g10',kind:'桌游',name:'《车票之旅》奖品',cost:70,stock:2,gid:'g10',desc:'铜币兑奖，不进入购物车。'}
+ {id:'g10',kind:'桌游',name:'《车票之旅》奖品',cost:70,stock:2,gid:'g10',desc:'用 rc 兑换，到店领取。'}
 ]
 export const dateKey=t=>new Date(t+28800000).toISOString().slice(0,10)
 export const timeAt=(date,time)=>Date.parse(date+'T'+time+':00+08:00')

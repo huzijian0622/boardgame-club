@@ -331,11 +331,6 @@ dialog::backdrop{background:#050912ae;backdrop-filter:blur(4px)}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .memberLogin{color:#c4f966;font-size:14px;font-weight:700;white-space:nowrap}.pad [role=alert]{color:#ffb49f;margin-top:12px}
 .leadIn{display:flex;align-items:center;gap:14px;min-width:0}
-.rewardBox{margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:#241c12;border:1px solid #8d6a32}
-.rewardBox p{color:#d9c4a2;font-size:.86rem;margin:4px 0 10px}
-.rewardBox .subhead small{margin-left:8px;color:#e7b15a;font-weight:650}
-.rewardActs{display:flex;gap:8px;flex-wrap:wrap}
-.rewardActs .btn{height:36px;padding:0 12px}
 .mallBtn{height:40px;padding:0 12px 0 11px;border-radius:999px;background:#243044;border:1px solid #8d6a32;color:#f6e2b8;font-weight:750;font-size:.9rem;gap:6px;flex-shrink:0}
 .mallBtn svg{width:18px;height:18px;color:#e7b15a}
 .mallBtn em{font-style:normal;min-width:18px;height:20px;padding:0 6px;border-radius:99px;background:#e7b15a;color:#2a1c08;font:750 12px/20px Arial,sans-serif;display:grid;place-items:center}

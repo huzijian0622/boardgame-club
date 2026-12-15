@@ -1,4 +1,5 @@
-import {library,day} from '../src/data.js'
+import {library,day,prizes} from '../src/data.js'
+import {spiritById} from '../src/spirits.js'
 export class Rule extends Error {}
 function check(ok,message='请检查填写的内容'){if(!ok)throw new Rule(message)}
 function str(x,max,required=true){check(typeof x==='string'&&x.trim().length<=max&&(!required||x.trim()));return x.trim()}
@@ -11,12 +12,61 @@ export function enroll(data,uid){
  const user=data.members[uid]={name:'体验玩家',av:0,subs:[],notes:[]}
  notify(user,'欢迎试用桌游社！所有组局均为模拟体验，只在当前浏览器中生效。')
 }
-export function perform(data,uid,a,now=Date.now()){
+function emptyWallet(){return {balance:0,redeemed:[],equipped:null}}
+function equip(member,id){
+ const wallet=member.wallet??=emptyWallet()
+ check(id===null||(spiritById(id)&&wallet.redeemed.some(row=>row.id===id)),'请先兑换这个头像')
+ wallet.equipped=id
+}
+function publicProfile({av,name,wallet}){
+ return {av,name,...(wallet?.equipped?{special:wallet.equipped}:{})}
+}
+function grant(data,uid,a,now){
+ check(typeof a.target==='string'&&Object.hasOwn(data.members,a.target),'找不到这名社员')
+ const recipient=data.members[a.target],wallet=recipient.wallet??=emptyWallet()
+ if(a.type==='restoreAvatar'){
+  const item=spiritById(a.id)
+  check(item,'请选择珍藏头像')
+  check(!wallet.redeemed.some(row=>row.id===item.id),'这名社员已经拥有该头像')
+  wallet.redeemed.push({id:item.id,at:now,cost:0,restored:true})
+  notify(recipient,'管理员已为你补录「'+item.name+'」，可在个人设置中佩戴。')
+  return
+ }
+ const amount=num(a.amount,1,Number.MAX_SAFE_INTEGER)
+ const reason=str(a.reason??'',40,false)
+ const requestId=str(a.requestId,80)
+ const grants=data.grants??=[]
+ const previous=grants.find(row=>row.requestId===requestId)
+ if(previous){
+  check(previous.by===uid&&previous.to===a.target&&previous.amount===amount&&previous.reason===reason,'发放请求已变更，请重新确认')
+  return
+ }
+ check(Number.isSafeInteger(wallet.balance+amount),'余额超出范围')
+ wallet.balance+=amount
+ grants.push({requestId,by:uid,to:a.target,amount,reason,at:now})
+ notify(recipient,'管理员发放了 '+amount+' rc'+(reason?' · '+reason:''))
+}
+export function perform(data,uid,a,now=Date.now(),admin=false){
  const me=data.members[uid], game=data.games.find(g=>g.id===a.gid), ev=data.events.find(e=>e.id===a.id)
  switch(a.type){
  case 'read': me.read=now;break
- case 'profile':
-  me.name=str(a.name,12);me.av=num(a.av,0,11);break
+ case 'grantRC':case 'restoreAvatar':
+  check(admin===true,'仅管理员可发放 rc 或补录头像')
+  grant(data,uid,a,now);break
+ case 'redeem':{
+  const item=spiritById(a.id)||prizes.find(p=>p.id===a.id)
+  check(item,'没有找到这件奖品')
+  const wallet=me.wallet??=emptyWallet()
+  check(wallet.redeemed.filter(row=>row.id===item.id).length<item.stock,'已达到兑换上限')
+  check(wallet.balance>=item.cost,'rc 余额不足')
+  wallet.balance-=item.cost
+  wallet.redeemed.push({id:item.id,cost:item.cost,at:now})
+  break}
+ case 'equip':equip(me,a.id);break
+ case 'profile':{
+  const name=str(a.name,12),av=num(a.av,0,11)
+  if(a.special!==undefined)equip(me,a.special)
+  me.name=name;me.av=av;break}
  case 'clear':
   check(uid===data.owner,'只有管理员能清理示例')
   data.events=data.events.filter(e=>!e.demo)
@@ -64,10 +114,16 @@ export function perform(data,uid,a,now=Date.now()){
  default:throw new Rule('不支持此操作')
  }
 }
-export function view(data,uid,rev){
+export function view(data,uid,rev,admin=false){
  const {members,events,games,owner}=data
  const member=members[uid]
  const notes=member.notes.map(note=>note.text.startsWith('欢迎加入开局社！')?{...note,text:note.text.replace('欢迎加入开局社！','欢迎加入桌游社！')}:note)
- return {rev,me:{...member,notes,admin:uid===owner},events:events.map(e=>({...e,index:e.players.indexOf(uid),players:e.players.map(id=>({av:members[id].av,name:members[id].name}))})),games}
+ const me={...publicProfile(member),subs:member.subs,read:member.read,notes,wallet:member.wallet||emptyWallet(),admin:admin===true,owner:uid===owner}
+ const result={rev,me,events:events.map(e=>({...e,index:e.players.indexOf(uid),players:e.players.map(id=>publicProfile(members[id]))})),games}
+ if(me.admin){
+  result.members=Object.entries(members).map(([id,m])=>({id,...publicProfile(m),self:id===uid}))
+  result.grants=(data.grants||[]).slice(-10).reverse().map(({to,amount,reason,at})=>({name:members[to].name,amount,reason,at}))
+ }
+ return result
 }
 function uniqueId(){return crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-")}

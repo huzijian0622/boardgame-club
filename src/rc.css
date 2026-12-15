@@ -1,0 +1,58 @@
+.rcEntry,.vTabs .rcManage{border:1px solid #8c744c80;background:#efbf5e12;color:#f4d394;gap:6px;border-radius:9px;font-size:14px;font-weight:600;padding:0 12px;height:32px}
+.rcEntry{margin:0 0 18px;height:39px;width:100%}
+.rcEntry:hover,.vTabs .rcManage:hover{color:#ffe6b8;background:#efbf5e26}
+.vTabs .rcManage{margin-left:auto;order:2}
+dialog[aria-label="rc 管理"]{background:radial-gradient(ellipse at 0 -20%,#303f5c,transparent 58%),#141c2b;border:1px solid #474859;scrollbar-color:#44506a transparent}
+.rcPanel{--gold:#f7d596;--line:#354259}
+.rcPanel h2,.rcPanel h3,.rcMembers button,.rcMembers i,.rcConfirm strong,.rcLog>div,.rcSearch{display:flex;align-items:center}
+.rcPanel h2{color:#fff4da;gap:10px;letter-spacing:.05em}
+.rcPanel h2 svg,.rcLog b,.rcAmount b{color:var(--gold)}
+.rcPanel h3{font-size:15px;justify-content:space-between;margin-bottom:10px}
+.rcPanel small,.rcBack,.rcConfirm p,.rcLog p{font-weight:400;color:#abb8d0}
+.rcTabs,.rcPresets,.rcRestore>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rcTabs{padding:4px;border-radius:12px;margin:20px 0;background:#0d1522}
+.rcTabs button,.rcPresets button,.rcRestore button{height:36px;border:1px solid transparent;border-radius:9px;color:#b9c5d9;font-size:14px;font-weight:550}
+.rcPanel button[aria-pressed=true]{background:#ffc67114;border-color:#ac8650;color:var(--gold)}
+.rcPanel button[aria-pressed=false]:hover{background:#ffffff0a;color:white}
+.rcSearch{gap:9px;color:#9facc5;background:#0e1522;border-radius:10px;padding:10px;margin-bottom:8px}
+.rcSearch input{width:100%;border:0;outline:none;background:none;font-size:15px}
+.rcSearch:focus-within{box-shadow:0 0 0 1px var(--gold)}
+.rcMembers{display:grid;gap:6px;max-height:168px;overflow:auto;scrollbar-width:thin}
+.rcMembers button{width:100%;background:#202b3d;padding:9px 13px;border:1px solid var(--line);border-radius:12px;gap:10px;text-align:left;font-size:15px}
+.rcMembers button span:not(.avatar){min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rcMembers small{font:12px monospace;margin-left:auto}
+.rcMembers .avatar{width:30px;flex-shrink:0}
+.rcMembers i{width:18px;height:18px;flex-shrink:0;border-radius:50%;border:1px solid #53657d;justify-content:center}
+.rcMembers [aria-pressed=true] i{color:#302211;background:var(--gold);border-color:var(--gold)}
+.rcAmount span+span{display:block;position:relative}
+.rcAmount b{position:absolute;top:50%;right:16px;transform:translateY(-50%)}
+.rcPanel .field input:not([type=file]){background:#101724}
+.rcPanel .field input:not([type=file]):focus{border-color:#c7a568;box-shadow:0 0 0 3px #f5be7114}
+.rcPanel .field input::placeholder{font-size:14px;color:#8997ae}
+.rcPresets{grid-template-columns:repeat(4,1fr);margin-top:8px}
+.rcPresets button{height:33px;border-color:var(--line);font:600 14px Arial}
+.rcRestore{margin-top:19px}
+.rcRestore button{height:auto;flex-direction:column;padding:10px 0;background:#202a3d;font-size:13px}
+.rcRestore .avatar{width:44px}
+.rcBack{padding:8px;gap:5px;font-size:14px}
+.rcGo{background:linear-gradient(#ffe5ad,#dca65b);color:#302311;font-weight:700}
+.rcGo:disabled{background:#303b4d;color:#96a5be}
+.rcGo:hover:not(:disabled){filter:brightness(1.08)}
+.rcConfirm{padding-top:26px;text-align:center;overflow-wrap:anywhere}
+.rcConfirm>.avatar{display:inline-flex;width:64px}
+.rcConfirm .rcSuccess{margin:auto;color:#c1fa55}
+.rcConfirm h3{font-size:21px;display:block;margin:16px 0 8px}
+.rcConfirm strong{justify-content:center;gap:12px;font-size:32px;color:var(--gold);margin:22px 0}
+.rcConfirm p,.rcLog p{font-size:14px;margin-top:8px}
+.rcLog>div{padding:13px 0;gap:10px;border-bottom:1px solid var(--line);justify-content:space-between;font-size:15px;overflow-wrap:anywhere}
+.rcLog small{display:block;margin-top:6px}
+.rcLog b{white-space:nowrap}
+@media(max-width:760px){
+ .vTabs .rcManage{margin:0;padding:0 7px;height:28px;font-size:13px}
+ .vTabs .rcManage svg{display:none}
+ .rcPanel .field input::placeholder{font-size:13px}
+}
+@media(max-width:365px){
+ .vTabs .rcManage{padding:0 5px;font-size:12px}
+ .rcMembers button{gap:7px;padding-inline:9px}
+}
