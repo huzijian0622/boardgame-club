@@ -15,6 +15,30 @@ assert.equal(await verify({sub:'no',email:adminEmail,email_verified:false}),null
 assert.equal((await verify({sub:'unknown',email:adminEmail})).admin,false)
 assert.equal((await verify({sub:'fake',email:'other'+adminEmail,email_verified:true})).admin,false)
 assert.equal((await verify({sub:'case',email:adminEmail.toUpperCase(),emailVerified:true})).admin,true)
+const emailStamp='2025-02-14T17:21:13.002Z'
+const ordinary={sub:'legacy',email:adminEmail}
+assert.equal((await verify({...ordinary,email_verified:'true'})).admin,true)
+assert.equal((await verify({...ordinary,email_confirmed_at:emailStamp})).admin,true)
+assert.equal(await verify({...ordinary,email_verified:false,email_confirmed_at:emailStamp}),null)
+assert.equal((await verify({...ordinary,confirmed_at:emailStamp,user_metadata:{email_verified:true}})).admin,false)
+assert.equal((await verify({...ordinary,data:{...ordinary,email_verified:true}})).admin,false)
+assert.equal((await verify({...ordinary,user:{...ordinary,email_verified:true}})).admin,false)
+assert.equal((await verify({...ordinary,email_confirmed_at:'invalid'})).admin,false)
+assert.equal((await verify({...ordinary,email_confirmed_at:'2099-01-01T00:00:00Z'})).admin,false)
+const secondLookup=data=>memberIdentity('mock',{getUserInfo:async({version})=>{
+ if(version!=='v2')return ordinary
+ if(!data)throw Error('service unavailable')
+ return {data}
+}})
+const second={id:'legacy',email:adminEmail,email_confirmed_at:emailStamp}
+assert.deepEqual(await secondLookup(second),{uid:'legacy',admin:true})
+assert.equal((await secondLookup({user:second})).admin,true)
+assert.equal((await secondLookup({...second,id:'different'})).admin,false)
+assert.equal(await secondLookup({...second,email_verified:false}),null)
+assert.equal((await secondLookup({...second,email_confirmed_at:null})).admin,false)
+assert.equal((await secondLookup({...second,email:'other@example.com'})).admin,false)
+assert.equal((await secondLookup({...second,is_anonymous:true})).admin,false)
+assert.equal((await secondLookup(null)).admin,false)
 console.log('✓ 仅指定且已验证的邮箱获得管理员权限')
 
 const profile=(name,av)=>({name,av,subs:[],notes:[]})
