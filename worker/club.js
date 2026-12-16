@@ -1,5 +1,5 @@
 import {library,day,prizes} from '../src/data.js'
-import {spiritById} from '../src/spirits.js'
+import {originalSpirits,spiritById} from '../src/spirits.js'
 export class Rule extends Error {}
 function check(ok,message='请检查填写的内容'){if(!ok)throw new Rule(message)}
 function str(x,max,required=true){check(typeof x==='string'&&x.trim().length<=max&&(!required||x.trim()));return x.trim()}
@@ -25,8 +25,8 @@ function grant(data,uid,a,now){
  check(typeof a.target==='string'&&Object.hasOwn(data.members,a.target),'找不到这名社员')
  const recipient=data.members[a.target],wallet=recipient.wallet??=emptyWallet()
  if(a.type==='restoreAvatar'){
-  const item=spiritById(a.id)
-  check(item,'请选择珍藏头像')
+  const item=originalSpirits.find(s=>s.id===a.id)
+  check(item,'仅支持补录旧版头像')
   check(!wallet.redeemed.some(row=>row.id===item.id),'这名社员已经拥有该头像')
   wallet.redeemed.push({id:item.id,at:now,cost:0,restored:true})
   notify(recipient,'管理员已为你补录「'+item.name+'」，可在个人设置中佩戴。')

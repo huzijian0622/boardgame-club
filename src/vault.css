@@ -1,6 +1,6 @@
 /* The collection shares its palette and sprite with the roster and profile. */
 .spiritMini{position:relative;display:inline-flex;flex-shrink:0;padding:2px;background:linear-gradient(145deg,var(--glint),var(--shade),var(--jewel));box-shadow:0 0 8px color-mix(in srgb,var(--jewel) 28%,transparent)}
-.spiritMini i{display:block;border-radius:50%;width:100%;background:var(--art) var(--xy)/300% 200%;box-shadow:0 0 0 1px #080c1b}
+.spiritMini i{display:block;border-radius:50%;width:100%;background:var(--art) var(--xy)/var(--size,300% 200%);box-shadow:0 0 0 1px #080c1b}
 .spiritMini.tier3,.spiritMini.tier2{background:linear-gradient(135deg,#fff3cc,#c99248,var(--glint),var(--shade),#ffcf79)}
 .spiritMini:is(.tier3,.tier2)::after{position:absolute;content:"";bottom:-3%;left:50%;width:14%;aspect-ratio:1;transform:translateX(-50%) rotate(45deg);background:var(--glint);border:1px solid #f1c684}
 .collectionLink{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;margin:22px 0 14px}
@@ -45,11 +45,11 @@ dialog[aria-label="购物商城"] .close:hover{background:#37415a;color:white}
  background-repeat:no-repeat;clip-path:polygon(3% 0,97% 0,100% 2.4%,100% 97.6%,97% 100%,3% 100%,0 97.6%,0 2.4%)}
 .vMist,.vMist:before,.vMist:after{position:absolute;inset:0;z-index:-1;content:""}
 .vMist{overflow:hidden;border-radius:inherit;background:radial-gradient(ellipse closest-side at 50% 33%,var(--shade),transparent 138%)}
-.vMist:before{background:var(--art) var(--xy)/300% 200%;height:104%;width:140%;left:-20%;opacity:.35;filter:blur(7px);mask-image:linear-gradient(black 5%,transparent 78%)}
+.vMist:before{background:var(--art) var(--xy)/var(--size,300% 200%);height:104%;width:140%;left:-20%;opacity:.35;filter:blur(7px);mask-image:linear-gradient(black 5%,transparent 78%)}
 .vMist:after{background:linear-gradient(transparent 33%,#080d1cbb 73%,#080d1c),radial-gradient(ellipse 90% 62% at 50% 34%,#11182814 20%,#080c1caa 69%,#070c16)}
 .vStage{display:grid;position:relative;place-items:center;flex:1;width:100%;min-height:0}
 .vHero{position:relative;width:min(92%,346px);aspect-ratio:1;container-type:inline-size;animation:revealSpirit .52s cubic-bezier(.15,.72,.15,1.15) both}
-.vDisc{position:absolute;inset:15.7%;border-radius:50%;background:var(--art) var(--xy)/300% 200%;box-shadow:0 0 0 10px #0a1022,0 0 65px var(--shade),inset 0 0 16px #050b1e}
+.vDisc{position:absolute;inset:15.7%;border-radius:50%;background:var(--art) var(--xy)/var(--size,300% 200%);box-shadow:0 0 0 10px #0a1022,0 0 65px var(--shade),inset 0 0 16px #050b1e}
 .regalia,.vSparkles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .regalia{filter:drop-shadow(0 3px 4px #05081fc7)}
 .vTicks{transform-origin:center;animation:filigree 62s linear infinite}
@@ -89,7 +89,7 @@ dialog[aria-label="购物商城"] .close:hover{background:#37415a;color:white}
  border-radius:11px;background:#0a1020;border:1px solid color-mix(in srgb,var(--jewel) 45%,#141c31);
  box-shadow:0 3px 8px #0002;transition:transform .24s,border-color .24s,box-shadow .24s}
 .vTileArt,.vTile:before,.vTile:after{position:absolute;inset:0;z-index:-1;content:""}
-.vTileArt{background:var(--art) var(--xy)/300% 200%;height:auto;bottom:auto;aspect-ratio:1;width:100%;transition:transform .45s var(--ease)}
+.vTileArt{background:var(--art) var(--xy)/var(--size,300% 200%);height:auto;bottom:auto;aspect-ratio:1;width:100%;transition:transform .45s var(--ease)}
 .vTile:before{background:linear-gradient(0deg,color-mix(in srgb,var(--shade) 23%,#080e1a),transparent);z-index:-2}
 .vTile:after{background:linear-gradient(180deg,transparent 42%,#080d1a35 53%,#080d1af7 76%,#080d1a 100%);opacity:.92;mask-image:linear-gradient(transparent 6%,#000 66%)}
 .vTile:hover{border-color:var(--jewel);transform:translateY(-3px)}
@@ -241,3 +241,30 @@ dialog[aria-label="购物商城"] .close:hover{background:#37415a;color:white}
 }
 @keyframes vAwake{0%{transform:scale(.89);filter:brightness(.8)}25%{transform:scale(1.05);filter:brightness(1.45)}100%{transform:none;filter:brightness(1)}}
 @keyframes vBurst{from{transform:scale(.6);opacity:1}to{transform:scale(1.5);opacity:0}}
+/* A full-width seasonal feature keeps the original atlas in two complete rows. */
+.winterPick{isolation:isolate;overflow:hidden;position:relative;width:100%;justify-content:flex-start;padding:10px 18px;gap:15px;border:1px solid #608d78;border-radius:13px;color:#ffedc3;background:radial-gradient(ellipse 55% 180% at 10% 0,#216d55 3%,transparent 90%),linear-gradient(100deg,#0a392f,#0b2c2d 68%,#153e37)}
+.winterPick:before,.winterShow .vMist:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 27% 69%,#fff9d3 0 1px,transparent 1.6px) 0 0/82px 53px,radial-gradient(circle at 52% 30%,#ffce7a 0 1.2px,transparent 2px) 0 0/119px 71px,radial-gradient(circle at 83% 61%,#d0f9ff 0 .7px,transparent 1.3px) 0 0/39px 28px;opacity:.48;pointer-events:none;filter:none;mask-image:none;width:auto;height:auto;aspect-ratio:auto}
+.winterPick:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(113deg,transparent 68%,#f4d39496 68.2%,#822a2a 68.6%,#b13331 72.2%,#e8bb78 72.6%,transparent 72.8%);opacity:.7}
+.winterPick[aria-pressed=true],.winterPick:hover{border-color:#ffe2a6;box-shadow:inset 0 0 15px #ffe2a610,0 0 10px #ffc56e20}
+.winterPick .avatar{width:59px;box-shadow:0 0 0 2px #ffe4a8,0 3px 15px #0007}
+.winterLabel{display:grid;gap:4px;text-align:left;text-shadow:0 1px 4px #05211b}
+.winterLabel small{color:#cdf6d8;display:flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.16em}
+.winterLabel strong{font-size:19px;letter-spacing:.05em;font-family:var(--serif)}
+.winterPick .vCost{margin-left:auto;color:#ffe2a9;font-weight:700}
+.winterShow .vMist{background:radial-gradient(ellipse at 50% 12%,#18594e 5%,#0c332e 52%,#0a1622 95%)}
+.winterShow .vDetails h3{font-size:clamp(24px,2.1vw,32px);letter-spacing:.03em}
+@media(max-width:1010px),(max-height:815px){
+ .winterPick{padding:8px 14px;gap:11px}
+ .winterPick .avatar{width:48px}
+ .winterLabel strong{font-size:17px}
+}
+@media(max-width:760px){
+ .winterShow .vDetails h3{font-size:clamp(17px,5.1vw,24px)}
+ .winterPick{padding:8px 12px;gap:9px}
+ .winterPick:after{opacity:.42;background:linear-gradient(113deg,transparent 58%,#f4d39496 58.2%,#9b2a2a 58.6%,#b13331 62.2%,#e8bb78 62.6%,transparent 62.8%)}
+ .winterPick .avatar{width:44px}
+ .winterLabel{gap:2px}
+ .winterLabel strong{font-size:16px}
+ .winterLabel small{font-size:11px}
+}
+@media(max-width:365px){.winterPick:after{display:none}.winterPick .avatar{width:38px}.winterPick{gap:7px}.winterLabel strong{font-size:14px}}

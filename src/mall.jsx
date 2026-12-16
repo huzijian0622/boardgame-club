@@ -1,9 +1,9 @@
 import {useState} from 'react'
-import {Check,ChevronRight,Eye,History,Info,RotateCcw,Store,Ticket,ShieldCheck} from 'lucide-react'
+import {Check,ChevronRight,Eye,History,Info,RotateCcw,Store,Ticket,ShieldCheck,Snowflake} from 'lucide-react'
 import {useClub,Avatar,Empty,dateLabel,hm} from './ui.jsx'
 import {hosted} from './account.jsx'
 import {prizes} from './data.js'
-import {spirits,spiritById,spiritStyle,ranks} from './spirits.js'
+import {spirits,originalSpirits,christmasSpirit,spiritById,spiritStyle,ranks} from './spirits.js'
 
 function Coin(){
  return <svg className="vCoin" viewBox="0 0 24 24" aria-hidden="true">
@@ -84,6 +84,7 @@ function Showcase({item}){
  const {wallet,redeem,equip,data,say,busy,online,open}=useClub()
  const [mode,setMode]=useState('view')
  const [unlocked,celebrate]=useState(false)
+ const festive=item.id===christmasSpirit.id
  const owned=wallet.redeemed.some(x=>x.id===item.id),active=wallet.equipped===item.id
  const trial=mode==='try',confirm=mode==='confirm'
  const missing=item.cost-wallet.balance
@@ -96,7 +97,7 @@ function Showcase({item}){
   else if(await redeem(item))celebrate(true)
   setMode('view')
  }
- return <section className={'vShow tier'+item.rank} style={spiritStyle(item)} aria-label="头像展示">
+ return <section className={'vShow tier'+item.rank+(festive?' winterShow':'')} style={spiritStyle(item)} aria-label="头像展示">
   <div className="vMist"/>
   <div className="vStage">
    {trial?<div className="vFitting">
@@ -108,7 +109,7 @@ function Showcase({item}){
    </div>}
   </div>
   <div className="vDetails">
-   <div className="vRarity"><Gem level={item.rank}/>{ranks[item.rank].name}</div>
+   <div className="vRarity">{festive?<Snowflake size={16}/>:<Gem level={item.rank}/>}{ranks[item.rank].name}</div>
    <h3>{item.name}</h3>
    <p>{confirm?'兑换后剩余 '+(wallet.balance-item.cost)+' rc':trial?'仅预览，尚未更改头像。':item.desc}</p>
   </div>
@@ -130,12 +131,18 @@ function Gallery({selected,select}){
  return <div className="vCollection">
   <Showcase key={selected.id} item={selected}/>
   <section className="vShelf" aria-label="头像列表">
+   <button className="winterPick" aria-pressed={selected.id===christmasSpirit.id} onClick={()=>select(christmasSpirit)}>
+    <Avatar p={{special:christmasSpirit.id}}/>
+    <span className="winterLabel"><small><Snowflake size={14}/>圣诞特典</small><strong>{christmasSpirit.name}</strong></span>
+    <span className="vCost">{owned(christmasSpirit)?<><Check/>{wallet.equipped===christmasSpirit.id?'佩戴中':'已收藏'}</>:<><Coin/>{christmasSpirit.cost} rc</>}</span>
+    <ChevronRight size={18}/>
+   </button>
    <div className="vShelfTitle">
     <div><h3>夜局幻灵</h3><span>VOL. 01</span></div>
     <span>已收藏 <b>{total}</b> / {spirits.length}</span>
    </div>
    <div className="vGrid">
-    {spirits.map(item=>{
+    {originalSpirits.map(item=>{
      const current=selected.id===item.id
      return <button key={item.id} aria-pressed={current} className="vTile" style={spiritStyle(item)} onClick={()=>select(item)}>
       <span className="vTileArt"/>
@@ -171,7 +178,7 @@ function Rewards({kind,select}){
 export function Mall(){
  const {wallet,data,online,open}=useClub()
  const [kind,setKind]=useState('珍藏头像')
- const [selected,select]=useState(()=>spiritById(wallet.equipped)||spirits[spirits.length-1])
+ const [selected,select]=useState(()=>spiritById(wallet.equipped)||christmasSpirit)
  const [info,showInfo]=useState(false)
  const kinds=['珍藏头像','全部奖品',...new Set(prizes.map(p=>p.kind))]
  return <div className="vault">

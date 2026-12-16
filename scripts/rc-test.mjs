@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {shared} from '../worker/shared.js'
 import {memberIdentity} from '../worker/identity.js'
 import {library} from '../src/data.js'
-import {spirits} from '../src/spirits.js'
+import {spirits,christmasSpirit} from '../src/spirits.js'
 
 const adminEmail='875578174@qq.com'
 const verify=profile=>memberIdentity('mock',{getUserInfo:async()=>profile})
@@ -85,7 +85,15 @@ assert.equal((await call(player)).me.wallet.redeemed.length,1)
 console.log('✓ 重复发放只到账一次，并发兑换按服务端定价扣款一次')
 const wear=id=>call(player,{type:'equip',id})
 for(const item of spirits){
- if(item.id!==purchase.id)assert.ok(!(await call(admin,{...gift,id:item.id})).error)
+ if(item.id===christmasSpirit.id){
+  assert.ok((await call(admin,{...gift,id:item.id})).error)
+  assert.ok((await call(player,{type:'redeem',id:item.id,cost:0})).error)
+  await call(admin,{...grant,amount:item.cost,requestId:'christmas-test'})
+  const sale=await call(player,{type:'redeem',id:item.id,cost:0})
+  assert.equal(sale.me.wallet.balance,0)
+  assert.equal(sale.me.wallet.redeemed.at(-1).cost,160)
+  assert.ok((await call(player,{type:'redeem',id:item.id})).error)
+ }else if(item.id!==purchase.id)assert.ok(!(await call(admin,{...gift,id:item.id})).error)
  assert.equal((await wear(item.id)).me.special,item.id)
  const other=await call({uid:'observer'})
  assert.deepEqual(other.events[0].players[1],{name:'小鹿',av:4,special:item.id})
@@ -103,4 +111,4 @@ assert.equal((await call(admin)).events[0].players[1].special,'raven')
 await wear(null)
 assert.equal((await call(admin)).events[0].players[1].special,undefined)
 assert.ok(!row.payload.includes(adminEmail))
-console.log('✓ 六款头像跨社员可见，取消佩戴、旧头像补录和余额隐私通过')
+console.log('✓ 七款头像跨社员可见，圣诞奶龙限兑一次，取消佩戴、旧头像补录和余额隐私通过')

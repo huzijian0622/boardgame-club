@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync,statSync} from 'node:fs'
 import {library} from '../src/data.js'
-import {spirits} from '../src/spirits.js'
+import {spirits,christmasSpirit} from '../src/spirits.js'
 import {guest} from '../src/guest.js'
 const html=readFileSync('dist/index.html','utf8')
 assert.match(html,/桌游社/)
@@ -15,7 +15,8 @@ const id=guest().events[0].id
 const joined=guest({type:'join',id})
 assert.ok(joined.events[0].index>=0)
 assert.ok(statSync('dist/night-spirits.webp').size>0)
-assert.equal(new Set(spirits.map(s=>s.id)).size,6)
+assert.equal(new Set(spirits.map(s=>s.id)).size,7)
+assert.ok(statSync('dist'+christmasSpirit.art).size>0)
 assert.equal(joined.me.wallet.balance,0)
 assert.throws(()=>guest({type:'equip',id:spirits[0].id}),/先兑换/)
 assert.equal(joined.me.special,undefined)

@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {ArrowLeft,ArrowRight,Check,CheckCircle2,ShieldCheck,Search} from 'lucide-react'
 import {useClub,Avatar,Field,hm,dateLabel} from './ui.jsx'
-import {spirits,spiritById} from './spirits.js'
+import {originalSpirits,spiritById} from './spirits.js'
 import './rc.css'
 
 const tabs=['发放 rc','补录头像','发放记录']
@@ -68,7 +68,7 @@ export function RcAdmin(){
     <Members members={data.members} target={target} choose={choose}/>
     {restore?<div className="rcRestore">
      <h3>选择旧版已兑换的头像</h3>
-     <div>{spirits.map(s=><button key={s.id} type="button" aria-pressed={avatar===s.id} onClick={()=>pick(s.id)}><Avatar p={{special:s.id}}/>{s.name}</button>)}</div>
+     <div>{originalSpirits.map(s=><button key={s.id} type="button" aria-pressed={avatar===s.id} onClick={()=>pick(s.id)}><Avatar p={{special:s.id}}/>{s.name}</button>)}</div>
     </div>:<>
      <Field name="发放数量" className="rcAmount"><span><input aria-label="发放数量" type="text" inputMode="numeric" placeholder="输入正整数" value={amount} onChange={e=>setAmount(e.target.value)}/><b>rc</b></span></Field>
      {amount&&!validAmount&&<p role="alert">请填写有效的正整数</p>}
