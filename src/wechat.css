@@ -1,0 +1,6 @@
+.wxLink section{background:#111c2b;padding:20px;border-radius:18px;margin:18px 0}
+.wxLink section p{font-size:14px;line-height:1.7;color:#b7c6da;margin:12px 0 18px}
+.wxLink section strong{display:block;user-select:text;overflow-wrap:anywhere;margin:16px 0 0;color:#c1fa54;font:700 clamp(18px,4vw,24px)/1.5 monospace}
+.wxLink .actions{flex-wrap:wrap}
+.wxLink .btn{white-space:normal}
+.wxReturn{font-size:14px;color:#acc0d8}

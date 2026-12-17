@@ -1,0 +1,87 @@
+.page{padding:18rpx 30rpx calc(160rpx + env(safe-area-inset-bottom))}
+.row{display:flex;align-items:center;justify-content:space-between}
+.spacer{flex:1;min-width:0}
+.clip{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.top{height:82rpx;margin-bottom:24rpx}
+.logo{height:55rpx;width:55rpx}
+.brand{font-size:35rpx;font-weight:850;margin-left:12rpx}
+.preview,.pill,.cat,.badge,.chip{border-radius:50rpx;font-weight:650}
+.preview{background:#242f40;color:#b9cadf;font-size:21rpx;margin-left:15rpx;padding:7rpx 13rpx}
+.lime,.balance,.number{color:#c1fa54}
+.account{font-size:26rpx;font-weight:700}
+.account .face{margin-left:16rpx}
+.pill{color:#c1fa54;background:#263526;min-height:60rpx;font-size:25rpx}
+.hero{overflow:hidden;position:relative;padding:42rpx 34rpx;border-radius:36rpx;background:radial-gradient(ellipse at 95% 20%,#364e72,#1d2b42 44%,#141d2e 82%);border:1rpx solid #2b3c54}
+.die{position:absolute;right:-22rpx;top:2rpx;width:274rpx;height:300rpx;animation:drop .85s ease-out both}
+@keyframes drop{0%{transform:translateY(-116%) rotate(-100deg)}55%{transform:translateY(9%) rotate(15deg)}75%{transform:translateY(-7%) rotate(-5deg)}100%{transform:translateY(0) rotate(0)}}
+.eyebrow{font-size:19rpx;color:#bcd0ea;letter-spacing:4rpx;font-weight:700}
+.heroText{position:relative;z-index:1;font-weight:900;font-size:53rpx;margin:22rpx 0 32rpx;letter-spacing:-2.5rpx}
+.launch{width:238rpx;min-height:78rpx;font-weight:750}
+.heading{font-size:39rpx;letter-spacing:-1rpx;font-weight:800;margin:44rpx 0 23rpx}
+.muted,.small,.intro{color:#a7b7cc;font-weight:400;letter-spacing:0;line-height:1.6}
+.small,.muted{font-size:25rpx}
+.intro{font-size:28rpx;margin:18rpx 0 26rpx}
+.title{font-size:38rpx;font-weight:780;line-height:1.32}
+.box,.card,.tile{border-radius:28rpx;background:#1a2536;border:1rpx solid #28374b;overflow:hidden}
+.box{padding:32rpx;margin-bottom:20rpx}
+.card{margin-bottom:26rpx}
+.cover{position:relative;height:284rpx}
+.photo,.shade{position:absolute;top:0;left:0;height:100%;width:100%}
+.shade{background:linear-gradient(0deg,rgba(9,15,26,.97),rgba(9,15,26,.5) 40%,rgba(9,15,26,.04) 97%)}
+.badge,.cat{position:absolute;left:24rpx;top:22rpx;padding:9rpx 20rpx;font-size:23rpx;background:rgba(9,15,26,.88);color:#defca1}
+.saved,.current{color:#162007;background:#c1fa54}
+.overlay{position:absolute;left:27rpx;bottom:23rpx;right:24rpx}
+.stamp{font-size:26rpx;font-weight:550;margin-top:9rpx}
+.foot{padding:20rpx 25rpx;min-height:98rpx}
+.place{flex:1;font-size:26rpx;color:#dce8f9;margin-right:24rpx}
+.faces{display:flex}
+.face{position:relative;overflow:hidden;width:58rpx;height:58rpx;border-radius:50%;background:#354761;flex-shrink:0}
+.face image{width:100%;height:100%;position:absolute;left:0;top:0}
+.faces .face{width:50rpx;height:50rpx;margin-left:-11rpx;border:4rpx solid #1a2536}
+.count{font-size:24rpx;color:#cbdaec;margin-left:9rpx}
+.nav{position:fixed;z-index:8;left:0;right:0;bottom:0;padding:16rpx 24rpx calc(13rpx + env(safe-area-inset-bottom));background:#131d2cf7;border-top:1rpx solid #263549}
+.tab{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;color:#94a6bb;font-size:23rpx;font-weight:600}
+.tab.on{color:#c1fa54}
+.navMark{height:35rpx;width:35rpx;border:4rpx solid currentColor;border-radius:9rpx;margin:0 0 8rpx;position:relative}
+.mark0{transform:rotate(-12deg)}
+.mark0 view{position:absolute;left:4rpx;top:4rpx;width:6rpx;height:6rpx;border-radius:50%;background:currentColor;box-shadow:13rpx 13rpx currentColor}
+.mark1{border-radius:5rpx}
+.mark1 view{margin-top:11rpx;border-top:4rpx solid currentColor}
+.mark2{border:0}
+.mark2 view{margin:auto;width:18rpx;height:18rpx;border:4rpx solid currentColor;border-radius:50%}
+.mark2:after{position:absolute;bottom:0;left:0;right:0;height:9rpx;border-radius:18rpx 18rpx 0 0;border:4rpx solid currentColor;border-bottom:none;content:""}
+.field{width:100%;border-radius:19rpx;background:#222f43;color:white;height:88rpx;line-height:88rpx;padding:0 25rpx;margin:12rpx 0 23rpx;font-size:28rpx;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.placeholder{color:#9eb1c8}
+.chips{white-space:nowrap;margin:6rpx 0 24rpx}
+.chip{display:inline-block;padding:13rpx 25rpx;font-size:25rpx;margin-right:12rpx}
+.chip:not(.current){background:#1d293b;color:#b9c8da}
+.grid,.people{display:flex;flex-wrap:wrap;justify-content:space-between}
+.tile{width:48.3%;position:relative;margin-bottom:22rpx}
+.art{width:100%;height:248rpx;display:block}
+.tileText{padding:19rpx 20rpx;font-size:31rpx;font-weight:730}
+.tileText .small{font-size:23rpx;margin-top:7rpx}
+.cat{font-size:21rpx;top:14rpx;left:14rpx;padding:7rpx 15rpx}
+.balance{font-size:34rpx;font-weight:750}
+.profile .face{width:98rpx;height:98rpx;margin-right:22rpx}
+.profile .spacer{margin-right:14rpx}
+.number{font:700 67rpx monospace;letter-spacing:10rpx;margin:28rpx 0}
+.gap{margin-top:30rpx}
+.sub{padding:13rpx 0}
+.sub image{width:88rpx;height:72rpx;border-radius:12rpx;margin-right:18rpx}
+.note{padding:15rpx 0;font-size:27rpx;line-height:1.65}
+.note .small{margin-top:4rpx}
+.error{background:#492d28;color:#ffc4aa;padding:22rpx;border-radius:18rpx;font-size:26rpx;margin:16rpx 0}
+.retry{text-decoration:underline;margin-left:22rpx}
+.mask{position:fixed;z-index:16;inset:0;top:0;left:0;bottom:0;right:0;background:rgba(3,9,16,.78);display:flex;align-items:flex-end}
+.sheet{background:#192537;width:100%;padding:34rpx 34rpx calc(32rpx + env(safe-area-inset-bottom));border-radius:42rpx 42rpx 0 0;animation:rise .2s ease-out}
+@keyframes rise{from{transform:translateY(8%);opacity:0}to{transform:translateY(0);opacity:1}}
+.scroll{max-height:68vh}.long{height:68vh}
+.sheet .heading{margin:0 0 24rpx;font-size:32rpx}
+.dismiss{font-size:43rpx;background:#101a29;border-radius:50%;min-height:64rpx;width:64rpx;font-weight:400}
+.strong,.subhead{font-size:30rpx;font-weight:650}
+.person{width:49%;justify-content:flex-start;font-size:26rpx;margin:14rpx 0}
+.person .face{margin-right:13rpx}
+.person .small{font-size:20rpx;margin-left:12rpx;white-space:nowrap}
+.detailImage{width:100%;height:318rpx;border-radius:24rpx;margin-bottom:18rpx}
+.buttons{margin-top:35rpx}
+.buttons .soft:first-child:not(:last-child),.pair picker:first-child{margin-right:20rpx}

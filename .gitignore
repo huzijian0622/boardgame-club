@@ -5,3 +5,5 @@ dist/
 .DS_Store
 /.function/
 /art/renders/
+/wechat/project.private.config.json
+/wechat/miniprogram_npm/

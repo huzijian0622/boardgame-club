@@ -1,0 +1,165 @@
+<template name="face">
+  <view class="face"><image webp="{{true}}" src="{{person.src}}" style="{{person.style}}" mode="scaleToFill"/></view>
+</template>
+<template name="card">
+  <view class="card hit" bindtap="detail" data-kind="event" data-id="{{event.id}}">
+    <view class="cover">
+      <image webp="{{true}}" class="photo" src="{{event.game.art}}" mode="aspectFill"/>
+      <view class="shade"></view>
+      <view class="badge {{event.index>=0?'saved':''}}">{{event.badge}}</view>
+      <view class="overlay"><view class="title">{{event.game.name}}</view><view class="stamp">{{event.timeLabel}} · {{event.duration}} 分钟</view></view>
+    </view>
+    <view class="row foot">
+      <view class="place clip">{{event.place}}</view>
+      <view class="faces"><block wx:for="{{event.faces}}" wx:key="index"><template is="face" data="{{person:item}}"/></block></view>
+      <text class="count">{{event.players.length}}/{{event.cap}}</text>
+    </view>
+  </view>
+</template>
+<view class="page">
+  <view class="top row">
+    <image webp="{{true}}" class="logo" src="/assets/logo.svg"/><text class="brand">桌游社</text>
+    <text class="preview" wx:if="{{demo}}">本地体验</text>
+    <view class="spacer"></view>
+    <view class="row hit account" bindtap="nav" data-tab="2" wx:if="{{self}}">
+      <text class="lime">{{balance}} rc</text><template is="face" data="{{person:self}}"/>
+    </view>
+    <button wx:else class="pill" bindtap="login" disabled="{{busy}}">微信登录</button>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}<text class="retry" bindtap="login">刷新</text></view>
+
+  <block wx:if="{{tab===0}}">
+    <view class="hero">
+      <view class="eyebrow">BOARD GAME CLUB</view>
+      <view class="heroText">今天，<text class="lime">玩点啥？</text></view>
+      <button class="primary launch" bindtap="create">＋  发起一局</button>
+      <image webp="{{true}}" src="/assets/intro-die.webp" mode="aspectFit" class="die"/>
+    </view>
+    <view class="row heading">近期组局<text class="muted">{{events.length}} 场</text></view>
+    <view wx:if="{{!self}}" class="box">
+      <view class="title">找到你的桌游搭子</view>
+      <view class="intro">微信登录并关联已有社员，即可查看真实场次。也可以先去仓库挑一款游戏。</view>
+      <button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信登录</button>
+      <button class="textBtn" data-tab="1" bindtap="nav">浏览桌游仓库  ›</button>
+    </view>
+    <view class="box intro" wx:elif="{{!events.length}}">还没有即将开始的组局，快来发起第一局吧。</view>
+    <block wx:for="{{events}}" wx:key="id"><template is="card" data="{{event:item}}"/></block>
+  </block>
+
+  <block wx:elif="{{tab===1}}">
+    <view class="row heading">桌游仓库<text class="muted">{{games.length}} 款</text></view>
+    <input class="field" placeholder="搜索桌游名称" value="{{search}}" bindinput="search" placeholder-class="placeholder"/>
+    <scroll-view scroll-x class="chips" enhanced show-scrollbar="{{false}}">
+      <text wx:for="{{cats}}" wx:key="*this" class="chip {{cat===index?'current':''}}" data-cat="{{index}}" bindtap="category">{{item}}</text>
+    </scroll-view>
+    <view class="grid">
+      <view class="tile hit" wx:for="{{results}}" wx:key="id" bindtap="detail" data-kind="game" data-id="{{item.id}}">
+        <image webp="{{true}}" src="{{item.art}}" class="art" mode="aspectFill" lazy-load/>
+        <view class="cat">{{item.subscribed?'已订阅':item.cat}}</view>
+        <view class="tileText"><view class="clip">{{item.name}}</view><view class="small">{{item.min}}–{{item.max}} 人 · {{item.minutes}} 分钟</view></view>
+      </view>
+    </view>
+    <view class="box intro" wx:if="{{!results.length}}">没有找到桌游，试试其他分类或名称。</view>
+  </block>
+
+  <block wx:else>
+    <view class="box" wx:if="{{!self}}">
+      <view class="title">关联我的桌游社</view>
+      <block wx:if="{{status==='pending'}}">
+        <view class="intro">请在已登录的桌游社网页中核对下方号码，点击「号码一致，确认绑定」。</view>
+        <view class="number">{{checkCode}}</view>
+        <view class="small">有效至 {{pendingUntil}}（北京时间）</view>
+        <button class="primary gap" bindtap="login" disabled="{{busy}}">我已确认，进入大厅</button>
+      </block>
+      <block wx:elif="{{status==='unbound'}}">
+        <view class="intro">1. 用浏览器打开桌游社，登录原邮箱。首次使用请先在网页注册。</view>
+        <view class="intro">2. 点右上角头像，选择「微信小程序」生成绑定码。</view>
+        <view class="intro">3. 在下方输入绑定码，再回网页确认。</view>
+        <button class="textBtn" bindtap="copySite">复制桌游社网页地址</button>
+        <input class="field" value="{{code}}" bindinput="inputCode" maxlength="24" placeholder="16 位绑定码" placeholder-class="placeholder"/>
+        <button class="primary gap" bindtap="claim" disabled="{{busy || !code}}">核对账号</button>
+      </block>
+      <block wx:else>
+        <view class="intro">首次使用需在网页确认，之后可用微信登录。仅使用当前小程序的微信身份来关联你的账号。</view>
+        <button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信登录</button>
+      </block>
+    </view>
+    <block wx:else>
+      <view class="profile box row">
+        <template is="face" data="{{person:self}}"/><view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{demo?'仅本次体验有效':'已关联网页版社员'}}</view></view>
+        <text class="balance">{{balance}} rc</text>
+      </view>
+      <view class="heading row">我的预约<text class="muted">{{mine.length}} 场</text></view>
+      <view wx:if="{{!mine.length}}" class="box intro" data-tab="0" bindtap="nav">还没有预约，去大厅看看  ›</view>
+      <block wx:for="{{mine}}" wx:key="id"><template is="card" data="{{event:item}}"/></block>
+      <view class="heading row">我的订阅<text class="muted">{{subs.length}} 款</text></view>
+      <view class="box">
+        <view wx:if="{{!subs.length}}" class="small" data-tab="1" bindtap="nav">到仓库订阅你想玩的桌游  ›</view>
+        <view wx:for="{{subs}}" wx:key="id" class="row sub" bindtap="detail" data-id="{{item.id}}" data-kind="game">
+          <image webp="{{true}}" src="{{item.art}}" mode="aspectFill"/><text class="spacer clip">{{item.name}}</text><text class="muted">›</text>
+        </view>
+      </view>
+      <view class="heading row">社团通知<text wx:if="{{notes.length}}" class="muted" bindtap="read">全部已读</text></view>
+      <view class="box"><view class="small" wx:if="{{!notes.length}}">暂时没有新消息</view>
+        <view wx:for="{{notes}}" wx:key="index" class="note"><text class="lime" wx:if="{{item.unread}}">● </text>{{item.text}}<view class="small">{{item.when}}</view></view>
+      </view>
+      <block wx:if="{{!demo}}">
+        <view class="intro">可在网页版「个人设置」解除绑定。退出只会清除本次登录。</view>
+        <button class="soft" bindtap="logout" disabled="{{busy}}">退出登录</button>
+      </block>
+    </block>
+  </block>
+</view>
+<view class="nav row">
+  <view class="tab {{tab===index?'on':''}}" wx:for="{{tabs}}" wx:key="*this" bindtap="nav" data-tab="{{index}}">
+    <view class="navMark mark{{index}}"><view></view></view>{{item}}
+  </view>
+</view>
+<view wx:if="{{panel && selected}}" class="mask" catchtap="close">
+  <view class="sheet" catchtap="block">
+    <view class="row heading">{{panel==='game'?'桌游详情':panel==='event'?'组局详情':'发起组局'}}<button class="dismiss" bindtap="close">×</button></view>
+    <scroll-view scroll-y class="scroll {{panel==='create'?'long':''}}">
+      <block wx:if="{{panel==='event'}}">
+        <view class="title">{{selected.game.name}}</view>
+        <view class="intro">{{selected.timeLabel}} · {{selected.duration}} 分钟</view>
+        <view class="strong">{{selected.place}}</view>
+        <view class="intro">{{selected.note || '准时见，一起上桌！'}}</view>
+        <view class="row subhead">上桌名单<text class="muted">{{selected.players.length}} / {{selected.cap}}</text></view>
+        <view class="people">
+          <view class="person row" wx:for="{{selected.roster}}" wx:key="index">
+            <template is="face" data="{{person:item}}"/><text class="clip">{{item.name}}</text>
+            <text class="small" wx:if="{{index===0}}">发起</text><text class="small" wx:if="{{index>=selected.cap}}">候补</text>
+          </view>
+        </view>
+        <view class="row buttons">
+          <button class="soft" wx:if="{{!demo}}" open-type="share">邀请朋友</button>
+          <button class="spacer {{selected.index>=0?'soft':'primary'}}" bindtap="book" disabled="{{busy}}">{{selected.action}}</button>
+        </view>
+      </block>
+      <block wx:elif="{{panel==='game'}}">
+        <image webp="{{true}}" class="detailImage" src="{{selected.art}}" mode="aspectFill"/>
+        <view class="title">{{selected.name}}</view>
+        <view class="small">{{selected.cat}} · {{selected.min}}–{{selected.max}} 人 · {{selected.minutes}} 分钟</view>
+        <view class="intro">{{selected.desc}}</view>
+        <view class="row buttons">
+          <button class="soft" bindtap="subscribe" disabled="{{busy}}">{{selected.subscribed?'取消订阅':'订阅新局'}}</button>
+          <button class="primary spacer" bindtap="create">发起一局</button>
+        </view>
+      </block>
+      <block wx:elif="{{panel==='create'}}">
+        <view class="small">桌游</view>
+        <picker range="{{games}}" range-key="name" value="{{gameIndex}}" bindchange="changeGame"><view class="field">{{selected.name}} · {{selected.minutes}} 分钟 ⌄</view></picker>
+        <view class="small">开局时间（北京时间）</view>
+        <view class="row pair">
+          <picker class="spacer" mode="date" start="{{today}}" value="{{form.date}}" data-field="date" bindchange="field"><view class="field">{{form.date}}</view></picker>
+          <picker class="spacer" mode="time" value="{{form.time}}" data-field="time" bindchange="field"><view class="field">{{form.time}}</view></picker>
+        </view>
+        <view class="small">人数上限</view>
+        <picker range="{{caps}}" data-field="cap" value="{{capIndex}}" bindchange="field"><view class="field">{{form.cap}} 人 ⌄</view></picker>
+        <input class="field" maxlength="60" placeholder="见面地点（仅填写公共场所）" placeholder-class="placeholder" value="{{form.place}}" data-field="place" bindinput="field"/>
+        <input class="field" maxlength="350" placeholder="补充说明（选填）" placeholder-class="placeholder" value="{{form.note}}" data-field="note" bindinput="field"/>
+        <button class="primary gap" disabled="{{busy}}" bindtap="submit">发布组局</button>
+      </block>
+    </scroll-view>
+  </view>
+</view>

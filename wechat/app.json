@@ -1,0 +1,13 @@
+{
+  "pages": ["pages/club/index"],
+  "window": {
+    "navigationBarBackgroundColor": "#0c121d",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "桌游社",
+    "backgroundColor": "#0c121d",
+    "backgroundTextStyle": "light",
+    "enablePullDownRefresh": true
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2"
+}

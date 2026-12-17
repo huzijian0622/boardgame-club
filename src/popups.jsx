@@ -1,3 +1,4 @@
+import {WechatLink} from './wechat.jsx'
 import {RcAdmin} from './rc.jsx'
 import {Mall} from './mall.jsx'
 import {spirits} from './spirits.js'
@@ -9,9 +10,9 @@ import {Favorite} from './app.jsx'
 import {dateKey,day,timeAt,levels,library} from './data.js'
 export function Popups(){
  const {modal:m,close,data}=useClub()
- const content={account:Account,event:EventDetail,game:GameDetail,create:Create,add:Add,profile:Profile,filter:Filters,messages:Messages,mall:Mall,rc:RcAdmin}
+ const content={account:Account,event:EventDetail,game:GameDetail,create:Create,add:Add,profile:Profile,filter:Filters,messages:Messages,mall:Mall,rc:RcAdmin,wechat:WechatLink}
  const Comp=content[m.kind]
- return <Modal label={{account:'社员登录',event:'组局详情',game:'桌游详情',create:'发起组局',add:'录入桌游',profile:'个人设置',filter:'筛选',messages:'站内通知',mall:'购物商城',rc:'rc 管理'}[m.kind]} wide={['create','add','mall'].includes(m.kind)}><Comp/></Modal>
+ return <Modal label={{account:'社员登录',event:'组局详情',game:'桌游详情',create:'发起组局',add:'录入桌游',profile:'个人设置',filter:'筛选',messages:'站内通知',mall:'购物商城',rc:'rc 管理',wechat:'微信小程序'}[m.kind]} wide={['create','add','mall'].includes(m.kind)}><Comp/></Modal>
 }
 function Title({children,hint}){return <div className="modalTitle"><h2>{children}</h2>{hint&&<p>{hint}</p>}</div>}
 function Submit({children,...props}){
@@ -157,6 +158,7 @@ function Profile(){
  const [av,setAv]=useState(me.special||me.av),[clear,set]=useState(false)
  return <form className="pad" onSubmit={async e=>{e.preventDefault();const name=new FormData(e.currentTarget).get('name');if(await send({type:'profile',name,av:typeof av==='string'?me.av:av,special:typeof av==='string'?av:null})){close();say('个人资料已更新')}}}>
  <Title hint={online?'保存后，其他社员就能在组局名单里看到你的头像。':'登录后可同步收藏，在组局名单中展示你的头像。'}>个人设置</Title>
+ {online&&me.wechat&&<button type="button" className="rcEntry" onClick={()=>open('wechat')}><UserRound size={17}/>微信小程序 · {me.wechat.status==='linked'?'已绑定':me.wechat.status==='pending'?'待确认':'绑定账号'}<ChevronRight size={16}/></button>}
  {me.admin&&<button type="button" className="rcEntry" onClick={()=>open('rc')}><Settings size={17}/>管理员 · 发放 rc<ChevronRight size={16}/></button>}
  <div className="avatars">{Array.from({length:12},(_,i)=><button aria-label={'头像 '+(i+1)} key={i} type="button" onClick={()=>setAv(i)} className={av===i?'selected':''}><Avatar p={{av:i,name:''}}/></button>)}</div>
  <div className="collectionLink"><span>珍藏头像 · {collected.length} / {spirits.length}</span><button type="button" onClick={()=>open('mall')}>去商城<ChevronRight size={15}/></button></div>

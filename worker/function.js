@@ -3,6 +3,8 @@ import {Auth} from '@cloudbase/js-sdk/oauth'
 import sdk from '@cloudbase/node-sdk'
 import {webcrypto} from 'node:crypto'
 import {shared} from './shared.js'
+import {configured,wechatKey} from './wechat.js'
+import wechat from '../wechat/settings.js'
 globalThis.crypto??=webcrypto
 const env='insufficient-quail-d2c4637511257'
 const profiles=new Auth({env,clientId:env,request:async(path,options)=>{
@@ -21,19 +23,23 @@ export async function main(event,context){
  let stage='INIT'
  try{
 
-  let uid,admin=false,reason='AUTH_MISSING'
-  if(event?.memberProof){
+  let uid,admin=false,reason='AUTH_MISSING',miniKey=null,canLink=false
+  const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)
+  if(event?.channel==='wechat'||runtime.WX_OPENID&&!event?.memberProof){
+   miniKey=wechatKey(runtime,wechat.appId)
+   if(!miniKey||event?.memberProof)return {code:'WX_ORIGIN',error:'微信身份未确认，请检查小程序 AppID 和云环境关联。'}
+  }else if(event?.memberProof){
    stage='IDENTITY_SERVICE'
    const identity=await memberIdentity(event.memberProof,profiles,code=>{reason=code;return null})
    uid=identity?.uid
    admin=identity?.admin===true
+   canLink=!!uid&&configured(wechat.appId)
   }else{
    stage='AUTH_CONTEXT'
-   const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)
    if(String(runtime.TCB_ISANONYMOUS_USER)==='true'||runtime.LOGINTYPE==='ANONYMOUS')reason='AUTH_GUEST'
    else uid=runtime.TCB_UUID
   }
-  if(!uid){
+  if(!uid&&!miniKey){
    console.warn('boardclubV2 identity',reason)
    return {error:'无法确认当前登录身份（'+reason+'）',code:reason}
   }
@@ -74,7 +80,7 @@ export async function main(event,context){
     }
    }
   }
-  return await shared(store,{uid,admin},event)
+  return await shared(store,{uid,admin,miniKey,canLink},event)
  }catch(e){
   const code=/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(String(e.code)+' '+e.message)?'DB_CONFIG':stage
   console.error('boardclubV2',code)

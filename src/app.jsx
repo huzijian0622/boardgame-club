@@ -90,7 +90,8 @@ function App({online,change,initial}){
    if(!latest.current||next.rev>latest.current.rev||(next.rev===latest.current.rev&&seq>applied.current)){
     latest.current={rev:next.rev,viewer:next.viewer}
     applied.current=seq
-    setData(next)
+    const {pairCode,...snapshot}=next
+    setData(snapshot)
    }
    setError('');setNow(Date.now())
    if(first.current){
