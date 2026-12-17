@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {shared} from '../worker/shared.js'
 import {memberIdentity} from '../worker/identity.js'
@@ -5,41 +6,25 @@ import {library} from '../src/data.js'
 import {spirits,christmasSpirit} from '../src/spirits.js'
 
 const adminEmail='875578174@qq.com'
-const verify=profile=>memberIdentity('mock',{getUserInfo:async()=>profile})
-const admin=await verify({data:{sub:'capital',email:adminEmail,email_verified:true}})
+// The test allowlist contains only a synthetic CloudBase subject.
+const fixtureHash=createHash('sha256').update('capital').digest('hex')
+const verify=profile=>memberIdentity('mock',{getUserInfo:async()=>profile},undefined,fixtureHash)
+const admin=await verify({data:{sub:'capital',email:adminEmail}})
 const player=await verify({sub:'panda',email:'member@example.com',email_verified:true,admin:true})
 assert.deepEqual(admin,{uid:'capital',admin:true})
 assert.equal(player.admin,false)
-assert.equal(await verify({sub:'guest',email:adminEmail,email_verified:true,is_anonymous:true}),null)
-assert.equal(await verify({sub:'no',email:adminEmail,email_verified:false}),null)
-assert.equal((await verify({sub:'unknown',email:adminEmail})).admin,false)
-assert.equal((await verify({sub:'fake',email:'other'+adminEmail,email_verified:true})).admin,false)
-assert.equal((await verify({sub:'case',email:adminEmail.toUpperCase(),emailVerified:true})).admin,true)
-const emailStamp='2025-02-14T17:21:13.002Z'
-const ordinary={sub:'legacy',email:adminEmail}
-assert.equal((await verify({...ordinary,email_verified:'true'})).admin,true)
-assert.equal((await verify({...ordinary,email_confirmed_at:emailStamp})).admin,true)
-assert.equal(await verify({...ordinary,email_verified:false,email_confirmed_at:emailStamp}),null)
-assert.equal((await verify({...ordinary,confirmed_at:emailStamp,user_metadata:{email_verified:true}})).admin,false)
-assert.equal((await verify({...ordinary,data:{...ordinary,email_verified:true}})).admin,false)
-assert.equal((await verify({...ordinary,user:{...ordinary,email_verified:true}})).admin,false)
-assert.equal((await verify({...ordinary,email_confirmed_at:'invalid'})).admin,false)
-assert.equal((await verify({...ordinary,email_confirmed_at:'2099-01-01T00:00:00Z'})).admin,false)
-const secondLookup=data=>memberIdentity('mock',{getUserInfo:async({version})=>{
- if(version!=='v2')return ordinary
- if(!data)throw Error('service unavailable')
- return {data}
-}})
-const second={id:'legacy',email:adminEmail,email_confirmed_at:emailStamp}
-assert.deepEqual(await secondLookup(second),{uid:'legacy',admin:true})
-assert.equal((await secondLookup({user:second})).admin,true)
-assert.equal((await secondLookup({...second,id:'different'})).admin,false)
-assert.equal(await secondLookup({...second,email_verified:false}),null)
-assert.equal((await secondLookup({...second,email_confirmed_at:null})).admin,false)
-assert.equal((await secondLookup({...second,email:'other@example.com'})).admin,false)
-assert.equal((await secondLookup({...second,is_anonymous:true})).admin,false)
-assert.equal((await secondLookup(null)).admin,false)
-console.log('✓ 仅指定且已验证的邮箱获得管理员权限')
+assert.equal((await verify({uid:'capital',email:adminEmail.toUpperCase(),emailVerified:true})).admin,true)
+assert.equal((await verify({sub:'capital',email:adminEmail,email_verified:true})).admin,true)
+assert.equal(await verify({sub:'capital',email:adminEmail,is_anonymous:true}),null)
+assert.equal(await verify({sub:'capital',email:adminEmail,email_verified:false}),null)
+assert.equal(await verify({sub:'capital',email:adminEmail,emailVerified:'false'}),null)
+assert.equal(await verify({sub:'capital'}),null)
+assert.equal((await verify({sub:'capital',email:'x'+adminEmail,email_verified:true})).admin,false)
+assert.equal((await verify({sub:'other',email:adminEmail,email_verified:true})).admin,false)
+assert.equal((await verify({sub:'other',uid:'capital',email:adminEmail,user_metadata:{sub:'capital',admin:true}})).admin,false)
+assert.equal((await verify({sub:'other',email:adminEmail,email_confirmed_at:'2025-02-14T17:21:13Z'})).admin,false)
+assert.equal((await memberIdentity('mock',{getUserInfo:async()=>({sub:'capital',email:adminEmail,email_verified:true})})).admin,false)
+console.log('✓ 管理员登录同时核对云端账号编号和邮箱，缺少可选字段可识别，冒用邮箱及未验证账号均不能提权')
 
 const profile=(name,av)=>({name,av,subs:[],notes:[]})
 let row={rev:1,payload:JSON.stringify({
@@ -52,6 +37,27 @@ const call=(identity,action)=>shared(store,identity,{action,admin:true,uid:'capi
 const grant={type:'grantRC',amount:80,reason:'周末活动',target:'panda',requestId:'sample1'}
 const gift={type:'restoreAvatar',id:'star-fox',target:'panda'}
 const update={type:'profile',name:'小鹿',av:4}
+// A role change must invalidate a cached view without a club write. The cache
+// tag never grants access, even when copied from an administrator's response.
+{
+ const ordinary={...admin,admin:false}
+ const before=await call(ordinary)
+ const refresh=(who,{rev,viewer})=>shared(store,who,{revision:{rev,viewer}})
+ const after=await refresh(admin,before)
+ assert.equal(after.me.admin,true)
+ assert.equal(after.rev,before.rev)
+ assert.ok(after.members.length)
+ assert.notEqual(after.viewer,before.viewer)
+ assert.deepEqual(await refresh(admin,after),{unchanged:true})
+ for(const identity of [ordinary,player]){
+  const back=await refresh(identity,after)
+  assert.equal(back.me.admin,false)
+  assert.equal(back.members,undefined)
+  assert.equal(back.grants,undefined)
+  assert.match((await shared(store,identity,{action:grant,revision:{rev:after.rev,viewer:after.viewer}})).error,/仅管理员/)
+ }
+ assert.equal(row.rev,before.rev)
+}
 const base=await call(player)
 assert.equal(base.me.admin,false)
 assert.equal(base.me.owner,true)

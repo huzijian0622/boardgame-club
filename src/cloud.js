@@ -47,14 +47,18 @@ window.clubCloud={
   if(result?.error)throw result.error
  },
  async sync(action,revision,retried=false){
+  let stage='SESSION'
   try{
    const login=await auth.getAccessToken()
    const accessToken=typeof login==='string'?login:login?.accessToken||login?.access_token
    if(!accessToken)return failure('SESSION_EMPTY')
+   stage='FUNCTION'
    const res=await app.callFunction({name:'boardclubV2',data:{action,revision,memberProof:accessToken}})
    if(res.code&&!res.result)throw res
+   stage='RESPONSE'
    const data=typeof res.result==='string'?JSON.parse(res.result):res.result
    if(data?.code==='AUTH_EXPIRED'&&!retried&&!action){
+    stage='SESSION'
     const refreshed=await auth.refreshSession()
     if(!refreshed.error&&refreshed.data?.session)return this.sync(action,revision,true)
    }
@@ -64,9 +68,24 @@ window.clubCloud={
   }catch(e){
    const reason=String(e?.code)+' '+String(e?.message)
    if(/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(reason))return failure('DB_CONFIG')
-   if(/NOT_LOGIN|INVALID_ACCESS_TOKEN|TOKEN_EXPIRED|UNAUTHENTICATED/i.test(reason))return failure('SESSION_GATEWAY')
+   if(/NOT_LOGIN|INVALID_ACCESS_TOKEN|INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|UNAUTHENTICATED|INVALID_GRANT/i.test(reason)){
+    // An expired gateway token can be rejected before boardclubV2 runs.
+    // Retry only a read, never a grant or another user action.
+    if(stage==='FUNCTION'&&!retried&&!action){
+     const refreshed=await auth.refreshSession().catch(()=>null)
+     if(refreshed?.data?.session&&!refreshed.error)return this.sync(action,revision,true)
+    }
+    return failure('SESSION_GATEWAY')
+   }
    if(/timeout|TIME_LIMIT|timed out/i.test(reason))return failure('TIMEOUT')
    if(navigator.onLine===false||/fetch failed|failed to fetch|networkerror/i.test(reason))return failure('NETWORK')
+   if(stage==='SESSION')return failure('SESSION_GATEWAY')
+   if(stage==='RESPONSE')return failure('RESPONSE')
+   // Only show an SDK error category, never raw messages or a session token.
+   const category=String(e?.code||'')
+   if(/^(?:FUNCTIONS?|EXCEED|ACCESS|INVALID|PERMISSION|RESOURCE|ENV|AUTH|REQUEST|OPERATION|QUOTA|TCB|UNKNOWN|SYS)_[A-Z_]{2,42}$/.test(category)){
+    return {error:messages.FUNCTION+'（'+category+'）',code:'FUNCTION'}
+   }
    return failure('FUNCTION')
   }
  }

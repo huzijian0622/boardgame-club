@@ -50,7 +50,7 @@ function Root(){
  </>
 }
 function App({online,change,initial}){
- const latest=useRef(null)
+ const latest=useRef(null),request=useRef(0),applied=useRef(0)
  async function connect(verify,token,verified){
   if(locked.current)return
   locked.current=true;setBusy(true)
@@ -80,13 +80,18 @@ function App({online,change,initial}){
  const locked=useRef(false),timer=useRef(),first=useRef(true)
  const say=useCallback(text=>{clearTimeout(timer.current);setToast(text);timer.current=setTimeout(()=>setToast(''),2900)},[])
  const refresh=useCallback(async action=>{
+  const seq=++request.current
   try{
    const next=initial&&first.current&&!action?initial:online?await (await cloud()).sync(action,latest.current):guest(action)
    if(next?.error)throw Error(next.error)
-   if(next?.unchanged){setError('');setNow(Date.now());return}
+   if(next?.unchanged){applied.current=Math.max(applied.current,seq);setError('');setNow(Date.now());return}
    if(!next?.me)throw Error('共享大厅暂不可用')
-   latest.current=Math.max(latest.current||0,next.rev)
-   setData(prev=>prev?.rev>=next.rev?prev:next)
+   // A new role must refresh the controls even when the club revision is unchanged.
+   if(!latest.current||next.rev>latest.current.rev||(next.rev===latest.current.rev&&seq>applied.current)){
+    latest.current={rev:next.rev,viewer:next.viewer}
+    applied.current=seq
+    setData(next)
+   }
    setError('');setNow(Date.now())
    if(first.current){
     first.current=false
