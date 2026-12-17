@@ -16,3 +16,15 @@ try{
  console.log('::error::无法确认 boardclubV2 的运行状态或入口，请检查函数部署。')
  process.exitCode=1
 }
+
+// Check the configured login identifier with one targeted, read-only lookup.
+// Never emit a profile, UID, email, credential, or raw provider error.
+try{
+ const email='875578174@qq.com'
+ const {Data}=await api.user.describeUserList({email,pageSize:2})
+ const matches=Data?.UserList?.filter(u=>u.Email?.trim().toLowerCase()===email&&u.Uid&&u.UserStatus==='ACTIVE')||[]
+ console.log('Administrator binding',matches.length===1&&Number(Data.Total)===1?'UNIQUE_ACTIVE':'NO_UNIQUE_ACTIVE')
+}catch(error){
+ const code=String(error.code||'')
+ console.log('Administrator binding lookup unavailable',/^[a-zA-Z_.]{1,70}$/.test(code)?code:'UNKNOWN')
+}
