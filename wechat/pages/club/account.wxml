@@ -1,0 +1,83 @@
+<import src="templates.wxml"/>
+    <view class="box" wx:if="{{!self}}">
+      <view wx:if="{{status!=='guest'}}" class="title">关联我的桌游社</view>
+      <block wx:if="{{status==='pending'}}">
+        <view class="intro">请在已登录的桌游社网页中核对下方号码，点击「号码一致，确认绑定」。</view>
+        <view class="number">{{checkCode}}</view>
+        <view class="small">有效至 {{pendingUntil}}（北京时间）</view>
+        <button class="primary gap" bindtap="login" disabled="{{busy}}">我已确认，进入大厅</button>
+      </block>
+      <block wx:elif="{{status==='unbound'}}">
+        <view class="intro">当前微信还未绑定。用原社员邮箱登录后，在「我的」中点「绑定当前微信」。</view>
+        <button class="primary" bindtap="showEmail" disabled="{{busy}}">用邮箱登录并前往绑定</button>
+        <view class="small altLink">也可以使用网页版的绑定码</view>
+        <view class="intro">1. 在浏览器打开桌游社，用原邮箱登录。</view>
+        <view class="intro">2. 点右上角头像，选择「微信小程序」生成绑定码。</view>
+        <view class="intro">3. 在下方输入绑定码，再回网页确认。</view>
+        <button class="textBtn" bindtap="copySite">复制桌游社网页地址</button>
+        <input class="field" value="{{code}}" bindinput="inputCode" maxlength="24" placeholder="16 位绑定码" placeholder-class="placeholder"/>
+        <button class="primary gap" bindtap="claim" disabled="{{busy || !code}}">核对账号</button>
+      </block>
+      <block wx:elif="{{viaMail}}">
+        <view class="title">回到桌游社</view>
+        <view class="intro">邮箱已验证，可以直接连接共享大厅。</view>
+        <button class="primary" bindtap="enterEmail" loading="{{busy}}" disabled="{{busy}}">连接共享大厅</button>
+        <button class="textBtn" bindtap="logout" disabled="{{busy}}">换个邮箱</button>
+      </block>
+      <block wx:else>
+        <view class="row">
+          <view class="title">{{sent?'查收验证码':signup?'注册新社员':'社员登录'}}</view>
+          <view class="envelope"></view>
+        </view>
+        <block wx:if="{{sent}}">
+          <view class="intro">验证码已发送至<view class="destination">{{email}}</view></view>
+          <input class="field otp" value="{{otp}}" type="number" maxlength="10" focus="{{true}}" adjust-position="{{true}}" cursor-spacing="90" bindinput="inputOtp" bindconfirm="enterEmail" confirm-type="done" placeholder="邮箱验证码" placeholder-class="placeholder" disabled="{{busy}}"/>
+          <button class="primary" disabled="{{busy || !(otp.length>=4)}}" loading="{{authBusy==='verify'}}" bindtap="enterEmail">进入共享大厅</button>
+          <view class="row">
+            <button class="textBtn" bindtap="changeEmail" disabled="{{busy}}">换个邮箱</button>
+            <button class="textBtn" bindtap="sendOtp" loading="{{authBusy==='send'}}" disabled="{{busy || seconds>0}}">{{seconds?seconds+' 秒后重发':'重新发送'}}</button>
+          </view>
+          <view class="small">没收到邮件？请检查垃圾邮件，使用最近一次收到的验证码。</view>
+        </block>
+        <block wx:else>
+          <view class="intro">{{signup?'首次验证后注册社员，已有账号会沿用原资料。':'用网页版的邮箱登录，继续使用原来的头像、rc 和预约记录。'}}</view>
+          <input class="field" value="{{email}}" maxlength="254" bindinput="inputEmail" bindconfirm="sendOtp" confirm-type="send" cursor-spacing="90" placeholder="输入你的社员邮箱" placeholder-class="placeholder" disabled="{{busy}}"/>
+          <button class="primary" bindtap="sendOtp" loading="{{authBusy==='send'}}" disabled="{{busy || seconds>0}}">{{seconds?seconds+' 秒后可发送':'获取验证码'}}</button>
+          <button class="textBtn" bindtap="login" disabled="{{busy}}">微信一键登录</button>
+          <view class="small signup" bindtap="switchSignup"><text class="lime">{{signup?'返回社员登录':'还不是社员？注册新社员  ›'}}</text></view>
+          <button class="textBtn" bindtap="visit">先体验桌游社</button>
+        </block>
+      </block>
+      <button wx:if="{{status==='pending'}}" class="textBtn" bindtap="showEmail" disabled="{{busy}}">改用邮箱验证码登录</button>
+    </view>
+<block wx:else>
+ <view class="box profile">
+  <view class="row hit" bindtap="profile">
+   <template is="face" data="{{person:self}}"/>
+   <view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{demo?'仅本机体验':viaMail?(linked?'邮箱登录 · 微信已绑定':'邮箱登录'):'微信已关联'}}</view></view>
+   <image class="ico" src="/assets/Settings.svg"/>
+  </view>
+  <view class="row stats">
+   <view data-tab="3" bindtap="nav">{{mine.length}}<view class="small">我的预约</view></view>
+   <view data-tab="4" bindtap="nav">{{subs.length}}<view class="small">我的订阅</view></view>
+   <view data-tab="5" bindtap="nav" class="gold">{{balance}}<view class="small">我的 rc</view></view>
+  </view>
+ </view>
+ <view class="box bindBox" wx:if="{{viaMail&&!linked&&!demo}}">
+  <view class="subhead">微信一键登录</view>
+  <view class="intro">绑定后，下次可直接用当前微信进入桌游社。</view>
+  <button class="primary" bindtap="bindWechat" disabled="{{busy}}">绑定当前微信</button>
+ </view>
+ <view class="box menu">
+  <view class="menuItem row" bindtap="profile"><image class="ico" src="/assets/UserRound.svg"/><text class="spacer">个人设置</text>昵称与头像  ›</view>
+  <view class="menuItem row" bindtap="messages"><image class="ico" src="/assets/Bell.svg"/><text class="spacer">消息通知</text><text class="lime">{{unread?unread+' 条未读':''}}</text>  ›</view>
+  <view class="menuItem row" bindtap="nav" data-tab="5"><image class="ico" src="/assets/Store.svg"/><text class="spacer">兑换商城</text>珍藏头像  ›</view>
+  <view class="menuItem row" bindtap="nav" data-tab="5" data-kind="我的兑换"><image class="ico" src="/assets/History.svg"/><text class="spacer">我的兑换</text>{{history.length}} 件  ›</view>
+  <view class="menuItem row" wx:if="{{admin||operatorHint}}" bindtap="manage"><image class="ico" src="/assets/ShieldCheckOn.svg"/><text class="spacer lime">管理员 · 发放 rc</text>{{operatorHint?'邮箱验证':''}} ›</view>
+  <view class="menuItem row" wx:if="{{!demo}}" bindtap="linkPanel"><image class="ico" src="/assets/ShieldCheck.svg"/><text class="spacer">微信绑定管理</text>{{linked||!viaMail?'已绑定':'未绑定'}}  ›</view>
+  <view class="menuItem row" bindtap="invite"><image class="ico" src="/assets/QrCode.svg"/><text class="spacer">邀请好友</text>分享二维码  ›</view>
+  <view class="menuItem row" bindtap="replay"><image class="ico" src="/assets/Dices.svg"/><text class="spacer">重播开场动画</text>›</view>
+ </view>
+ <button class="soft gap" disabled="{{busy}}" wx:if="{{!demo}}" bindtap="logout">退出登录</button>
+ <button class="primary gap" disabled="{{busy}}" wx:elif="{{!offlineOnly}}" bindtap="leaveGuest">退出体验，登录桌游社</button>
+</block>

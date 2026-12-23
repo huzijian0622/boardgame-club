@@ -8,6 +8,179 @@ module.exports={
     "休闲",
     "合作"
   ],
+  "levels": [
+    "入门",
+    "进阶",
+    "硬核"
+  ],
+  "prizes": [
+    {
+      "id": "coffee",
+      "kind": "折扣券",
+      "name": "森林咖啡 8 折券",
+      "cost": 20,
+      "stock": 8,
+      "desc": "到店点单时出示兑换记录。演示券不会产生真实优惠。"
+    },
+    {
+      "id": "seat",
+      "kind": "折扣券",
+      "name": "组局位费立减券",
+      "cost": 30,
+      "stock": 6,
+      "desc": "下一场组局位费减 10 元，仅供演示。"
+    },
+    {
+      "id": "late",
+      "kind": "折扣券",
+      "name": "迟到免责券",
+      "cost": 15,
+      "stock": 10,
+      "desc": "迟到 15 分钟内不记缺席。"
+    },
+    {
+      "id": "badge",
+      "kind": "周边",
+      "name": "桌游社金属徽章",
+      "cost": 40,
+      "stock": 4,
+      "desc": "限定徽章，到店领取。演示库存。"
+    },
+    {
+      "id": "g0",
+      "kind": "桌游",
+      "name": "《卡坦岛》奖品",
+      "cost": 80,
+      "stock": 2,
+      "gid": "g0",
+      "desc": "用 rc 兑换一盒社内流转的卡坦岛。"
+    },
+    {
+      "id": "g2",
+      "kind": "桌游",
+      "name": "《展翅翱翔》奖品",
+      "cost": 120,
+      "stock": 1,
+      "gid": "g2",
+      "desc": "用 rc 兑换，到店核销后领取。"
+    },
+    {
+      "id": "g4",
+      "kind": "桌游",
+      "name": "《璀璨宝石》奖品",
+      "cost": 60,
+      "stock": 2,
+      "gid": "g4",
+      "desc": "奖品桌游，与仓库里的可预约副本无关。"
+    },
+    {
+      "id": "g10",
+      "kind": "桌游",
+      "name": "《车票之旅》奖品",
+      "cost": 70,
+      "stock": 2,
+      "gid": "g10",
+      "desc": "用 rc 兑换，到店领取。"
+    }
+  ],
+  "spirits": [
+    {
+      "id": "ice-die",
+      "name": "极寒骰魔",
+      "tile": 0,
+      "rank": 0,
+      "cost": 40,
+      "desc": "每次被扔出窗外，它都能掷出六点。",
+      "kind": "珍藏头像",
+      "stock": 1
+    },
+    {
+      "id": "jelly",
+      "name": "果冻小卒",
+      "tile": 1,
+      "rank": 0,
+      "cost": 40,
+      "desc": "走一步，抖三下。将军只是顺便。",
+      "kind": "珍藏头像",
+      "stock": 1
+    },
+    {
+      "id": "trickster",
+      "name": "黑桃诡猫",
+      "tile": 2,
+      "rank": 1,
+      "cost": 80,
+      "desc": "它藏起一张王牌，等你主动揭穿。",
+      "kind": "珍藏头像",
+      "stock": 1
+    },
+    {
+      "id": "raven",
+      "name": "暮影先知",
+      "tile": 3,
+      "rank": 1,
+      "cost": 80,
+      "desc": "下一回合的秘密，藏在它的羽毛里。",
+      "kind": "珍藏头像",
+      "stock": 1
+    },
+    {
+      "id": "sun-king",
+      "name": "焰冕狮王",
+      "tile": 4,
+      "rank": 2,
+      "cost": 160,
+      "desc": "王座只留给敢押上最后一枚筹码的人。",
+      "kind": "珍藏头像",
+      "stock": 1
+    },
+    {
+      "id": "star-fox",
+      "name": "星蚀灵狐",
+      "tile": 5,
+      "rank": 3,
+      "cost": 300,
+      "desc": "它记得每一条你没走过的时间线。",
+      "kind": "珍藏头像",
+      "stock": 1
+    },
+    {
+      "id": "nailong-christmas",
+      "name": "奶龙 · 圣诞版",
+      "art": "/nailong-christmas.webp",
+      "rank": 2,
+      "cost": 160,
+      "desc": "把今晚的第一个六点，偷偷塞进你的圣诞袜。",
+      "kind": "珍藏头像",
+      "stock": 1
+    }
+  ],
+  "ranks": [
+    {
+      "name": "稀有",
+      "color": "#69ccff",
+      "shade": "#188de2",
+      "glint": "#c0f7ff"
+    },
+    {
+      "name": "史诗",
+      "color": "#d2a1ff",
+      "shade": "#9b49e8",
+      "glint": "#ffe0ff"
+    },
+    {
+      "name": "传说",
+      "color": "#ffbc55",
+      "shade": "#e47127",
+      "glint": "#fff4ae"
+    },
+    {
+      "name": "神话",
+      "color": "#ff98ce",
+      "shade": "#9e62f9",
+      "glint": "#8cfcff"
+    }
+  ],
   "library": [
     {
       "id": "g0",

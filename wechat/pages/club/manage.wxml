@@ -1,0 +1,48 @@
+<import src="templates.wxml"/>
+<view wx:if="{{review}}" class="verify">
+ <template is="face" data="{{person:target}}"/>
+ <view class="title">{{received?(manageTab?'头像已补录':'发放成功'):(manageTab?'确认补录头像？':'确认发放 rc？')}}</view>
+ <view class="intro">{{target.label}} · #{{target.last}}</view>
+ <view class="title gold">{{manageTab?choice.name:'+'+review.amount+' rc'}}</view>
+ <view class="intro" wx:if="{{review.reason}}">{{review.reason}}</view>
+ <view class="small">{{received?'已向社员发送到账通知。':manageTab?'本次只补录头像，余额不变。':'确认后将立即到账，并向社员发送通知。'}}</view>
+ <view class="row buttons" wx:if="{{received}}">
+  <button class="soft" bindtap="manage">继续管理</button><button class="primary spacer" bindtap="nav" data-tab="5">返回商城</button>
+ </view>
+ <view class="row buttons" wx:else>
+  <button class="soft" bindtap="revise" disabled="{{busy}}">返回修改</button>
+  <button class="primary spacer" bindtap="grant" disabled="{{busy}}">{{manageTab?'确认补录':'确认发放'}}</button>
+ </view>
+</view>
+<block wx:else>
+ <view class="chips"><text wx:for="{{manageTabs}}" wx:key="*this" data-index="{{index}}" bindtap="manageTab" class="chip {{manageTab===index?'current':''}}">{{item}}</text></view>
+ <block wx:if="{{manageTab===2}}">
+  <view class="small" wx:if="{{!grants.length}}">还没有发放记录</view>
+  <view class="record row" wx:for="{{grants}}" wx:key="index"><view class="spacer">{{item.name}}<view class="small">{{item.when}} {{item.reason}}</view></view><text class="gold">+{{item.amount}} rc</text></view>
+ </block>
+ <block wx:else>
+  <view class="small">选择社员{{target?' · '+target.label+' #'+target.last:''}}</view>
+  <input class="field" placeholder="搜索昵称或编号" value="{{memberSearch}}" bindinput="lookup" placeholder-class="placeholder"/>
+  <scroll-view scroll-y class="directory">
+   <view class="small" wx:if="{{!members.length}}">没有匹配的社员</view>
+   <view class="personPick row {{target.id===item.id?'chosen':''}}" wx:for="{{members}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseMember">
+    <template is="face" data="{{person:item}}"/><text class="spacer clip">{{item.label}}</text><text class="small">#{{item.last}}</text>
+   </view>
+  </scroll-view>
+  <block wx:if="{{!manageTab}}">
+   <view class="small gap">发放数量（rc）</view>
+   <input class="field" type="number" value="{{amount}}" bindinput="amount" maxlength="16" placeholder="输入正整数" placeholder-class="placeholder"/>
+   <view class="row"><text wx:for="{{amounts}}" wx:key="*this" class="chip {{amount==item?'current':''}}" data-n="{{item}}" bindtap="amount">{{item}}</text></view>
+   <input class="field" value="{{reason}}" bindinput="reason" maxlength="40" placeholder="发放原因（选填）" placeholder-class="placeholder"/>
+  </block>
+  <block wx:else>
+   <view class="intro">选择旧版已兑换的头像</view>
+   <view class="legacy">
+    <block wx:for="{{gallery}}" wx:key="id"><view wx:if="{{!item.art}}" class="pick {{choice.id===item.id?'chosen':''}}" data-id="{{item.id}}" bindtap="chooseLegacy">
+     <template is="face" data="{{person:item.face}}"/>{{item.name}}
+    </view></block>
+   </view>
+  </block>
+  <button class="primary gap" bindtap="reviewGrant" disabled="{{busy||!target}}">核对{{manageTab?'头像':'发放信息'}}</button>
+ </block>
+</block>

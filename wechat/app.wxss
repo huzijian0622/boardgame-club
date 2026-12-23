@@ -1,5 +1,5 @@
 page{background:#0c121d;color:#f3f6ff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-size:29rpx}
-view,image,button,input{box-sizing:border-box}
+view,image,button,input,textarea,text,scroll-view{box-sizing:border-box}
 button{margin:0;line-height:1.25;font-size:28rpx;font-weight:650;border-radius:60rpx;display:flex;align-items:center;justify-content:center;min-height:86rpx;background:transparent;color:#f0f5ff;padding:0 28rpx}
 button::after{border:0}
 button[disabled]{opacity:.55}

@@ -1,200 +1,85 @@
-<template name="face">
-  <view class="face"><image webp="{{true}}" src="{{person.src}}" style="{{person.style}}" mode="scaleToFill"/></view>
-</template>
-<template name="card">
-  <view class="card hit" bindtap="detail" data-kind="event" data-id="{{event.id}}">
-    <view class="cover">
-      <image webp="{{true}}" class="photo" src="{{event.game.art}}" mode="aspectFill"/>
-      <view class="shade"></view>
-      <view class="badge {{event.index>=0?'saved':''}}">{{event.badge}}</view>
-      <view class="overlay"><view class="title">{{event.game.name}}</view><view class="stamp">{{event.timeLabel}} · {{event.duration}} 分钟</view></view>
-    </view>
-    <view class="row foot">
-      <view class="place clip">{{event.place}}</view>
-      <view class="faces"><block wx:for="{{event.faces}}" wx:key="index"><template is="face" data="{{person:item}}"/></block></view>
-      <text class="count">{{event.players.length}}/{{event.cap}}</text>
-    </view>
-  </view>
-</template>
+<import src="templates.wxml"/>
+<page-meta page-style="{{panel || opening ? 'overflow:hidden' : ''}}"/>
 <view class="page">
-  <view class="top row">
-    <image webp="{{true}}" class="logo" src="/assets/logo.svg"/><text class="brand">桌游社</text>
-    <text class="preview" wx:if="{{demo}}">本地体验</text>
-    <view class="spacer"></view>
-    <view class="row hit account" bindtap="nav" data-tab="2" wx:if="{{self}}">
-      <text class="lime">{{balance}} rc</text><template is="face" data="{{person:self}}"/>
+ <view class="top row">
+  <view class="row hit" bindtap="nav" data-tab="0"><image class="logo" src="/assets/logo.svg"/><text class="brand">桌游社</text></view>
+  <view class="preview" wx:if="{{demo}}">体验</view>
+  <view class="spacer"></view>
+  <block wx:if="{{self}}">
+   <view class="currency row hit" bindtap="nav" data-tab="5"><image class="coin" src="/assets/coin.svg"/>{{balance}} rc</view>
+   <view class="bell hit" bindtap="messages"><image class="ico" src="/assets/Bell.svg"/><view wx:if="{{unread}}" class="dot"></view></view>
+   <view class="hit" bindtap="nav" data-tab="2"><template is="face" data="{{person:self}}"/></view>
+  </block>
+  <button wx:elif="{{tab!==2}}" class="pill" bindtap="showEmail" disabled="{{busy}}">社员登录</button>
+ </view>
+ <view wx:if="{{error}}" class="error">{{error}}<text wx:if="{{self}}" class="retry" bindtap="login">刷新</text></view>
+ <block wx:if="{{tab===0}}">
+  <view class="hero">
+   <view class="wall">
+    <view class="shelf s{{index}}" wx:for="{{wall}}" wx:for-item="column" wx:key="index">
+     <view class="sleeve" wx:for="{{column}}" wx:key="*this">
+      <image webp="{{true}}" src="/assets/{{item}}.webp" mode="aspectFill"/>
+      <view class="boxLabel">{{labels[item]}}</view>
+     </view>
     </view>
-    <button wx:elif="{{tab!==2}}" class="pill" bindtap="showEmail" disabled="{{busy}}">社员登录</button>
+   </view>
+   <view class="veil"></view>
+   <view class="introCopy">
+    <view class="eyebrow"><text class="pulse"></text>{{demo?'访客体验 · 仅本机可见':self?'共享大厅 · '+self.name:'BOARD GAME CLUB'}}</view>
+    <view class="heroText">今天，<text class="lime">玩点啥？</text></view>
+    <view class="invitation">发起一局，邀请社友一起上桌。</view>
+    <view class="row launches">
+     <button class="primary launch" bindtap="create">＋ 发起一局</button>
+     <button class="random" bindtap="lucky"><image class="ico" src="/assets/DicesOn.svg"/>帮我选一局</button>
+    </view>
+   </view>
   </view>
-  <view wx:if="{{error}}" class="error">{{error}}<text wx:if="{{self}}" class="retry" bindtap="login">刷新</text></view>
-
-  <block wx:if="{{tab===0}}">
-    <view class="hero">
-      <view class="eyebrow">BOARD GAME CLUB</view>
-      <view class="heroText">今天，<text class="lime">玩点啥？</text></view>
-      <button class="primary launch" bindtap="create">＋  发起一局</button>
-      <image webp="{{true}}" src="/assets/intro-die.webp" mode="aspectFit" class="die"/>
-    </view>
-    <view class="row heading">近期组局<text class="muted">{{events.length}} 场</text></view>
-    <view wx:if="{{!self}}" class="box">
-      <view class="title">找到你的桌游搭子</view>
-      <view class="intro">已绑定的社员可以直接微信登录。首次使用请先用社员邮箱登录。</view>
-      <button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信一键登录</button>
-      <button class="soft mailChoice" bindtap="showEmail" disabled="{{busy}}">邮箱验证码登录</button>
-      <button class="textBtn" data-tab="1" bindtap="nav">浏览桌游仓库  ›</button>
-    </view>
-    <view class="box intro" wx:elif="{{!events.length}}">还没有即将开始的组局，快来发起第一局吧。</view>
-    <block wx:for="{{events}}" wx:key="id"><template is="card" data="{{event:item}}"/></block>
-  </block>
-
-  <block wx:elif="{{tab===1}}">
-    <view class="row heading">桌游仓库<text class="muted">{{games.length}} 款</text></view>
-    <input class="field" placeholder="搜索桌游名称" value="{{search}}" bindinput="search" placeholder-class="placeholder"/>
-    <scroll-view scroll-x class="chips" enhanced show-scrollbar="{{false}}">
-      <text wx:for="{{cats}}" wx:key="*this" class="chip {{cat===index?'current':''}}" data-cat="{{index}}" bindtap="category">{{item}}</text>
-    </scroll-view>
-    <view class="grid">
-      <view class="tile hit" wx:for="{{results}}" wx:key="id" bindtap="detail" data-kind="game" data-id="{{item.id}}">
-        <image webp="{{true}}" src="{{item.art}}" class="art" mode="aspectFill" lazy-load/>
-        <view class="cat">{{item.subscribed?'已订阅':item.cat}}</view>
-        <view class="tileText"><view class="clip">{{item.name}}</view><view class="small">{{item.min}}–{{item.max}} 人 · {{item.minutes}} 分钟</view></view>
-      </view>
-    </view>
-    <view class="box intro" wx:if="{{!results.length}}">没有找到桌游，试试其他分类或名称。</view>
-  </block>
-
-  <block wx:else>
-    <view class="box" wx:if="{{!self}}">
-      <view wx:if="{{status!=='guest'}}" class="title">关联我的桌游社</view>
-      <block wx:if="{{status==='pending'}}">
-        <view class="intro">请在已登录的桌游社网页中核对下方号码，点击「号码一致，确认绑定」。</view>
-        <view class="number">{{checkCode}}</view>
-        <view class="small">有效至 {{pendingUntil}}（北京时间）</view>
-        <button class="primary gap" bindtap="login" disabled="{{busy}}">我已确认，进入大厅</button>
-      </block>
-      <block wx:elif="{{status==='unbound'}}">
-        <view class="intro">当前微信还未绑定。用原社员邮箱登录后，在「我的」中点「绑定当前微信」。</view>
-        <button class="primary" bindtap="showEmail" disabled="{{busy}}">用邮箱登录并前往绑定</button>
-        <view class="small altLink">也可以使用网页版的绑定码</view>
-        <view class="intro">1. 在浏览器打开桌游社，用原邮箱登录。</view>
-        <view class="intro">2. 点右上角头像，选择「微信小程序」生成绑定码。</view>
-        <view class="intro">3. 在下方输入绑定码，再回网页确认。</view>
-        <button class="textBtn" bindtap="copySite">复制桌游社网页地址</button>
-        <input class="field" value="{{code}}" bindinput="inputCode" maxlength="24" placeholder="16 位绑定码" placeholder-class="placeholder"/>
-        <button class="primary gap" bindtap="claim" disabled="{{busy || !code}}">核对账号</button>
-      </block>
-      <block wx:elif="{{viaMail}}">
-        <view class="title">回到桌游社</view>
-        <view class="intro">邮箱已验证，可以直接连接共享大厅。</view>
-        <button class="primary" bindtap="enterEmail" loading="{{busy}}" disabled="{{busy}}">连接共享大厅</button>
-        <button class="textBtn" bindtap="logout" disabled="{{busy}}">换个邮箱</button>
-      </block>
-      <block wx:else>
-        <view class="row">
-          <view class="title">{{sent?'查收验证码':'社员登录'}}</view>
-          <view class="envelope"></view>
-        </view>
-        <block wx:if="{{sent}}">
-          <view class="intro">验证码已发送至<view class="destination">{{email}}</view></view>
-          <input class="field otp" value="{{otp}}" type="number" maxlength="10" focus="{{true}}" adjust-position="{{true}}" cursor-spacing="90" bindinput="inputOtp" bindconfirm="enterEmail" confirm-type="done" placeholder="邮箱验证码" placeholder-class="placeholder" disabled="{{busy}}"/>
-          <button class="primary" disabled="{{busy || !(otp.length>=4)}}" loading="{{authBusy==='verify'}}" bindtap="enterEmail">进入共享大厅</button>
-          <view class="row">
-            <button class="textBtn" bindtap="changeEmail" disabled="{{busy}}">换个邮箱</button>
-            <button class="textBtn" bindtap="sendOtp" loading="{{authBusy==='send'}}" disabled="{{busy || seconds>0}}">{{seconds?seconds+' 秒后重发':'重新发送'}}</button>
-          </view>
-          <view class="small">没收到邮件？请检查垃圾邮件，使用最近一次收到的验证码。</view>
-        </block>
-        <block wx:else>
-          <view class="intro">用网页版的邮箱登录，继续使用原来的头像、rc 和预约记录。</view>
-          <input class="field" value="{{email}}" maxlength="254" bindinput="inputEmail" bindconfirm="sendOtp" confirm-type="send" cursor-spacing="90" placeholder="输入你的社员邮箱" placeholder-class="placeholder" disabled="{{busy}}"/>
-          <button class="primary" bindtap="sendOtp" loading="{{authBusy==='send'}}" disabled="{{busy || seconds>0}}">{{seconds?seconds+' 秒后可发送':'获取验证码'}}</button>
-          <button class="textBtn" bindtap="login" disabled="{{busy}}">微信一键登录</button>
-          <view class="small signup" bindtap="copySite">还不是社员？<text class="lime">复制网页版地址去注册  ›</text></view>
-        </block>
-      </block>
-      <button wx:if="{{status==='pending'}}" class="textBtn" bindtap="showEmail" disabled="{{busy}}">改用邮箱验证码登录</button>
-    </view>
-    <block wx:else>
-      <view class="profile box row">
-        <template is="face" data="{{person:self}}"/><view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{demo?'仅本次体验有效':viaMail?(linked?'邮箱登录 · 微信已绑定':'邮箱登录'):'微信已关联'}}</view></view>
-        <text class="balance">{{balance}} rc</text>
-      </view>
-      <view class="box bindBox" wx:if="{{viaMail && !linked && !demo}}">
-        <view class="row"><view class="subhead">微信一键登录</view><text class="small">未绑定</text></view>
-        <view class="intro">绑定后，下次可直接用当前微信进入桌游社。</view>
-        <button class="primary" bindtap="bindWechat" disabled="{{busy}}">绑定当前微信</button>
-      </view>
-      <view class="heading row">我的预约<text class="muted">{{mine.length}} 场</text></view>
-      <view wx:if="{{!mine.length}}" class="box intro" data-tab="0" bindtap="nav">还没有预约，去大厅看看  ›</view>
-      <block wx:for="{{mine}}" wx:key="id"><template is="card" data="{{event:item}}"/></block>
-      <view class="heading row">我的订阅<text class="muted">{{subs.length}} 款</text></view>
-      <view class="box">
-        <view wx:if="{{!subs.length}}" class="small" data-tab="1" bindtap="nav">到仓库订阅你想玩的桌游  ›</view>
-        <view wx:for="{{subs}}" wx:key="id" class="row sub" bindtap="detail" data-id="{{item.id}}" data-kind="game">
-          <image webp="{{true}}" src="{{item.art}}" mode="aspectFill"/><text class="spacer clip">{{item.name}}</text><text class="muted">›</text>
-        </view>
-      </view>
-      <view class="heading row">社团通知<text wx:if="{{notes.length}}" class="muted" bindtap="read">全部已读</text></view>
-      <view class="box"><view class="small" wx:if="{{!notes.length}}">暂时没有新消息</view>
-        <view wx:for="{{notes}}" wx:key="index" class="note"><text class="lime" wx:if="{{item.unread}}">● </text>{{item.text}}<view class="small">{{item.when}}</view></view>
-      </view>
-      <block wx:if="{{!demo}}">
-        <view class="intro">{{viaMail&&!linked?'邮箱登录不会自动绑定微信。':'可在网页版「个人设置」解除绑定。'}}退出只会清除本次登录。</view>
-        <button class="soft" bindtap="logout" disabled="{{busy}}">退出登录</button>
-      </block>
-    </block>
-  </block>
+  <view wx:if="{{!self}}" class="box">
+   <view class="title">找到你的桌游搭子</view>
+   <view class="intro">已绑定的社员可直接微信登录。首次使用请先验证社员邮箱。</view>
+   <button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信一键登录</button>
+   <button class="soft mailChoice" bindtap="showEmail" disabled="{{busy}}">邮箱验证码登录</button>
+   <view class="row"><button class="textBtn" data-tab="1" bindtap="nav">浏览桌游仓库 ›</button><button class="textBtn" bindtap="visit" disabled="{{busy}}">访客体验 ›</button></view>
+  </view>
+ </block>
+ <block wx:if="{{tab===1 || tab===3 || tab===4 || (tab===0 && self)}}"><include src="board.wxml"/></block>
+ <block wx:elif="{{tab===5}}"><include src="store.wxml"/></block>
+ <block wx:elif="{{tab===2}}"><include src="account.wxml"/></block>
+ <view class="footer row"><text>{{demo?'本机模拟场次':self?'社员大厅 · 云端同步':'桌游社'}}</text><view class="row hit" bindtap="invite"><image class="ico" src="/assets/QrCode.svg"/>邀请好友</view></view>
 </view>
 <view class="nav row">
-  <view class="tab {{tab===index?'on':''}}" wx:for="{{tabs}}" wx:key="*this" bindtap="nav" data-tab="{{index}}">
-    <view class="navMark mark{{index}}"><view></view></view>{{item}}
-  </view>
+ <view class="tab {{tab===item.id || (tab===4 && item.id===1)?'on':''}}" wx:for="{{tabs}}" wx:key="id" bindtap="nav" data-tab="{{item.id}}">
+  <image src="/assets/{{item.icon}}{{tab===item.id || (tab===4 && item.id===1)?'On':''}}.svg"/>{{item.label}}
+ </view>
 </view>
-<view wx:if="{{panel && selected}}" class="mask" catchtap="close">
-  <view class="sheet" catchtap="block">
-    <view class="row heading">{{panel==='game'?'桌游详情':panel==='event'?'组局详情':'发起组局'}}<button class="dismiss" bindtap="close">×</button></view>
-    <scroll-view scroll-y class="scroll {{panel==='create'?'long':''}}">
-      <block wx:if="{{panel==='event'}}">
-        <view class="title">{{selected.game.name}}</view>
-        <view class="intro">{{selected.timeLabel}} · {{selected.duration}} 分钟</view>
-        <view class="strong">{{selected.place}}</view>
-        <view class="intro">{{selected.note || '准时见，一起上桌！'}}</view>
-        <view class="row subhead">上桌名单<text class="muted">{{selected.players.length}} / {{selected.cap}}</text></view>
-        <view class="people">
-          <view class="person row" wx:for="{{selected.roster}}" wx:key="index">
-            <template is="face" data="{{person:item}}"/><text class="clip">{{item.name}}</text>
-            <text class="small" wx:if="{{index===0}}">发起</text><text class="small" wx:if="{{index>=selected.cap}}">候补</text>
-          </view>
-        </view>
-        <view class="row buttons">
-          <button class="soft" wx:if="{{!demo}}" open-type="share">邀请朋友</button>
-          <button class="spacer {{selected.index>=0?'soft':'primary'}}" bindtap="book" disabled="{{busy}}">{{selected.action}}</button>
-        </view>
-      </block>
-      <block wx:elif="{{panel==='game'}}">
-        <image webp="{{true}}" class="detailImage" src="{{selected.art}}" mode="aspectFill"/>
-        <view class="title">{{selected.name}}</view>
-        <view class="small">{{selected.cat}} · {{selected.min}}–{{selected.max}} 人 · {{selected.minutes}} 分钟</view>
-        <view class="intro">{{selected.desc}}</view>
-        <view class="row buttons">
-          <button class="soft" bindtap="subscribe" disabled="{{busy}}">{{selected.subscribed?'取消订阅':'订阅新局'}}</button>
-          <button class="primary spacer" bindtap="create">发起一局</button>
-        </view>
-      </block>
-      <block wx:elif="{{panel==='create'}}">
-        <view class="small">桌游</view>
-        <picker range="{{games}}" range-key="name" value="{{gameIndex}}" bindchange="changeGame"><view class="field">{{selected.name}} · {{selected.minutes}} 分钟 ⌄</view></picker>
-        <view class="small">开局时间（北京时间）</view>
-        <view class="row pair">
-          <picker class="spacer" mode="date" start="{{today}}" value="{{form.date}}" data-field="date" bindchange="field"><view class="field">{{form.date}}</view></picker>
-          <picker class="spacer" mode="time" value="{{form.time}}" data-field="time" bindchange="field"><view class="field">{{form.time}}</view></picker>
-        </view>
-        <view class="small">人数上限</view>
-        <picker range="{{caps}}" data-field="cap" value="{{capIndex}}" bindchange="field"><view class="field">{{form.cap}} 人 ⌄</view></picker>
-        <input class="field" maxlength="60" placeholder="见面地点（仅填写公共场所）" placeholder-class="placeholder" value="{{form.place}}" data-field="place" bindinput="field"/>
-        <input class="field" maxlength="350" placeholder="补充说明（选填）" placeholder-class="placeholder" value="{{form.note}}" data-field="note" bindinput="field"/>
-        <button class="primary gap" disabled="{{busy}}" bindtap="submit">发布组局</button>
-      </block>
-    </scroll-view>
+<view wx:if="{{panel}}" class="mask" catchtap="close">
+ <view class="sheet" catchtap="block">
+  <view class="row heading">{{titles[panel]}}<button class="dismiss" bindtap="close" aria-label="关闭">×</button></view>
+  <view class="scroll {{panel==='create'||panel==='add'||panel==='manage'?'long':''}}">
+   <view class="error" wx:if="{{error}}">{{error}}</view>
+   <include src="details.wxml"/>
+   <include src="settings.wxml"/>
+   <block wx:if="{{panel==='manage' && admin}}"><include src="manage.wxml"/></block>
   </view>
+ </view>
+</view>
+<view class="opening" wx:if="{{opening}}">
+ <view class="star" wx:for="{{sky}}" wx:key="index" style="{{item}}"></view>
+ <view class="orbit o1"></view><view class="orbit o2"></view>
+ <image class="piece p{{index}}" wx:for="{{pieces}}" wx:key="index" src="/assets/intro-{{item}}.webp" webp="{{true}}" mode="aspectFit"/>
+ <view class="ground"></view>
+ <view class="entry" bindtap="enter">
+  <view class="dieStage">
+   <view class="shock"></view>
+   <view class="fall">
+    <image class="roll" webp="{{true}}" src="/assets/tumble.webp" bindanimationend="land"/>
+    <image class="still" webp="{{true}}" src="/assets/intro-die.webp"/>
+   </view>
+  </view>
+  <view class="openingBrand">桌游<text class="lime">社</text></view>
+  <view class="english">BOARD GAME CLUB</view>
+  <button class="primary enter">点击进入  〉</button>
+ </view>
+ <button wx:if="{{landed}}" class="skip" bindtap="replay">重播动画</button>
+ <button wx:else class="skip" bindtap="enter">跳过动画  〉</button>
 </view>

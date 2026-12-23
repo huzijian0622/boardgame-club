@@ -1,0 +1,10 @@
+<template name="face">
+  <view class="face" style="{{person.color?'box-shadow:0 0 0 2rpx '+person.color:''}}">
+    <image webp="{{true}}" src="{{person.src}}" style="{{person.style}}" mode="scaleToFill"/>
+  </view>
+</template>
+<template name="favorite">
+  <view class="heart hit {{game.subscribed?'liked':''}}" catchtap="subscribe" data-id="{{game.id}}" aria-label="{{game.subscribed?'取消订阅':'订阅桌游'}}">
+    <image class="ico" src="/assets/Heart{{game.subscribed?'On':''}}.svg"/>
+  </view>
+</template>

@@ -47,7 +47,7 @@ module.exports=function createWechatAuth(env,appId){
  async function sync(action,revision,retry=true){
   try{
    if(!session||session.until<=Date.now()+30000)session=await authorize()
-   const input={channel:'wechat-http',wechatProof:session.access}
+   const input={channel:'wechat-http',client:'club-v3',wechatProof:session.access}
    if(action)input.action=action
    else if(revision)input.revision=revision
    else input.action={type:'wx.login'}

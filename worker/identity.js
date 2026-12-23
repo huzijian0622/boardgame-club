@@ -11,6 +11,8 @@ function unwrap(response){
 // login email must both match. A missing optional email_verified flag no longer
 // removes the role from this specific account. An explicit denial still wins.
 const adminUidHash='0c4d18d809231129060e3c723ab5f962d40a9d282765bd05c1953ec7856b6711'
+// This hint only offers an email sign-in shortcut. It confers no role.
+export const canVerifyOperator=uid=>createHash('sha256').update(uid).digest('hex')===adminUidHash
 function isAdministrator(id,profile,uidHash){
  return address(profile)===adminEmail&&createHash('sha256').update(id).digest('hex')===uidHash
 }

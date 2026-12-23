@@ -62,7 +62,7 @@ try{
 }
 
 async function native(){
- let app,page,expired=false,failRead=false,sends=0,calls=0,refresh=0,revoked=0,illegal=false
+ let registering=false,app,page,expired=false,failRead=false,sends=0,calls=0,refresh=0,revoked=0,illegal=false
  const cache=new Map()
  const stored='club.email.v1'
  const origin='https://'+env+'.api.tcloudbasegateway.com'
@@ -76,6 +76,10 @@ async function native(){
   if(u.pathname.startsWith('/auth/'))assert.equal(u.searchParams.get('client_id'),env)
   switch(u.pathname){
    case '/auth/v1/verification':
+    if(registering){
+     assert.deepEqual(d,{email:mail,usage:'email'})
+     return ok({verification_id:'ticket-only',is_user:false})
+    }
     assert.deepEqual(d,{email:mail,usage:'email',target:'USER'})
     sends++
     return ok({verification_id:'ticket-only',is_user:true})
@@ -83,6 +87,9 @@ async function native(){
     assert.equal(d.verification_id,'ticket-only')
     if(d.verification_code!=='023456')return req.success({statusCode:400,data:{code:'INVALID_VERIFICATION_CODE',message:'do not echo test-secret'}})
     return ok({verification_token:'proof-only'})
+   case '/auth/v1/signup':
+    assert.deepEqual(d,{email:mail,verification_token:'proof-only',verification_code:'023456'})
+    return ok(reply(tokens[0]))
    case '/auth/v1/signin':
     assert.deepEqual(d,{username:mail,verification_token:'proof-only'})
     return ok(reply(tokens[0]))
@@ -194,6 +201,18 @@ async function native(){
  assert.equal(page.data.self,null)
  assert.equal(page.data.mine.length,0)
  assert.equal(JSON.parse(row.payload).members.a.wechatKey,'keep-linked')
+ registering=true
+ identity='new-user'
+ mail='new@example.org'
+ page.switchSignup()
+ page.inputEmail({detail:{value:mail}})
+ await page.sendOtp()
+ page.inputOtp({detail:{value:'023456'}})
+ await page.enterEmail()
+ assert.equal(page.data.self.name,'社员3')
+ assert.equal(page.data.admin,false)
+ assert.equal((await main({memberProof:tokens[0]},context)).me.name,'社员3')
+ page.logout()
  page.onUnload()
  console.log('PASS mini email OTP, retry, no native cloud dependency, same roster & bookings, role boundary, expiry, logout')
 }

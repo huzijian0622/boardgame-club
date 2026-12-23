@@ -59,7 +59,7 @@ App({
         wx.cloud.init({env,traceUser:false})
         this.nativeReady=true
       }
-      const data={channel:'wechat'}
+      const data={channel:'wechat',client:'club-v3'}
       if(action)data.action=action
       else if(revision)data.revision=revision
       // An old function must reject the first read instead of enrolling a

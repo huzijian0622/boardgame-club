@@ -28,7 +28,7 @@ function post(url,data,token){
        return reject(failure(expired,'expired'))
       if(code==='WX_EXPIRED'||code==='WX_PROOF')return reject(failure('微信登录已失效，请重新验证微信','wxExpired'))
       if(code==='WX_PROVIDER')return reject(failure('未核实当前小程序的微信身份，请联系社长（WX_PROVIDER）','wxProvider'))
-      if(code==='NO_MEMBER')return reject(failure('该邮箱还没有社员记录，请先登录网页版','member'))
+      if(code==='NO_MEMBER')return reject(failure('该邮箱还没有社员记录，请选择注册新社员','member'))
       if(statusCode===403)return reject(failure('共享大厅访问被拒绝，请联系社长'))
       if(statusCode>=200&&statusCode<300&&body&&typeof body==='object')return resolve(body)
       return reject(failure('共享大厅连接失败，请稍后重试'))

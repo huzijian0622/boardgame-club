@@ -1,0 +1,78 @@
+<import src="templates.wxml"/>
+<view class="row heading">
+ <view class="row">{{headings[tab]}}<text class="total">{{results.length}}</text></view>
+ <button wx:if="{{gameList}}" class="quiet" bindtap="nav" data-tab="{{tab===4?1:4}}"><image class="ico" src="/assets/HeartOn.svg"/>{{tab===4?'全部桌游':'我的订阅'}}</button>
+ <button wx:elif="{{tab===3}}" class="quiet" bindtap="create">＋ 发起组局</button>
+ <button wx:else class="quiet" bindtap="nav" data-tab="3"><image class="ico" src="/assets/CalendarCheckOn.svg"/>我的预约</button>
+</view>
+<view class="row searchBar">
+ <view class="row barInput spacer">
+  <image class="ico" src="/assets/Search.svg"/>
+  <input class="spacer" placeholder="{{gameList?'搜索桌游名称':'搜索桌游、地点或发起人'}}" value="{{search}}" bindinput="search" placeholder-class="placeholder"/>
+  <text wx:if="{{search}}" class="clear" bindtap="clearSearch">×</text>
+ </view>
+ <button wx:if="{{tab===1}}" class="soft addGame" bindtap="add">＋ 录入桌游</button>
+ <view class="layout hit" bindtap="layout" aria-label="切换视图"><image class="ico" src="/assets/{{compact?'LayoutGrid':'List'}}.svg"/></view>
+</view>
+<scroll-view scroll-x class="chips" enhanced show-scrollbar="{{false}}">
+ <block wx:if="{{tab===3}}">
+  <text wx:for="{{schedules}}" wx:key="*this" class="chip {{cursor===index?'current':''}}" data-index="{{index}}" bindtap="switchSchedule">{{item}}</text>
+ </block>
+ <block wx:else>
+  <text wx:for="{{cats}}" wx:key="*this" class="chip {{cat===index?'current':''}}" data-cat="{{index}}" bindtap="category">{{item}}</text>
+ </block>
+</scroll-view>
+<view class="row sortBar">
+ <picker wx:if="{{tab!==3}}" range="{{gameList?sorts:times}}" value="{{gameList?filters.sort:filters.time}}" bindchange="sort">
+  <view class="miniLink row">{{gameList?sorts[filters.sort]:filters.date||times[filters.time]}}  ⌄</view>
+ </picker>
+ <text wx:else class="small">{{cursor===2?'按开局时间倒序':'按开局时间排序'}}</text>
+ <view class="row"><text wx:if="{{filtered}}" bindtap="reset" class="clearAll">清空</text>
+  <view class="miniLink hit row {{filterCount?'lime':''}}" bindtap="showFilters"><image class="ico" src="/assets/SlidersHorizontal.svg"/>筛选{{filterCount?' · '+filterCount:''}}</view>
+ </view>
+</view>
+<view class="small tip" wx:if="{{tab===4 && subs.length}}">订阅的桌游有新组局时，你会收到站内通知。</view>
+<view class="grid {{compact?'compact':''}}" wx:if="{{gameList}}">
+ <view class="tile hit" wx:for="{{results}}" wx:key="id" bindtap="detail" data-kind="game" data-id="{{item.id}}">
+  <view class="artBox">
+   <image webp="{{true}}" src="{{item.art}}" class="art" mode="aspectFill" lazy-load/>
+   <view class="cat">{{item.cat}}</view>
+  </view>
+  <template is="favorite" data="{{game:item}}"/>
+  <view class="tileText">
+   <view class="clip">{{item.name}}</view>
+   <view class="small">{{item.min}}–{{item.max}} 人 · {{item.minutes}} 分钟 · {{item.difficulty}}</view>
+   <view class="tileFoot row"><text>{{item.count?item.count+' 场组局':'暂无组局'}}</text>
+    <button class="openBtn" catchtap="create" data-id="{{item.id}}">＋ 组局</button>
+   </view>
+  </view>
+ </view>
+</view>
+<view wx:else class="{{compact?'compact':''}}">
+ <view class="card hit" wx:for="{{results}}" wx:key="id" bindtap="detail" data-kind="event" data-id="{{item.id}}">
+  <view class="cover">
+   <image webp="{{true}}" class="photo" src="{{item.game.art}}" mode="aspectFill" lazy-load/>
+   <view class="shade"></view>
+   <view class="badge {{item.index>=0&&!item.ended?'saved':''}}">{{item.badge}}</view>
+   <template is="favorite" data="{{game:item.game}}"/>
+   <view class="overlay">
+    <view class="title clip">{{item.game.name}}<text class="category">{{item.game.cat}}</text></view>
+    <view class="stamp row"><image class="ico" src="/assets/CalendarDays.svg"/>{{item.timeLabel}}–{{item.endTime}} · {{item.duration}} 分钟</view>
+    <view class="stamp row"><image class="ico" src="/assets/MapPin.svg"/><text class="clip">{{item.place}}</text></view>
+   </view>
+  </view>
+  <view class="row foot">
+   <view class="faces"><block wx:for="{{item.faces}}" wx:for-item="face" wx:key="index"><template is="face" data="{{person:face}}"/></block></view>
+   <text class="count spacer">{{item.seats}} / {{item.cap}} 人</text>
+   <button class="{{item.index>=0||item.ended||!item.free?'soft':'primary'}} booking">{{item.ended||item.index>=0?'查看详情':!item.free?'加入候补':'立即预约'}}</button>
+  </view>
+ </view>
+</view>
+<view class="box empty" wx:if="{{!results.length}}">
+ <image src="/assets/{{tab===4?'Heart':tab===3?'CalendarCheck':'Dices'}}.svg"/>
+ <view class="subhead">{{filtered?'没有符合条件的结果':tab===4?'还没有订阅的桌游':tab===3?emptySchedule[cursor]:'还没有新组局'}}</view>
+ <button wx:if="{{filtered}}" class="textBtn" bindtap="reset">清空筛选</button>
+ <button wx:elif="{{tab===4}}" class="textBtn" bindtap="nav" data-tab="1">去桌游仓库看看 ›</button>
+ <button wx:elif="{{tab===3&&cursor!==1}}" class="textBtn" bindtap="nav" data-tab="0">看看近期组局 ›</button>
+ <button wx:else class="textBtn" bindtap="create">＋ 发起第一局</button>
+</view>

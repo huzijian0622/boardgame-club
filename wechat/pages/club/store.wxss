@@ -1,0 +1,51 @@
+.shopMeta{font-size:24rpx;color:#b6c8df;line-height:1.8}
+.shopMeta .gold{font-size:29rpx;margin-left:12rpx}
+.gold{color:#ffda86;font-weight:650}
+.adminLine{color:#c1fa54}
+.shopChips{margin:19rpx 0 24rpx}
+.shopChips .chip{font-size:24rpx;padding:13rpx 20rpx}
+.showcase{position:relative;isolation:isolate;overflow:hidden;border-radius:32rpx;border:2rpx solid;text-align:center;padding:13rpx 27rpx 28rpx}
+.mist{position:absolute;top:0;bottom:0;right:0;left:0;background:linear-gradient(130deg,#b3edff13,transparent 20%,transparent 70%,#ffdaab0e);pointer-events:none;z-index:-1}
+.stage,.fitting{height:374rpx;position:relative;display:flex;align-items:center;justify-content:center}
+.regalia{position:relative;width:371rpx;height:371rpx;display:flex;align-items:center;justify-content:center;animation:floating 5s ease-in-out infinite}
+.regalia .face{width:69%;height:69%}
+.frame{position:absolute;top:0;left:0;width:100%;height:100%;filter:drop-shadow(0 6rpx 7rpx #040819bd)}
+.ring{position:absolute;top:14rpx;width:347rpx;height:347rpx;border-radius:50%;border:2rpx dashed #fdf6df3b;animation:orbitSpin 38s linear infinite}
+.glint,.star{position:absolute;width:6rpx;height:6rpx;box-shadow:0 0 12rpx #fef2ac;background:#fff3ce;transform:rotate(45deg);animation:spark 2.6s ease-in-out infinite}
+.unlock{animation:unlock .85s ease-out}
+@keyframes unlock{0%{opacity:.5;transform:scale(.68) rotate(-8deg)}50%{transform:scale(1.12);filter:brightness(1.5)}100%{transform:none}}
+@keyframes spark{0%,100%{opacity:.18}55%{opacity:.94}}
+@keyframes orbitSpin{to{transform:rotate(360deg)}}
+@keyframes floating{0%,100%{transform:translateY(3rpx)}50%{transform:translateY(-5rpx)}}
+.fitting{justify-content:space-evenly}
+.tryProfile,.tryList{width:45%;padding:29rpx 12rpx;border-radius:24rpx;background:#111b2ee8;border:1rpx solid #ffffff2f}
+.tryProfile .face{width:137rpx;height:137rpx;margin:0 auto 17rpx}
+.tryList .faces{margin:10rpx auto 25rpx;justify-content:center;padding-left:12rpx}
+.tryList .face{width:73rpx;height:73rpx}
+.rarity{justify-content:center;font-size:23rpx;letter-spacing:4rpx;font-weight:700}
+.rarity image{width:42rpx;height:30rpx;margin-right:9rpx}
+.spiritTitle{font-size:44rpx;font-weight:800;color:#fffaea;margin:9rpx 0}
+.story{font-size:24rpx;line-height:1.55;color:#c6d2e6;margin-bottom:25rpx}
+.shopActions button{font-size:27rpx;min-height:82rpx}
+.shopActions button.soft{width:190rpx;margin-right:20rpx;background:#ffffff12;border:1rpx solid #b0c4df45}
+button.buy{color:#271809;font-weight:750}
+button.buy[disabled]{opacity:.76;color:#251c20}
+.winterCard{border-radius:24rpx;background:linear-gradient(103deg,#1d4844,#143336 58%,#442735);border:1rpx solid #7cc5aa6b;padding:20rpx 24rpx;margin-top:23rpx;font-weight:650}
+.winterCard .face{width:98rpx;height:98rpx;margin-right:22rpx}
+.winterCard .gold{font-size:25rpx}
+.winterTag{font-size:22rpx;justify-content:flex-start;letter-spacing:3rpx;color:#abe8d4;margin-bottom:7rpx}
+.subheading{font-size:34rpx;font-weight:bold;margin:39rpx 0 20rpx}
+.volume{font-size:21rpx;letter-spacing:2rpx;color:#94a8c5}
+.spiritGrid{display:flex;flex-wrap:wrap;justify-content:space-between}
+.spiritTile{width:31.8%;border-radius:23rpx;border:2rpx solid;text-align:center;position:relative;margin-bottom:19rpx;padding:25rpx 0}
+.spiritTile .face{width:153rpx;height:153rpx;margin:0 auto 18rpx}
+.spiritTile .rarity{font-size:20rpx;letter-spacing:2rpx}
+.spiritTile .rarity image{width:32rpx;height:24rpx}
+.spiritName{font-weight:700;font-size:28rpx;margin:6rpx 0}
+.spiritTile .gold{font-size:23rpx}
+.check{position:absolute;z-index:1;top:9rpx;right:9rpx;background:#c1fa54;color:#172308;border-radius:50%;width:40rpx;height:40rpx;font-size:26rpx;font-weight:bold;line-height:40rpx}
+.box.reward{padding:0}
+.rewardBody{padding:27rpx}
+.rewardPhoto{display:block;width:100%;height:220rpx}
+.rewardIcon{width:70rpx;height:70rpx;border-radius:13rpx;margin-right:18rpx}
+.history .small{font-size:22rpx;margin-top:6rpx}

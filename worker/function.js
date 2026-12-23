@@ -62,6 +62,7 @@ export async function main(event,context){
  try{
 
   let uid,admin=false,reason='AUTH_MISSING',miniKey=null,linkKey=null,canLink=false
+  const fullMini=event?.client==='club-v3'
   const fromWechat=event?.channel==='wechat'
   const miniEmail=event?.channel==='mini-email'
   const viaWechatAuth=event?.channel==='wechat-http'
@@ -76,8 +77,8 @@ export async function main(event,context){
    stage='IDENTITY_SERVICE'
    const identity=await memberIdentity(event.memberProof,profiles,code=>{reason=code;return null})
    uid=identity?.uid
-   admin=!miniEmail&&identity?.admin===true
-   canLink=!miniEmail&&!!uid&&configured(wechat.appId)
+   admin=(!miniEmail||fullMini)&&identity?.admin===true
+   canLink=(!miniEmail||fullMini)&&!!uid&&configured(wechat.appId)
    if(miniEmail&&uid&&event.action?.type==='wx.link'){
     stage='WX_IDENTITY'
     const wxIdentity=await verifyWechat(event.wechatProof)
@@ -139,7 +140,7 @@ export async function main(event,context){
    }
   }
   const input=miniKey&&event?.action?.type==='wx.login'?{}:event
-  return await shared(store,{uid,admin,miniKey,linkKey,canLink,miniEmail},input)
+  return await shared(store,{uid,admin,miniKey,linkKey,canLink,miniEmail,fullMini},input)
  }catch(e){
   const code=/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(String(e.code)+' '+e.message)?'DB_CONFIG':stage
   console.error('boardclubV2',code)

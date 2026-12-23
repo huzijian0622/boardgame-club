@@ -1,0 +1,99 @@
+<import src="templates.wxml"/>
+<block wx:if="{{panel==='event' && selected}}">
+ <image class="detailImage" webp="{{true}}" src="{{selected.game.art}}" mode="aspectFill"/>
+ <view class="lime small" wx:if="{{random||created}}">{{random?'随机推荐':'组局已发布'}}</view>
+ <view class="row"><view class="title spacer">{{selected.game.name}}</view><button class="quiet" data-kind="game" data-id="{{selected.gid}}" bindtap="detail">游戏介绍 ›</button></view>
+ <view class="intro">{{selected.timeLabel}}–{{selected.endTime}} · {{selected.duration}} 分钟</view>
+ <view class="strong">{{selected.place}}</view>
+ <view class="intro">{{selected.note}}</view>
+ <view class="row subhead">参与成员<text class="muted">{{selected.seats}} / {{selected.cap}} 人 · {{selected.badge}}</text></view>
+ <view class="people">
+  <view class="person row" wx:for="{{selected.roster}}" wx:key="index">
+   <template is="face" data="{{person:item}}"/><text class="clip">{{item.name}}{{index===selected.index?'（我）':''}}</text>
+   <text class="small" wx:if="{{index===0}}">发起</text><text class="small" wx:if="{{index>=selected.cap}}">候补 {{index-selected.cap+1}}</text>
+  </view>
+ </view>
+ <view class="small" wx:if="{{demo||selected.demo}}">体验场次，不会举办线下活动。</view>
+ <view class="error" wx:if="{{selected.conflict}}">与《{{selected.conflict}}》的预约时间重叠，请留意安排。</view>
+ <view class="intro" wx:if="{{selected.ended}}">本场已开始，预约已截止。</view>
+ <view class="row buttons">
+  <button class="soft" wx:if="{{random}}" bindtap="lucky">换一局</button>
+  <button class="soft" wx:elif="{{!demo}}" open-type="share">邀请朋友</button>
+  <button wx:if="{{selected.ended}}" class="primary spacer" bindtap="create">再开一局</button>
+  <button wx:elif="{{selected.index>=0 && selected.index<selected.cap && !demo}}" class="primary spacer" bindtap="calendar">加入日历</button>
+  <button wx:else class="primary spacer" bindtap="book" disabled="{{busy}}">{{selected.action}}</button>
+ </view>
+ <view class="row" wx:if="{{!demo}}">
+  <button class="textBtn" bindtap="copyInvite">复制邀请链接</button>
+  <button wx:if="{{!selected.ended && selected.index>=0 && selected.index<selected.cap}}" class="quiet danger" bindtap="book" disabled="{{busy}}">{{selected.action}}</button>
+ </view>
+</block>
+<block wx:if="{{panel==='game' && selected}}">
+ <image webp="{{true}}" class="detailImage" src="{{selected.art}}" mode="aspectFill"/>
+ <view class="title">{{selected.name}}</view>
+ <view class="small" wx:if="{{selected.en}}">{{selected.en}}</view>
+ <view class="small">{{selected.cat}} · {{selected.min}}–{{selected.max}} 人 · {{selected.minutes}} 分钟 · {{selected.difficulty}}</view>
+ <view class="intro">{{selected.desc}}</view>
+ <view class="subhead">近期组局 · {{selected.count}}</view>
+ <view class="small gap" wx:if="{{!selected.count}}">还没有人开局，来发起第一局吧。</view>
+ <view class="row record" wx:for="{{selected.sessions}}" wx:key="id" bindtap="detail" data-kind="event" data-id="{{item.id}}">
+  <view class="spacer">{{item.timeLabel}}<view class="small clip">{{item.place}}</view></view><text class="lime">{{item.badge}} ›</text>
+ </view>
+ <view class="row buttons">
+  <button class="soft" bindtap="subscribe" disabled="{{busy}}">{{selected.subscribed?'取消订阅':'订阅新局'}}</button>
+  <button class="primary spacer" bindtap="create">＋ 发起组局</button>
+ </view>
+</block>
+<block wx:if="{{panel==='create'}}">
+ <view class="small">{{demo?'仅本次体验有效，请勿填写真实地址。':'地点和备注对社员可见，请勿填写私人联系方式。'}}</view>
+ <view class="row">选择桌游<button class="quiet" bindtap="add">＋ 录入新桌游</button></view>
+ <picker range="{{games}}" range-key="name" value="{{gameIndex}}" bindchange="changeGame">
+  <view class="field row"><image class="tinyArt" src="{{selected.art}}" mode="aspectFill" webp="{{true}}"/><text class="clip spacer">{{selected.name}}</text>⌄</view>
+ </picker>
+ <view class="small">开局时间（北京时间）</view>
+ <view class="row pair">
+  <picker class="spacer" mode="date" start="{{today}}" value="{{form.date}}" data-field="date" bindchange="field"><view class="field">{{form.date}}</view></picker>
+  <picker class="spacer" mode="time" value="{{form.time}}" data-field="time" bindchange="field"><view class="field">{{form.time}}</view></picker>
+ </view>
+ <view class="row pair">
+  <picker class="spacer" range="{{caps}}" data-field="cap" value="{{capIndex}}" bindchange="field"><view class="small">总人数（含自己）</view><view class="field">{{form.cap}} 人 ⌄</view></picker>
+  <view class="spacer"><view class="small">预计时长（分钟）</view><input class="field" type="number" value="{{form.duration}}" data-field="duration" bindinput="field"/></view>
+ </view>
+ <input class="field" maxlength="60" placeholder="集合地点" placeholder-class="placeholder" value="{{form.place}}" data-field="place" bindinput="field"/>
+ <textarea class="field area" maxlength="350" placeholder="组局说明（选填）" placeholder-class="placeholder" value="{{form.note}}" data-field="note" bindinput="field"/>
+ <view class="error" wx:if="{{overlap}}">你已预约《{{overlap}}》，请留意时间冲突。</view>
+ <button class="primary gap" disabled="{{busy}}" bindtap="submit">发布组局</button>
+</block>
+<block wx:if="{{panel==='filters'}}">
+ <view class="small">游戏难度</view>
+ <view class="options"><text wx:for="{{difficulty}}" wx:key="*this" class="chip {{draft.level===index?'current':''}}" data-key="level" data-n="{{index}}" bindtap="draft">{{item}}</text></view>
+ <view class="small">游玩时长</view>
+ <view class="options"><text wx:for="{{ranges}}" wx:key="*this" class="chip {{draft.duration===index?'current':''}}" data-key="duration" data-n="{{index}}" bindtap="draft">{{item}}</text></view>
+ <view class="small">{{gameList?'适合人数':'至少剩余席位'}}</view>
+ <input class="field" placeholder="不限" placeholder-class="placeholder" type="number" value="{{draft.count}}" data-key="count" bindinput="draft"/>
+ <block wx:if="{{!gameList}}">
+  <picker mode="date" data-key="date" value="{{draft.date}}" bindchange="draft"><view class="field">开局日期 · {{draft.date||'不限'}}  ⌄</view></picker>
+  <view class="row">仅看有空位的组局<switch color="#86b832" data-key="only" checked="{{draft.only}}" bindchange="draft"/></view>
+ </block>
+ <view class="row buttons"><button class="soft" bindtap="resetFilters">重置</button><button class="primary spacer" bindtap="applyFilters">应用筛选</button></view>
+</block>
+<block wx:if="{{panel==='add'}}">
+ <input class="field" placeholder="桌游名称" placeholder-class="placeholder" value="{{draftGame.name}}" data-key="name" maxlength="26" bindinput="gameField"/>
+ <view class="row pair">
+  <picker class="spacer" range="{{classes}}" value="{{draftGame.category-1}}" data-key="category" bindchange="gameField"><view class="small">玩法分类</view><view class="field">{{cats[draftGame.category]}} ⌄</view></picker>
+  <picker class="spacer" range="{{levels}}" value="{{draftGame.level}}" data-key="level" bindchange="gameField"><view class="small">上手难度</view><view class="field">{{levels[draftGame.level]}} ⌄</view></picker>
+ </view>
+ <view class="row pair">
+  <view class="spacer"><view class="small">最少人数</view><input class="field" type="number" data-key="min" value="{{draftGame.min}}" bindinput="gameField"/></view>
+  <view class="spacer"><view class="small">最多人数</view><input class="field" type="number" data-key="max" value="{{draftGame.max}}" bindinput="gameField"/></view>
+ </view>
+ <view class="small">单局时长（分钟）</view><input class="field" type="number" data-key="minutes" value="{{draftGame.minutes}}" bindinput="gameField"/>
+ <view class="small">选择桌游封面</view>
+ <view class="covers">
+  <image wx:for="{{covers}}" wx:key="*this" class="{{draftGame.art===index&&!draftGame.localArt?'chosen':''}}" webp="{{true}}" mode="aspectFill" src="{{item}}" data-key="art" data-art="{{index}}" bindtap="gameField"/>
+  <image wx:if="{{draftGame.localArt}}" class="chosen" src="{{draftGame.localArt}}" mode="aspectFill"/>
+ </view>
+ <button wx:if="{{demo}}" class="textBtn" bindtap="localCover">选择本机封面 · 仅本次体验可见</button>
+ <textarea class="field area" maxlength="350" placeholder="玩法简介（选填）" placeholder-class="placeholder" data-key="desc" value="{{draftGame.desc}}" bindinput="gameField"/>
+ <button class="primary" bindtap="saveGame" disabled="{{busy}}">保存到仓库</button>
+</block>

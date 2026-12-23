@@ -107,7 +107,7 @@ if(configured){
   callFunction:async({data,name,config})=>{
    assert.equal(config.env,'insufficient-quail-d2c4637511257')
    assert.equal(name,'boardclubV2')
-   assert.deepEqual(data,login)
+   assert.deepEqual(data,{...login,client:'club-v3'})
    return {result:await main(data,runtime(configured))}
   }
  }

@@ -18,7 +18,7 @@ export function WechatLink(){
   if(type==='wx.unlink')say('已解除微信绑定，社员数据不变')
  }
  return <div className="pad wxLink">
-  <div className="modalTitle"><h2>微信小程序</h2><p>绑定后，两个入口共用预约、订阅、头像和 rc 余额。管理员发放仍须使用网页登录。</p></div>
+  <div className="modalTitle"><h2>微信小程序</h2><p>绑定后，两个入口共用预约、订阅、头像和 rc 余额。管理员发放 rc 须用指定邮箱验证登录。</p></div>
   {!link?<p>绑定暂未开放。</p>:linked?<section>
    <h3>{unlink?'确认解除绑定？':'已绑定微信'}</h3>
    <p>{unlink?'该微信将不能再访问这个账号。网页版仍可登录，预约和余额会保留。':'切换微信账号前，请先解除当前绑定。'}</p>

@@ -1,0 +1,40 @@
+.opening{position:fixed;z-index:50;left:0;right:0;top:0;bottom:0;overflow:hidden;display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse at 50% 42%,#284638 0%,#132633 32%,#0b1524 58%,#070c15 87%)}
+.opening .star{height:3rpx;width:3rpx;background:#c6f3fd}
+.orbit{position:absolute;border-radius:50%;height:740rpx;width:740rpx;border:1rpx solid #baff7940;transform:rotate(-17deg) scaleY(.52)}
+.orbit.o2{width:1040rpx;height:1040rpx;transform:rotate(30deg) scaleY(.66);border-color:#a4e1f427}
+.piece{position:absolute;width:120rpx;height:140rpx;animation:drift 6s ease-in-out infinite}
+.p0{top:13%;left:-4%;transform:rotate(-21deg);width:184rpx;height:212rpx}
+.p1{top:20%;right:2%;animation-delay:-3s}
+.p2{bottom:13%;left:5%;animation-delay:-4s}
+.p3{bottom:19%;right:-5%;width:169rpx;height:169rpx}
+.p4,.p5,.p6{width:71rpx;height:71rpx}
+.p4{top:9%;right:26%}.p5{bottom:9%;right:26%;animation-delay:-2s}.p6{left:6%;top:44%;animation-delay:-5s}
+@keyframes drift{0%,100%{transform:translateY(-12rpx) rotate(-16deg)}50%{transform:translateY(19rpx) rotate(8deg)}}
+.ground{position:absolute;width:1200rpx;height:430rpx;top:46%;transform:perspective(550rpx) rotateX(72deg);background:repeating-linear-gradient(0deg,transparent,transparent 63rpx,#d0faff10 64rpx,#d0faff10 65rpx),repeating-linear-gradient(90deg,transparent,transparent 63rpx,#d0faff10 64rpx,#d0faff10 65rpx)}
+.entry{position:relative;text-align:center;transform:translateY(-30rpx)}
+.dieStage{position:relative;width:370rpx;height:340rpx;margin:0 auto}
+.fall{width:370rpx;height:370rpx;position:absolute;overflow:hidden;animation:land 1.3s linear both}
+.roll{position:absolute;display:block;width:700%;height:600%;left:0;top:0;animation:tumble 1.3s steps(1,end) both,hideRoll .01s 1.29s both}
+.still{width:100%;height:100%;animation:showDie .01s 1.29s both}
+.shock{position:absolute;bottom:6rpx;left:-30rpx;width:430rpx;height:100rpx;border-radius:50%;background:radial-gradient(ellipse,#b6ff6c8c,transparent 67%);animation:showDie .2s .55s both}
+.shock::before,.shock::after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;border:3rpx solid #c1fa54;animation:wave 1s .6s both}
+.shock::after{animation-delay:.92s}
+@keyframes land{
+ 0%{transform:translate(-128rpx,-85vh);animation-timing-function:ease-in}
+ 46.15%{transform:translate(-48rpx,0);animation-timing-function:ease-out}
+ 62.82%{transform:translate(-20rpx,-115rpx);animation-timing-function:ease-in}
+ 79.49%{transform:translate(9rpx,0);animation-timing-function:ease-out}
+ 89.74%{transform:translate(4rpx,-29rpx);animation-timing-function:ease-in}
+ 100%{transform:translate(0,0)}
+}
+@keyframes hideRoll{0%{opacity:1}100%{opacity:0}}
+@keyframes showDie{0%{opacity:0}100%{opacity:1}}
+@keyframes wave{0%{opacity:0;transform:scale(.2)}15%{opacity:.9}100%{opacity:0;transform:scale(2.5)}}
+.openingBrand{font-size:125rpx;font-weight:900;letter-spacing:-7rpx;line-height:1.17;text-shadow:0 9rpx 0 #08111b;animation:appear .46s .6s both}
+.english{font-size:24rpx;color:#d3e1ee;letter-spacing:9rpx;margin:18rpx auto 60rpx;font-weight:750;animation:appear .45s .78s both}
+button.enter{margin:auto;font-size:34rpx;min-height:105rpx;letter-spacing:4rpx;width:351rpx;box-shadow:0 0 52rpx #bbff4957;animation:appear .37s .92s both}
+button.skip{position:absolute;right:33rpx;bottom:calc(36rpx + env(safe-area-inset-bottom));color:#a7bbd0;font-size:24rpx;padding:0 12rpx}
+@media (prefers-reduced-motion:reduce){
+ .piece,.entry .fall,.entry .still,.openingBrand,.english,button.enter,.opening .star,.regalia,.ring,.glint,.shelf{animation:none}
+ .entry .roll,.shock{display:none}
+}

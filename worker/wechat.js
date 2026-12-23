@@ -7,7 +7,8 @@ const ttl=5*60*1000
 const check=(test,message)=>{if(!test)throw new Rule(message)}
 const webOps=['wx.begin','wx.confirm','wx.cancel','wx.unlink']
 const miniOps=['create','join','leave','cancel','sub','read']
-export const allowedInMini=action=>!action||miniOps.includes(action.type)
+const memberOps=[...miniOps,'add','profile','redeem','equip']
+export const allowedInMini=(action,full=false)=>!action||(full?memberOps:miniOps).includes(action.type)
 export const configured=id=>/^wx[a-f0-9]{16}$/.test(id)
 
 // Inputs come from the runtime or a server-verified CloudBase provider.
@@ -86,11 +87,11 @@ export function webLink(state,uid,action,now,canLink){
  return {}
 }
 
-export function resolveMini(state,key,action,now){
+export function resolveMini(state,key,action,now,full=false){
  const members=Object.entries(state.members)
  const found=members.find(([,m])=>m.wechatKey===key)
  if(found){
-  check(allowedInMini(action),'请在网页版管理账号和商城')
+  check(allowedInMini(action,full),'此操作需使用有权限的邮箱账号登录')
   return {uid:found[0]}
  }
  const pending=members.find(([,m])=>m.wechatTicket?.key===key&&m.wechatTicket.expires>now)

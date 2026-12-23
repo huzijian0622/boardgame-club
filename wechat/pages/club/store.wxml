@@ -1,0 +1,93 @@
+<import src="templates.wxml"/>
+<view class="heading row">
+ <view class="row">兑换商城</view>
+ <button class="quiet" bindtap="shopTab" data-kind="{{kind==='我的兑换'?'珍藏头像':'我的兑换'}}"><image class="ico" src="/assets/History.svg"/>{{kind==='我的兑换'?'返回商城':'我的兑换'}}</button>
+</view>
+<view class="row shopMeta">
+ <view class="row" wx:if="{{self}}"><image class="coin" src="/assets/coin.svg"/>可用余额<text class="gold">{{balance}} rc</text></view>
+ <view wx:else>登录后可同步收藏和余额</view>
+ <view wx:if="{{admin||operatorHint}}" class="adminLine hit row" bindtap="manage"><image class="ico" src="/assets/ShieldCheckOn.svg"/>发放 rc ›</view>
+ <view wx:else class="hit" bindtap="info">{{help?'收起说明':'如何获得 rc ›'}}</view>
+</view>
+<view class="box small" wx:if="{{help}}">rc 仅由管理员发放，到账时会收到通知。预约和获胜不会自动增加余额。已兑换的旧版头像可请管理员补录。</view>
+<scroll-view scroll-x class="chips shopChips" enhanced show-scrollbar="{{false}}">
+ <text wx:for="{{kinds}}" wx:key="*this" class="chip {{kind===item?'current':''}}" data-kind="{{item}}" bindtap="shopTab">{{item}}</text>
+</scroll-view>
+<block wx:if="{{kind==='珍藏头像'}}">
+ <view class="showcase {{featured.art?'winter':''}}" style="background:radial-gradient(ellipse at 50% 29%,{{featured.shade}} 0%,#151e35 57%,#10182a 90%);border-color:{{featured.tone}}54">
+  <view class="mist"></view>
+  <view class="stage" wx:if="{{!trying}}">
+   <view class="ring"></view>
+   <view class="regalia {{celebrate?'unlock':''}}">
+    <template is="face" data="{{person:featured.face}}"/>
+    <image class="frame" src="/assets/frame{{featured.rank}}.svg"/>
+   </view>
+   <view class="glint" wx:for="{{sparks}}" wx:key="index" style="{{item}}"></view>
+  </view>
+  <view wx:else class="fitting row">
+   <view class="tryProfile"><template is="face" data="{{person:featured.face}}"/><view class="clip">{{self.name||'体验社员'}}</view><view class="small">个人资料</view></view>
+   <view class="tryList">
+    <view class="faces"><template is="face" data="{{person:featured.face}}"/><template is="face" data="{{person:baseFaces[5]}}"/><template is="face" data="{{person:baseFaces[8]}}"/></view>
+    <view class="small">组局名单</view>
+   </view>
+  </view>
+  <view class="rarity row" style="color:{{featured.tone}}"><image src="/assets/rank{{featured.rank}}.svg"/>{{featured.tier}}{{featured.art?' · 圣诞特典':''}}</view>
+  <view class="spiritTitle">{{featured.name}}</view>
+  <view class="story">{{trying?'仅试戴，尚未更改头像。':featured.desc}}</view>
+  <view class="row shopActions">
+   <button class="soft" bindtap="tryOn"><image wx:if="{{!trying}}" class="ico" src="/assets/Eye.svg"/>{{trying?'返回':'试戴'}}</button>
+   <button class="primary spacer" wx:if="{{!self}}" bindtap="showEmail">登录后兑换</button>
+   <button class="primary spacer" wx:elif="{{demo&&!offlineOnly}}" bindtap="leaveGuest">登录后兑换</button>
+   <button class="spacer buy" wx:else bindtap="buy" disabled="{{busy||(!featured.owned&&featured.missing>0)}}" style="background:linear-gradient(115deg,#fff3ca,{{featured.tone}})">
+    <block wx:if="{{featured.owned}}">{{featured.active?'取消佩戴':'立即佩戴'}}</block>
+    <block wx:elif="{{featured.missing>0}}">还差 {{featured.missing}} rc</block>
+    <block wx:else><image class="coin" src="/assets/coin.svg"/>{{featured.cost}} rc · 兑换头像</block>
+   </button>
+  </view>
+ </view>
+ <view class="winterCard row hit" data-id="{{festive.id}}" bindtap="inspect">
+  <template is="face" data="{{person:festive.face}}"/>
+  <view class="spacer"><view class="winterTag row"><image class="ico" src="/assets/Snowflake.svg"/>圣诞特典</view>{{festive.name}}</view>
+  <view class="row gold">{{festive.label}}  〉</view>
+ </view>
+ <view class="row subheading"><view>夜局幻灵 <text class="volume">VOL. 01</text></view><text class="small">已收藏 {{collection.length}} / {{gallery.length}}</text></view>
+ <view class="spiritGrid">
+  <block wx:for="{{gallery}}" wx:key="id">
+   <view wx:if="{{!item.art}}" class="spiritTile hit" style="background:linear-gradient(165deg,{{item.shade}}45,#141e30 80%);border-color:{{featured.id===item.id?item.tone:'#2c3a51'}}" bindtap="inspect" data-id="{{item.id}}">
+    <view class="check" wx:if="{{featured.id===item.id}}">✓</view>
+    <template is="face" data="{{person:item.face}}"/>
+    <view class="rarity row" style="color:{{item.tone}}"><image src="/assets/rank{{item.rank}}.svg"/>{{item.tier}}</view>
+    <view class="spiritName">{{item.name}}</view><view class="gold">{{item.label}}</view>
+   </view>
+  </block>
+ </view>
+ <view class="small tip">佩戴后的头像会展示在组局名单中。</view>
+</block>
+<block wx:elif="{{kind==='我的兑换'}}">
+ <view class="subheading">我的兑换</view>
+ <view wx:if="{{!history.length}}" class="box empty"><image src="/assets/Ticket.svg"/><view class="small">还没有兑换记录</view>
+  <button class="textBtn" bindtap="shopTab" data-kind="珍藏头像">逛逛商城 ›</button>
+ </view>
+ <view class="box row history" wx:for="{{history}}" wx:key="index">
+  <template wx:if="{{item.face}}" is="face" data="{{person:item.face}}"/>
+  <image wx:else class="rewardIcon" webp="{{true}}" src="{{item.art||'/assets/Ticket.svg'}}" mode="aspectFill"/>
+  <view class="spacer">{{item.name}}<view class="small">{{item.when}} · {{item.cost}}</view></view>
+  <button class="quiet" wx:if="{{item.face}}" bindtap="inspect" data-id="{{item.id}}">查看 ›</button>
+ </view>
+</block>
+<block wx:else>
+ <block wx:for="{{rewards}}" wx:key="id">
+  <view class="box reward" wx:if="{{kind==='全部奖品'||item.kind===kind}}">
+   <image wx:if="{{item.art}}" src="{{item.art}}" class="rewardPhoto" webp="{{true}}" mode="aspectFill"/>
+   <view class="rewardBody">
+    <view class="row subhead"><image wx:if="{{!item.art}}" src="/assets/{{item.kind==='折扣券'?'Ticket':'Gift'}}.svg" class="ico"/><text class="spacer">{{item.name}}</text><text class="small">{{item.kind}}</text></view>
+    <view class="intro">{{item.desc}}</view>
+    <view class="row"><view class="row gold"><image class="coin" src="/assets/coin.svg"/>{{item.cost}} rc</view><text class="small">剩 {{item.left}}</text>
+     <button wx:if="{{!self}}" class="primary booking" bindtap="showEmail">登录后兑换</button>
+     <button wx:elif="{{demo&&!offlineOnly}}" class="primary booking" bindtap="leaveGuest">登录后兑换</button>
+     <button wx:else class="primary booking" disabled="{{busy||!item.left||item.cost>balance}}" bindtap="buy" data-id="{{item.id}}">{{!item.left?'已兑完':item.cost>balance?'rc 不足':'兑换'}}</button>
+    </view>
+   </view>
+  </view>
+ </block>
+</block>

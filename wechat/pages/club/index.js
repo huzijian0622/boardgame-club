@@ -1,21 +1,29 @@
 const app=getApp()
-const {library,cats}=require('../../catalog')
-const {model,dateTime}=require('./model')
+const {library,cats,levels}=require('../../catalog')
+const board=require('./board')
+const store=require('./store')
+const {model,dateTime,details,defaults}=require('./model')
 const demo=require('../../demo')
 const empty=()=>({games:library,events:[],me:null})
 const toast=title=>wx.showToast({title,icon:'none',duration:2100})
 const site='https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.com/#lobby'
 
+const sky=Array.from({length:45},(_,i)=>'left:'+((i*37.51)%100)+'%;top:'+((i*i*3.764+i*89.5)%100)+'%;opacity:'+(0.2+i%6/8)+';animation-delay:-'+(i*.13)+'s')
 Page({
+ ...board.methods,...store.methods,
  data:{
-  tabs:['大厅','仓库','我的'],tab:0,cats,cat:0,search:'',results:[],demo:false,busy:false,
+  ...board.initial,...store.initial,cats,levels,classes:cats.slice(1),sky,
+  sparks:sky.slice(7,23),emptySchedule:['还没有即将开始的组局','还没有发起组局','还没有历史组局'],
+  titles:{purchase:'确认兑换',create:'发起组局',add:'录入桌游',filters:'筛选',game:'桌游详情',event:'组局详情',invite:'邀请好友',manage:'社员管理',profile:'个人设置',link:'微信小程序',messages:'消息通知'},
+  landed:false,opening:false,signup:false,pairCode:'',link:null,
+  pieces:['ace','meeple','pawn','chip','coin','coin','coin'],offlineOnly:false,demo:false,busy:false,
   email:'',otp:'',sent:false,seconds:0,viaMail:false,linked:false,authBusy:'',
   status:'guest',error:'',panel:'',code:'',checkCode:'',pendingUntil:'',selected:null,
   games:[],events:[],mine:[],subs:[],notes:[],self:null,balance:0,form:{},caps:[]
  },
  async onLoad(options){
   this.target=/^[a-zA-Z0-9-]{1,90}$/.test(options.event||'')?options.event:''
-  this.setData({demo:app.demo})
+  this.setData({demo:app.demo,offlineOnly:app.demo,opening:!this.target&&!app.entered})
   if(app.demo){this.render(demo.sample());return}
   this.render(empty())
   this.setData({busy:true})
@@ -24,37 +32,63 @@ Page({
   this.setData({busy:false,viaMail:saved})
   if(saved||wx.getStorageSync('club.wechat.signedIn'))return this.sync()
  },
+ enter(){
+  app.entered=true
+  this.setData({opening:false,landed:false})
+ },
+ land(){this.setData({landed:true})},
+ replay(){
+  this.setData({landed:false,opening:false})
+  setTimeout(()=>{if(!this.disposed)this.setData({opening:true})},50)
+ },
+ visit(){
+  if(this.data.busy||this.data.self||app.email.active())return
+  this.target=''
+  this.changeEmail()
+  this.cache=undefined
+  this.setData({demo:true,viaMail:false,tab:0,email:'',otp:''})
+  this.render(this.localSample||demo.sample())
+  this.go(0)
+ },
+ leaveGuest(){
+  this.localSample=this.state
+  this.setData({demo:false})
+  this.render(empty())
+  this.go(2)
+ },
  onShow(){
   this.countdown()
-  if(!app.demo&&['active','pending'].includes(this.data.status)&&!this.data.busy)this.sync()
-  if(!app.demo){
+  if(!this.data.demo&&['active','pending'].includes(this.data.status)&&!this.data.busy)this.sync()
+  if(!this.data.demo){
    clearInterval(this.timer)
    this.timer=setInterval(()=>{
-    if(this.data.busy||this.data.error)return
-    if(this.data.status==='pending'||(this.data.status==='active'&&Date.now()-this.lastRead>=30000))this.sync()
+    if(this.data.busy||this.data.demo||this.disposed||this.data.error)return
+    if(this.data.status==='pending'||(this.data.status==='active'&&Date.now()-this.lastRead>=(this.data.panel==='link'?5000:15000)))this.sync()
    },6000)
   }
  },
  onHide(){clearInterval(this.timer);clearInterval(this.clock)},
  onUnload(){clearInterval(this.timer);clearInterval(this.clock);this.disposed=true},
  async onPullDownRefresh(){
-  try{if(!app.demo&&this.data.status!=='guest')await this.sync()}
+  try{if(!this.data.demo&&this.data.status!=='guest')await this.sync()}
   finally{wx.stopPullDownRefresh()}
  },
  render(state){
   this.lastRead=Date.now()
   this.state=state
-  const view=model(state)
+  const view=model(state,this.data.self?this.data.featured?.id:null)
   const active=!!state.me
   const status=active?'active':state.status||'guest'
   let panel=this.data.panel
-  if(!active)panel=''
+  if(!active||panel==='manage'&&!view.admin)panel=''
+  if(!view.admin&&this.data.admin)this.setData(store.clean())
   let selected=null
-  if(panel==='event')selected=view.events.find(e=>e.id===this.data.selected.id)
-  if(panel==='game'||panel==='create')selected=view.games.find(g=>g.id===this.data.selected.id)
-  if(!selected)panel=''
+  if(['game','create','event'].includes(panel)){
+   selected=details(view,panel,this.data.selected?.id)
+   if(!selected)panel=''
+  }
   if(active&&this.target){
-   selected=view.events.find(e=>e.id===this.target)
+   selected=details(view,'event',this.target)
    this.target=''
    if(selected)panel='event'
    else toast('组局已结束或取消')
@@ -62,7 +96,11 @@ Page({
   const changes={...view,status,linked:!!state.me?.wechatLinked,panel,selected:selected||null,error:'',code:'',
    checkCode:state.checkCode||'',pendingUntil:state.expires?dateTime(state.expires).time:''}
   if(!active&&status!=='guest')changes.tab=2
-  if(!active){changes.form={};changes.caps=[]}
+  changes.link=state.me?.wechat||null
+  changes.pairCode=changes.link?.status==='ready'?state.pairCode||this.data.pairCode:''
+  if(panel==='manage')Object.assign(changes,store.directory(state,this.data.memberSearch))
+  if(!active)Object.assign(changes,store.clean(),{form:{},caps:[],purchase:null,profile:null,trying:false,kind:'珍藏头像',draftGame:null})
+  if(active&&!this.data.self)changes.signup=false
   if(active&&this.data.status==='pending'){changes.tab=0;toast('已关联原有社员账号')}
   this.setData(changes)
   this.filter()
@@ -71,15 +109,22 @@ Page({
   if(this.data.busy)return false
   this.setData({busy:true,error:''})
   try{
-   const result=app.demo?(action?demo.play(this.state,action):this.state):await app.request(action,this.cache)
+   const result=this.data.demo?(action?demo.play(this.state,action):this.state):await app.request(action,this.cache)
    if(this.disposed)return false
-   if(result.unchanged){this.lastRead=Date.now();return true}
-   if(!app.demo){
+   if(result.unchanged){
+    const now=Date.now()
+    // No re-render of an open form when the server returns an unchanged revision.
+    if(this.data.events.some(e=>e.start<=now)||dateTime(now).date!==dateTime(this.lastRead).date)this.render(this.state)
+    else this.lastRead=now
+    return true
+   }
+   if(!this.data.demo){
     this.cache=result.me?{rev:result.rev,viewer:result.viewer}:undefined
     if(result.me&&!app.email.active())wx.setStorageSync('club.wechat.signedIn',true)
     else wx.removeStorageSync('club.wechat.signedIn')
    }
    this.render(result.me?result:{...empty(),...result})
+   if(result.pairCode)delete result.pairCode
    return !!result.me
   }catch(e){
    if(!this.disposed){
@@ -90,8 +135,8 @@ Page({
      this.render(empty())
      this.setData({viaMail:false,tab:2,otp:'',sent:false})
     }
-    this.setData({error:message})
-    if(action)toast(message)
+    if(action&&e.kind!=='expired'&&e.kind!=='member')toast(message)
+    else this.setData({error:message})
    }
    return false
   }finally{if(!this.disposed)this.setData({busy:false})}
@@ -132,7 +177,7 @@ Page({
   const email=this.data.email.trim()
   this.setData({busy:true,authBusy:'send',error:''})
   try{
-   await app.email.send(email)
+   await app.email.send(email,this.data.signup)
    if(this.disposed)return
    this.resendAt=Date.now()+60000
    this.setData({email,sent:true,otp:''})
@@ -160,7 +205,9 @@ Page({
    }finally{if(!this.disposed)this.setData({busy:false,authBusy:''})}
   }
   if(await this.sync()){
-   this.setData({tab:0})
+   this.setData({tab:this.data.admin&&this.verifyAfterLogin?2:0})
+   this.verifyAfterLogin=false
+   this.filter()
    wx.pageScrollTo({scrollTop:0,duration:120})
   }
  },
@@ -169,7 +216,7 @@ Page({
   const member=this.data.self.name
   wx.showModal({
    title:'绑定当前微信？',
-   content:'确认绑定到社员「'+member+'」？以后用这个微信就能查看预约、头像和 rc。可在网页版解除绑定。',
+   content:'确认绑定到社员「'+member+'」？以后用这个微信就能查看预约、头像和 rc。可用邮箱登录解除绑定。',
    confirmText:'确认绑定',
    success:async res=>{
     if(!res.confirm||this.disposed||!this.data.viaMail||this.data.self?.name!==member)return
@@ -194,7 +241,7 @@ Page({
   this.target=''
   this.cache=undefined
   this.render(empty())
-  this.setData({tab:2,search:'',cat:0,viaMail:false,email:'',otp:'',sent:false,seconds:0})
+  this.setData({tab:2,signup:false,search:'',filters:defaults(),cat:0,form:{},viaMail:false,email:'',otp:'',sent:false,seconds:0})
   this.filter()
  },
  inputCode(e){this.setData({code:e.detail.value})},
@@ -204,27 +251,56 @@ Page({
   this.sync({type:'wx.claim',code})
  },
  copySite(){wx.setClipboardData({data:site})},
- nav(e){
-  const tab=Number(e.currentTarget.dataset.tab)
-  this.setData({tab,panel:'',selected:null})
-  wx.pageScrollTo({scrollTop:0,duration:150})
-  if(!app.demo&&this.data.status==='active')this.sync()
+ switchEmail(){
+  if(this.data.busy)return
+  wx.showModal({title:'改用邮箱验证',content:'退出当前微信登录后，使用同一社员的邮箱验证码登录，即可管理绑定。管理员可在「我的」中发放 rc。',confirmText:'切换登录',success:r=>{
+   if(r.confirm&&!this.disposed&&!this.data.busy){this.logout();this.verifyAfterLogin=true;this.showEmail()}
+  }})
  },
- filter(){
-  const {search,cat,games}=this.data
-  const query=search.trim().toLowerCase()
-  this.setData({results:games.filter(g=>(!cat||g.category===cat)&&
-    (g.name+' '+(g.en||'')).toLowerCase().includes(query))})
+ switchSignup(){
+  if(this.data.busy)return
+  this.changeEmail()
+  this.setData({signup:!this.data.signup})
  },
- category(e){this.setData({cat:Number(e.currentTarget.dataset.cat)});this.filter()},
- search(e){this.setData({search:e.detail.value});this.filter()},
- close(){this.setData({panel:'',selected:null})},
+ linkPanel(){
+  if(!this.data.viaMail)return this.switchEmail()
+  this.setData({panel:'link'})
+ },
+ async linkAction(e){
+  const type=e.currentTarget.dataset.type
+  if(!this.data.viaMail||this.data.busy)return
+  if(type==='copy')return wx.setClipboardData({data:this.data.pairCode})
+  if(type==='wx.unlink'){
+   return wx.showModal({title:'解除微信绑定？',content:'此微信下次需要重新绑定。邮箱账号、预约和余额会保留。',confirmText:'确认解除',
+    success:async r=>{if(r.confirm&&await this.sync({type}))toast('已解除绑定')}})
+  }
+  if(['wx.begin','wx.cancel','wx.confirm'].includes(type))await this.sync({type,checkCode:this.data.link?.checkCode})
+ },
+ clearSamples(){
+  if(!this.data.canClear||!this.data.viaMail)return
+  wx.showModal({title:'清除所有示例场次？',content:'将清除示例及其预约，无法恢复。社员组局、订阅和仓库会保留。',success:async r=>{
+   if(r.confirm&&await this.sync({type:'clear'}))toast('已清除示例场次')
+  }})
+ },
+ invite(){this.setData({panel:'invite'})},
+ copyInvite(){
+  const e=this.data.selected
+  if(e&&this.data.panel==='event'&&!this.data.demo)wx.setClipboardData({data:site.split('#')[0]+'?event='+encodeURIComponent(e.id)})
+  else this.copySite()
+ },
+ nav(e){this.go(Number(e.currentTarget.dataset.tab),e.currentTarget.dataset.kind)},
+ go(tab,kind){
+  if([3,4].includes(tab)&&!this.needMember())return
+  this.close()
+  this.setData({tab,cursor:0,search:'',cat:0,filters:defaults(),kind:kind||'珍藏头像',trying:false,celebrate:false,help:false})
+  this.filter()
+  wx.pageScrollTo({scrollTop:0,duration:140})
+  if(!this.data.demo&&this.data.self&&Date.now()-this.lastRead>6000)this.sync()
+ },
+ close(){
+  this.setData({panel:'',selected:null,purchase:null,profile:null,draftGame:null,...store.clean()})
+ },
  block(){},
- detail(e){
-  const {kind,id}=e.currentTarget.dataset
-  const selected=(kind==='game'?this.data.games:this.data.events).find(v=>v.id===id)
-  if(selected)this.setData({panel:kind,selected})
- },
  needMember(){
   if(this.data.self)return true
   this.close()
@@ -232,15 +308,9 @@ Page({
   wx.pageScrollTo({scrollTop:0,duration:120})
   return false
  },
- async subscribe(){
-  if(!this.needMember())return
-  const g=this.data.selected
-  if(await this.sync({type:'sub',gid:g.id,on:!g.subscribed}))toast(g.subscribed?'已取消订阅':'已订阅，新局可在「我的」查看')
- },
- read(){this.sync({type:'read'})},
  async book(){
   const e=this.data.selected
-  if(!e||this.data.busy)return
+  if(!e||e.ended||this.data.busy)return
   const type=e.index===0?'cancel':e.index>0?'leave':'join'
   const update=async()=>{
    if(await this.sync({type,id:e.id})){
@@ -252,41 +322,10 @@ Page({
   if(type==='join')return update()
   wx.showModal({title:e.action+'？',content:'《'+e.game.name+'》 · '+e.timeLabel,confirmText:'确认',success:res=>{if(res.confirm)update()}})
  },
- create(){
-  if(!this.needMember())return
-  const game=this.data.panel==='game'?this.data.selected:this.data.games[0]
-  const d=dateTime(Date.now()+86400000)
-  this.setData({form:{date:d.date,time:'19:00',place:'',note:''},today:dateTime(Date.now()).date,panel:'create'})
-  this.setGame(game)
- },
- setGame(g){
-  const caps=[]
-  for(let i=Math.max(g.min,2);i<=g.max;i++)caps.push(i)
-  this.setData({selected:g,caps,'form.cap':g.max,gameIndex:this.data.games.findIndex(item=>item.id===g.id),capIndex:caps.length-1})
- },
- changeGame(e){this.setGame(this.data.games[Number(e.detail.value)])},
- field(e){
-  const key=e.currentTarget.dataset.field
-  const value=key==='cap'?this.data.caps[Number(e.detail.value)]:e.detail.value
-  this.setData({['form.'+key]:value})
-  if(key==='cap')this.setData({capIndex:Number(e.detail.value)})
- },
- async submit(){
-  const {form,selected}=this.data
-  const start=Date.parse(form.date+'T'+form.time+':00+08:00')
-  if(!Number.isFinite(start)||start<=Date.now())return toast('请选择未来的时间')
-  if(!form.place.trim())return toast('请填写见面地点')
-  if(await this.sync({type:'create',gid:selected.id,cap:form.cap,start,duration:selected.minutes,place:form.place.trim(),note:form.note.trim()})){
-   this.close()
-   this.setData({tab:0})
-   wx.pageScrollTo({scrollTop:0,duration:150})
-   toast('组局已发布')
-  }
- },
  onShareAppMessage(){
   const {selected,panel}=this.data
   const path='/pages/club/index'
-  if(!app.demo&&panel==='event'&&selected)return {title:'来桌游社一起玩《'+selected.game.name+'》',path:path+'?event='+encodeURIComponent(selected.id)}
+  if(!this.data.demo&&panel==='event'&&selected)return {title:'来桌游社一起玩《'+selected.game.name+'》',path:path+'?event='+encodeURIComponent(selected.id)}
   return {title:'桌游社 · 今天，玩点啥？',path}
  }
 })
