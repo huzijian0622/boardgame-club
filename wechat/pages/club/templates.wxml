@@ -1,6 +1,6 @@
 <template name="face">
   <view class="face" style="{{person.color?'box-shadow:0 0 0 2rpx '+person.color:''}}">
-    <image webp="{{true}}" src="{{media[person.src]||person.src}}" data-asset="{{person.src}}" binderror="imageError" style="{{person.style}}" mode="scaleToFill"/>
+    <image src="{{media[person.src]||person.src}}" data-asset="{{person.src}}" binderror="imageError" style="{{person.style}}" mode="scaleToFill"/>
   </view>
 </template>
 <template name="favorite">

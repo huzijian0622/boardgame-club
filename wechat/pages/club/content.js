@@ -1,7 +1,11 @@
 const local=require('../../catalog')
+const {nativePath,hostedPath}=require('../../art')
 const base='https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.com'
 const imagePath=p=>typeof p==='string'&&/^\/[A-Za-z0-9_-]+\.(webp|svg)$/.test(p)
-const artPath=p=>'/assets'+(imagePath(p)?p:'/0.webp')
+const artPath=p=>'/assets'+nativePath(imagePath(p)?p:'/0.webp')
+const localSource={}
+for(const source of Object.keys(local.media))localSource[artPath(source)]=source
+const remote=(path,hash)=>base+hostedPath(path)+'?v='+hash
 const packaged={...local,media:{...local.media,...local.extra},covers:local.library.map(g=>({art:g.art,label:g.en.split(':')[0]}))}
 function catalogFor(state){
  const c=state.catalog
@@ -17,7 +21,7 @@ function content(c){
  for(const path of Object.keys(c.media)){
   const hash=c.media[path]
   if(!imagePath(path)||!/^[a-f0-9]{16}$/.test(hash))continue
-  if(hash!==local.media[path])media[artPath(path)]=base+path+'?v='+hash
+  if(hash!==local.media[path])media[artPath(path)]=remote(path,hash)
  }
  return {media,hero:c.hero,cats:c.cats,levels:c.levels,classes:c.cats.slice(1),difficulty:['不限',...c.levels],
   covers:c.covers.map(item=>artPath(item.art)),labels:c.covers.map(item=>item.label),
@@ -26,14 +30,21 @@ function content(c){
 }
 function imageError(e){
  const key=e.currentTarget.dataset.asset
- if(!key?.startsWith('/assets/')||!this.data.media[key]?.startsWith(base+'/'))return
- const path=key.slice(7)
- const fallback=local.media[path]?key:/^\/\d+\.webp$/.test(path)?'/assets/0.webp':'/assets/av0.svg'
- this.setData({media:{...this.data.media,[key]:fallback}})
+ if(!key?.startsWith('/assets/'))return
+ const current=this.data.media[key]
+ const source=localSource[key]
+ // Each path can switch only once. Local images work even before login.
+ if(!current&&source){
+  this.setData({media:{...this.data.media,[key]:remote(source,local.media[source])}})
+ }else if(current?.startsWith(base+'/')){
+  const original=source&&remote(source,local.media[source])
+  const fallback=source&&current!==original?key:/^\/assets\/\d+\.jpg$/.test(key)?'/assets/0.jpg':'/assets/av0.svg'
+  this.setData({media:{...this.data.media,[key]:fallback}})
+ }
 }
 function buildLabel(){
  let mode
  try{mode=wx.getAccountInfoSync().miniProgram.envVersion}catch(_){}
- return '原生版 3.1.0 · '+({develop:'开发版',trial:'体验版',release:'正式版'}[mode]||'微信小程序')
+ return '原生版 3.1.1 · '+({develop:'开发版',trial:'体验版',release:'正式版'}[mode]||'微信小程序')
 }
 module.exports={artPath,catalogFor,content,imageError,buildLabel}

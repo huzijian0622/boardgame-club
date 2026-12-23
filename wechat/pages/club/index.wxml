@@ -18,7 +18,7 @@
    <view class="wall">
     <view class="shelf s{{index}}" wx:for="{{wall}}" wx:for-item="column" wx:key="index">
      <view class="sleeve" wx:for="{{column}}" wx:key="*this">
-      <image webp="{{true}}" src="{{media[covers[item]]||covers[item]}}" data-asset="{{covers[item]}}" binderror="imageError" mode="aspectFill"/>
+      <image src="{{media[covers[item]]||covers[item]}}" data-asset="{{covers[item]}}" binderror="imageError" mode="aspectFill"/>
       <view class="boxLabel">{{labels[item]}}</view>
      </view>
     </view>
@@ -66,14 +66,14 @@
 <view class="opening" wx:if="{{opening}}">
  <view class="star" wx:for="{{sky}}" wx:key="index" style="{{item}}"></view>
  <view class="orbit o1"></view><view class="orbit o2"></view>
- <image class="piece p{{index}}" wx:for="{{pieces}}" wx:key="index" src="{{media['/assets/intro-'+item+'.webp']||'/assets/intro-'+item+'.webp'}}" data-asset="{{'/assets/intro-'+item+'.webp'}}" binderror="imageError" webp="{{true}}" mode="aspectFit"/>
+ <image class="piece p{{index}}" wx:for="{{pieces}}" wx:key="index" src="{{media['/assets/intro-'+item+'.png']||'/assets/intro-'+item+'.png'}}" data-asset="{{'/assets/intro-'+item+'.png'}}" binderror="imageError" mode="aspectFit"/>
  <view class="ground"></view>
  <view class="entry" bindtap="enter">
   <view class="dieStage">
    <view class="shock"></view>
    <view class="fall">
-    <image class="roll" webp="{{true}}" src="{{media['/assets/tumble.webp']||'/assets/tumble.webp'}}" data-asset="{{'/assets/tumble.webp'}}" binderror="imageError" bindanimationend="land"/>
-    <image class="still" webp="{{true}}" src="{{media['/assets/intro-die.webp']||'/assets/intro-die.webp'}}" data-asset="{{'/assets/intro-die.webp'}}" binderror="imageError"/>
+    <image class="roll" src="{{media['/assets/tumble.png']||'/assets/tumble.png'}}" data-asset="{{'/assets/tumble.png'}}" binderror="imageError" bindanimationend="land"/>
+    <image class="still" src="{{media['/assets/intro-die.png']||'/assets/intro-die.png'}}" data-asset="{{'/assets/intro-die.png'}}" binderror="imageError"/>
    </view>
   </view>
   <view class="openingBrand">桌游<text class="lime">社</text></view>

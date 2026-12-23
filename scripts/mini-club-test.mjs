@@ -8,6 +8,8 @@ import {shared} from '../worker/shared.js'
 import {memberIdentity} from '../worker/identity.js'
 import {library,prizes} from '../src/data.js'
 import {spirits,spiritById} from '../src/spirits.js'
+import sharp from 'sharp'
+import paths from '../wechat/art.js'
 import {bundled,versions} from './club-art.mjs'
 const require=createRequire(import.meta.url)
 const assets=require('../wechat/catalog.js')
@@ -19,9 +21,25 @@ const bytes=files.reduce((n,f)=>n+statSync(f.parentPath+'/'+f.name).size,0)
 assert.ok(bytes<2097152,'WeChat main package is too large')
 assert.deepEqual(assets.media,bundled)
 assert.deepEqual({...assets.media,...assets.extra},versions)
-for(const path of Object.keys(bundled)){
- assert.deepEqual(readFileSync('wechat/assets'+path),readFileSync('public'+path))
+// Test the bytes that the WeChat packager can actually deliver. WebP files
+// show in the simulator but are skipped by the production package compiler.
+assert.ok(!files.some(f=>f.name.endsWith('.webp')))
+for(const path of Object.keys(versions)){
+ const file=paths.nativePath(path)
+ const published=readFileSync('dist'+paths.hostedPath(path))
+ if(bundled[path])assert.deepEqual(readFileSync('wechat/assets'+file),published)
+ if(path.endsWith('.webp')){
+  const src=await sharp('public'+path).metadata()
+  const out=await sharp(published).metadata()
+  assert.equal(out.format,src.hasAlpha?'png':'jpeg',path)
+  assert.equal(out.hasAlpha,src.hasAlpha,path)
+  assert.deepEqual([out.width,out.height],[src.width,src.height])
+ }
 }
+for(const f of files.filter(f=>f.name.endsWith('.wxml'))){
+ assert.doesNotMatch(readFileSync(f.parentPath+'/'+f.name,'utf8'),/\.webp|\swebp=/)
+}
+console.log('PASS WeChat-compatible image formats, transparency, dimensions and hosted fallbacks')
 for(const file of ['coin','frame0','frame1','frame2','frame3','rank0','rank1','rank2','rank3']){
  assert.match(readFileSync('wechat/assets/'+file+'.svg','utf8'),/^<svg/)
 }
@@ -101,7 +119,7 @@ try{
  who=wxMember
  await page.sync()
  assert.deepEqual(page.data.tabs.map(t=>t.label),['大厅','仓库','预约','商城','我的'])
- assert.match(page.data.buildLabel,/3\.1\.0 · 体验版/)
+ assert.match(page.data.buildLabel,/3\.1\.1 · 体验版/)
  // A published client should consume a future web catalog without a rebuild.
  const stable=page.state,changed=structuredClone(stable)
  const c=changed.catalog
@@ -118,20 +136,30 @@ try{
  assert.equal(page.data.rewards[0].cost,prizes[0].cost+1)
  assert.equal(page.data.rewards[0].name,'本月特惠')
  assert.ok(page.data.kinds.includes('活动'))
- assert.equal(page.data.gallery.at(-1).face.src,'/assets/new.webp')
+ assert.equal(page.data.gallery.at(-1).face.src,'/assets/new.jpg')
  assert.equal(page.data.festive.id,'nailong-christmas')
  assert.equal(page.data.contentVersion,'abcdef')
  assert.equal(Object.keys(page.data.media).length,2)
- assert.match(page.data.media['/assets/new.webp'],/^https:\/\/[^/]+\.tcloudbaseapp\.com\/new\.webp\?v=0123456789abcdef$/)
- page.imageError(tap({asset:'/assets/1.webp'}))
- page.imageError(tap({asset:'/assets/new.webp'}))
- assert.equal(page.data.media['/assets/1.webp'],'/assets/1.webp')
- assert.equal(page.data.media['/assets/new.webp'],'/assets/av0.svg')
+ assert.match(page.data.media['/assets/new.jpg'],/^https:\/\/[^/]+\.tcloudbaseapp\.com\/wx-new\.jpg\?v=0123456789abcdef$/)
+ page.imageError(tap({asset:'/assets/1.jpg'}))
+ page.imageError(tap({asset:'/assets/new.jpg'}))
+ assert.equal(page.data.media['/assets/1.jpg'],'/assets/1.jpg')
+ assert.equal(page.data.media['/assets/new.jpg'],'/assets/av0.svg')
  await page.buy(tap({id:c.prizes[0].id}))
  assert.equal(page.data.panel,'purchase')
  page.render(stable)
  assert.equal(page.data.panel,'')
  assert.deepEqual(page.data.media,{})
+ assert.equal(page.data.festive.face.src,'/assets/nailong-christmas.jpg')
+ assert.equal(page.data.gallery[0].face.src,'/assets/night-spirits.jpg')
+ assert.equal(page.data.covers[0],'/assets/0.jpg')
+ assert.ok(page.data.games.every(g=>g.art.endsWith('.jpg')))
+ page.imageError(tap({asset:'/assets/2.jpg'}))
+ assert.match(page.data.media['/assets/2.jpg'],/\/wx-2\.jpg\?v=[a-f0-9]{16}$/)
+ page.imageError(tap({asset:'/assets/2.jpg'}))
+ assert.equal(page.data.media['/assets/2.jpg'],'/assets/0.jpg')
+ page.imageError(tap({asset:'/assets/2.jpg'}))
+ assert.equal(page.data.media['/assets/2.jpg'],'/assets/0.jpg')
  assert.equal(page.data.rewards[0].cost,prizes[0].cost)
  const stale=await read(wxMember,{type:'redeem',id:prizes[0].id,expectedCost:prizes[0].cost+1})
  assert.match(stale.error,/价格已更新/)
@@ -170,7 +198,7 @@ try{
  page.gameField(tap({key:'art',art:13}))
  await page.saveGame()
  assert.equal((await read(web)).games[0].art,'/13.webp')
- assert.equal(page.data.selected.art,'/assets/13.webp')
+ assert.equal(page.data.selected.art,'/assets/13.jpg')
  page.create()
  page.field({...tap({field:'place'}),...field('桌游馆')})
  page.field({...tap({field:'duration'}),...field('113')})

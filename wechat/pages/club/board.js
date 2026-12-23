@@ -1,4 +1,5 @@
 const {library}=require('../../catalog')
+const {artPath}=require('./content')
 const {dateTime,details,conflict,defaults,filtered}=require('./model')
 const toast=title=>wx.showToast({title,icon:'none'})
 const startOf=f=>Date.parse(f.date+'T'+f.time+':00+08:00')
@@ -9,7 +10,7 @@ const initial={
  headings:['近期组局','桌游仓库','我的','我的预约','我的订阅','兑换商城'],
  times:['全部时间','今天','明天','周末','未来 7 天'],sorts:['默认排序','时长从短到长','难度从低到高','人数从多到少'],
  ranges:['不限','1 小时内','1–2 小时','超 2 小时'],difficulty:['不限','入门','进阶','硬核'],
- schedules:['即将开始','我发起的','历史组局'],covers:library.map(g=>'/assets'+g.art),
+ schedules:['即将开始','我发起的','历史组局'],covers:library.map(g=>artPath(g.art)),
  labels:library.map(g=>g.en.split(':')[0]),wall:[[2,11,1],[8,0,5],[10,3,4],[7,13,6]],random:false,created:false,
 }
 const methods={

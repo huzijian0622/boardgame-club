@@ -16,7 +16,7 @@ function avatar(member,catalog=local){
  const spirit=spirits.find(s=>s.id===member.special)
  const tile=spirit?.art||spirit?.tile
  const base={name:member.name||'',av:member.av||0,special:spirit?.id||'',color:spirit?ranks[spirit.rank].color:''}
- if(typeof tile==='number')return {...base,src:'/assets/night-spirits.webp',
+ if(typeof tile==='number')return {...base,src:artPath('/night-spirits.webp'),
    style:'width:300%;height:200%;left:-'+(tile%3*100)+'%;top:-'+(Math.floor(tile/3)*100)+'%;'}
  return {...base,src:artPath(typeof tile==='string'?tile:'/av'+base.av+'.svg'),style:''}
 }

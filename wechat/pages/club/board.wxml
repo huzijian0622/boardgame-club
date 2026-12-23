@@ -35,7 +35,7 @@
 <view class="grid {{compact?'compact':''}}" wx:if="{{gameList}}">
  <view class="tile hit" wx:for="{{results}}" wx:key="id" bindtap="detail" data-kind="game" data-id="{{item.id}}">
   <view class="artBox">
-   <image webp="{{true}}" src="{{media[item.art]||item.art}}" data-asset="{{item.art}}" binderror="imageError" class="art" mode="aspectFill" lazy-load/>
+   <image src="{{media[item.art]||item.art}}" data-asset="{{item.art}}" binderror="imageError" class="art" mode="aspectFill" lazy-load/>
    <view class="cat">{{item.cat}}</view>
   </view>
   <template is="favorite" data="{{game:item}}"/>
@@ -51,7 +51,7 @@
 <view wx:else class="{{compact?'compact':''}}">
  <view class="card hit" wx:for="{{results}}" wx:key="id" bindtap="detail" data-kind="event" data-id="{{item.id}}">
   <view class="cover">
-   <image webp="{{true}}" class="photo" src="{{media[item.game.art]||item.game.art}}" data-asset="{{item.game.art}}" binderror="imageError" mode="aspectFill" lazy-load/>
+   <image class="photo" src="{{media[item.game.art]||item.game.art}}" data-asset="{{item.game.art}}" binderror="imageError" mode="aspectFill" lazy-load/>
    <view class="shade"></view>
    <view class="badge {{item.index>=0&&!item.ended?'saved':''}}">{{item.badge}}</view>
    <template is="favorite" data="{{game:item.game}}"/>

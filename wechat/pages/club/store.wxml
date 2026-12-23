@@ -70,7 +70,7 @@
  </view>
  <view class="box row history" wx:for="{{history}}" wx:key="index">
   <template wx:if="{{item.face}}" is="face" data="{{media:media,person:item.face}}"/>
-  <image wx:else class="rewardIcon" webp="{{true}}" src="{{media[item.art]||item.art||'/assets/Ticket.svg'}}" data-asset="{{item.art}}" binderror="imageError" mode="aspectFill"/>
+  <image wx:else class="rewardIcon" src="{{media[item.art]||item.art||'/assets/Ticket.svg'}}" data-asset="{{item.art}}" binderror="imageError" mode="aspectFill"/>
   <view class="spacer">{{item.name}}<view class="small">{{item.when}} · {{item.cost}}</view></view>
   <button class="quiet" wx:if="{{item.face}}" bindtap="inspect" data-id="{{item.id}}">查看 ›</button>
  </view>
@@ -78,7 +78,7 @@
 <block wx:else>
  <block wx:for="{{rewards}}" wx:key="id">
   <view class="box reward" wx:if="{{kind==='全部奖品'||item.kind===kind}}">
-   <image wx:if="{{item.art}}" src="{{media[item.art]||item.art}}" data-asset="{{item.art}}" binderror="imageError" class="rewardPhoto" webp="{{true}}" mode="aspectFill"/>
+   <image wx:if="{{item.art}}" src="{{media[item.art]||item.art}}" data-asset="{{item.art}}" binderror="imageError" class="rewardPhoto" mode="aspectFill"/>
    <view class="rewardBody">
     <view class="row subhead"><image wx:if="{{!item.art}}" src="/assets/{{item.kind==='折扣券'?'Ticket':'Gift'}}.svg" class="ico"/><text class="spacer">{{item.name}}</text><text class="small">{{item.kind}}</text></view>
     <view class="intro">{{item.desc}}</view>
