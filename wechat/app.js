@@ -17,9 +17,14 @@ App({
       const data={channel:'wechat'}
       if(action)data.action=action
       else if(revision)data.revision=revision
+      // An old function must reject the first read instead of enrolling a
+      // second user from the runtime's fallback identity.
+      else data.action={type:'wx.login'}
       result=(await wx.cloud.callFunction({name:'boardclubV2',data})).result
-    }catch(_){
-      throw Error('无法连接桌游社，请检查网络和云环境关联')
+    }catch(e){
+      const code=String(e?.errCode||'')
+      const hint=/^-?[0-9]{1,9}$/.test(code)?'（'+code+'）':''
+      throw Error('无法连接桌游社，请检查网络和微信公众平台账号关联'+hint)
     }
     if(!result)throw Error('未收到云端响应')
     if(result.error)throw Error(result.error)

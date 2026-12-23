@@ -1,42 +1,20 @@
-# 桌游社 · 原生微信小程序
+# 桌游社 · 微信真机联调
 
-这是一份可以先体验、注册后再接入现有社团的项目。小程序代码在 `wechat/`，网页和云函数在同一仓库的其他目录。当前分支默认关闭线上接入，打开体验版不会写入社员数据。
+小程序 AppID 为 `wx062d164fec94d586`，使用原有云环境 `insufficient-quail-d2c4637511257` 和云函数 `boardclubV2`。网页和原生小程序共用社员记录。代码已配置，腾讯云账号关联和微信审核由管理员完成。
 
-## 先看效果
+## 1. 主账号关联微信公众平台
 
-1. 登录 GitHub，切到 `feature/wechat-native` 分支，按 **Code → Download ZIP**，解压。
-2. 从[微信开发者工具下载页](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)安装稳定版，微信扫码登录。选择「小程序 → 导入」，目录选解压后的 **wechat** 文件夹，里面有 `project.config.json`、`app.js` 和 `pages/`。只导入这个文件夹，避免打包服务端代码。
-3. 没有正式 AppID 时选测试号或工具提供的游客体验方式。若工具要求 AppID，请先按下节注册。导入后点「编译」，小程序无需单独安装 npm 包。保留域名校验。体验开关由 `wechat/settings.js` 控制，只在导入页面更换 AppID 不会接通正式数据。
-4. 顶部应显示「本地体验」。在「仓库」按推理筛选，搜索猎巫镇并发起一局。在大厅进入已满员的狼人杀，加入候补，再看「我的」。体验数据仅存在当前页面内存，重新编译会重置。
+1. 用创建上述环境的**腾讯云主账号**登录[腾讯云控制台](https://console.cloud.tencent.com/)。部署用的 CAM 子用户无法完成此步骤。
+2. 从右上角用户名进入 **账号信息 → 登录方式 → 微信公众平台 → 关联**。使用小程序管理员微信扫码，在账号关联窗口点击「去授权」。核对小程序 AppID，确认是本人的腾讯云账号。请勿发送 AppSecret、验证码或二维码。
+3. 按[官方账号绑定图示](https://docs.cloudbase.net/quick-start/create-env#use-existing-tencent-cloud-env-in-miniprogram)完成前三步。当前为 [PG 环境](https://docs.cloudbase.net/quick-start/pg-in-miniprogram)，在腾讯云侧管理即可。微信开发者工具的云开发控制台不展示该环境，直接在代码中指定环境即可，无需新建环境、转换环境或另开数据库。
 
-## 注册和接入
+## 2. 导入和预览
 
-1. 在[微信公众平台](https://mp.weixin.qq.com/)选择「立即注册 → 小程序」，按平台指引验证邮箱、选择真实主体、核验管理员身份。已有公众号或开放平台应用时也需要小程序自己的 AppID。
-2. 在后台核实实际业务「线下桌游活动组织、社员预约和订阅」可选的服务类目和资质。先确认个人主体有对应类目，再决定是否注册个人主体。涉及用户发布内容、线下活动或商业服务时，以平台审核和资质要求为准。
-3. 在小程序后台「开发管理 → 开发设置」找到 **AppID（小程序 ID）**。AppID 可用于配置。请勿将 AppSecret、微信验证码、腾讯云密钥或绑定码提交到仓库或发给别人。
-4. 在[腾讯云 CloudBase 控制台](https://console.cloud.tencent.com/tcb)选择现有 `insufficient-quail-d2c4637511257` 环境，查找关联小程序或微信授权入口，用管理员微信按指引授权。核实这个 AppID 能以原生云开发方式访问该环境的 `boardclubV2` 函数。不同来源的环境关联能力可能有差异。若没有关联入口或仅支持 Web 登录，请先确认环境类型，暂停上线，不要另建一套空社员库、开放数据库权限或把密钥放进前端。
-5. 本方案使用 `wx.cloud.callFunction` 传递平台注入的微信身份。仅启用 H5 微信登录无法替代原生云调用。无需在小程序中填写 AppSecret，也没有用 web-view 嵌入网站。
-
-## 开发者操作
-
-在仓库根目录使用 Node.js 22 或更高版本。将示例中的占位符替换为真实小程序 AppID。
-
-```sh
-npm ci
-node scripts/wechat-config.mjs '替换为你的小程序AppID'
-npm run build
-node scripts/function-build.mjs
-node scripts/shared-test.mjs
-node scripts/wechat-test.mjs
-```
-
-配置脚本同时更新开发者工具项目与服务端允许的 AppID。要回到纯体验模式，运行 `node scripts/wechat-config.mjs demo`，并重新构建。替换仓库游戏资源时，用 `node scripts/wechat-assets.mjs` 刷新小程序内置封面和目录。
-
-- 检查 `wechat/project.config.json` 和 `wechat/settings.js` 对应同一 AppID。仅提交公共 AppID，勿提交项目私有配置。
-- 当前 GitHub Actions 仅在主分支发布。完成配置并确认发布后，合并分支，等待现有 CloudBase H5 流程完成云函数与网站部署。微信小程序需要独立上传。不要把整个仓库作为小程序上传。
-- 在开发者工具重新导入 `wechat/`，核实 AppID，选择真机预览。先用测试社员检查登录、订阅和解绑，再邀请其他社员体验。
-- 遇到 `WX_ORIGIN` 时，检查 AppID、云环境关联、函数版本以及云端能否收到平台注入的 WX_APPID 和 WX_OPENID。检查时只记是否存在，勿输出用户标识。若现有环境不支持直连，需要先更换接入方案。
-- 上线前按微信后台要求完成小程序备案、隐私保护指引、内容安全与用户反馈机制、头像和封面授权核查。上传体验版后在「版本管理」核验，在「成员管理」添加体验成员。正式版还需提审和发布。
+1. 登录 GitHub，下载[项目 ZIP](https://github.com/huzijian0622/boardgame-club/archive/refs/heads/main.zip)并解压。
+2. 安装[微信开发者工具稳定版](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)，用有开发权限的微信扫码登录。选「小程序 → 导入」，只导入解压后的 **wechat** 文件夹。正确的目录直接包含 `project.config.json`、`app.js` 和 `pages/`。
+3. 确认 AppID 为 `wx062d164fec94d586`，点击「编译」。保留域名校验，项目无需构建 npm。点击「预览」后用有权限的微信扫码真机测试。若提示开通新环境，先核实主账号关联，勿重复开通。
+4. 点击「微信登录」。未绑定的微信应进入「关联我的桌游社」，不会自动建立第二个社员账号。确认网站和云函数已发布后，按照下节完成绑定。
+5. 若出现 `WX_ORIGIN`，检查 AppID、腾讯云账号关联与云函数版本。若出现拒绝访问，按官方文档检查 PG 环境对 `boardclubV2` 的 OPA 调用权限。保留私有数据库权限，检查日志时避免输出微信身份、个人资料和令牌。
 
 ## 首次绑定与日常使用
 
@@ -51,4 +29,10 @@ node scripts/wechat-test.mjs
 - 云函数只接受平台上下文提供的身份及已配置的 AppID，不接受客户端传入的 OpenID、UID 或管理员标记。绑定操作要求已验证的网页会话。每个微信限绑一个社员，每个社员限绑一个微信。
 - 现有私有集合 `boardclub_v2` 的社员记录新增可选绑定字段。绑定码以摘要存放，认领后仅保留待确认信息，确认后只保留 AppID 与 OpenID 的组合摘要。未确认的过期请求不再有效，重新生成或取消会替换或清除。原始 OpenID 不对社员返回。
 - 未绑定微信看不到社员名单和场次。小程序不能发放 rc。解除绑定后服务端在下一次请求时拒绝原身份。每次写入遇到并发修改都会重新校验绑定。
-- 已用模拟身份和隔离数据验证关键流程。微信后台授权、原生云环境兼容性、真机表现和审核结果需在完成注册后验证。
+- 已用模拟身份和隔离数据验证关键流程。微信授权和真机表现需由管理员在微信开发者工具中验证。
+
+## 开发与上线
+
+- 在仓库根目录使用 Node.js 22 或更新版本，依次运行 `npm ci`、`npm run build`、`node scripts/function-build.mjs`、`node scripts/wechat-test.mjs`、`node scripts/shared-test.mjs`。
+- 如需更换 AppID，在仓库根目录执行 `node scripts/wechat-config.mjs '新的小程序AppID'`，同时更新小程序与服务端。更换 AppID 需重新处理旧账号的绑定。调试纯本地体验可在单独的工作副本运行 `node scripts/wechat-config.mjs demo`，不要将该体验配置发布到正式站。
+- GitHub 主分支同步网页和云函数。微信小程序需要在微信开发者工具中独立预览与上传。发布前按平台要求检查备案、服务类目、隐私保护、用户内容安全以及头像和封面授权。体验版与正式版需要分别在微信后台操作。

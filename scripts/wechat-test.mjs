@@ -79,10 +79,43 @@ globalThis.getApp=()=>app
 globalThis.wx={getAccountInfoSync:()=>({miniProgram:{appId:'test'}}),showToast(){},pageScrollTo(){},showModal(params){params.success({confirm:true})}}
 require('../wechat/app.js')
 const configured=require('../wechat/settings.js').appId
+assert.equal(require('../wechat/project.config.json').appid,configured||'touristappid')
 if(configured){
  app.onLaunch()
  assert.equal(app.mismatch,true)
  await assert.rejects(app.request(),/AppID/)
+ // Simulate the exact AppID in the compiled function. No network or real data.
+ let called=0
+ const originalFetch=globalThis.fetch
+ const previousKey=process.env.CLOUDBASE_APIKEY
+ process.env.CLOUDBASE_APIKEY='test-only'
+ globalThis.fetch=async(url,opts)=>{
+  assert.ok(url.includes('/collections/boardclub_v2/documents?'))
+  assert.equal(opts.method,'GET')
+  called++
+  return {ok:true,json:async()=>({list:[]})}
+ }
+ const login={channel:'wechat',action:{type:'wx.login'}}
+ const runtime=id=>({environment:JSON.stringify({WX_APPID:id,WX_OPENID:'test-openid'})})
+ assert.equal((await main(login,runtime('not-our-app'))).code,'WX_ORIGIN')
+ assert.equal((await main({...login,memberProof:'denied'},runtime(configured))).code,'WX_ORIGIN')
+ assert.equal(called,0)
+ globalThis.wx.getAccountInfoSync=()=>({miniProgram:{appId:configured}})
+ globalThis.wx.cloud={
+  init(opts){assert.equal(opts.env,'insufficient-quail-d2c4637511257')},
+  callFunction:async({data,name})=>{
+   assert.equal(name,'boardclubV2')
+   assert.deepEqual(data,login)
+   return {result:await main(data,runtime(configured))}
+  }
+ }
+ app.onLaunch()
+ assert.equal((await app.request()).status,'unbound')
+ assert.equal(called,1)
+ globalThis.fetch=originalFetch
+ if(previousKey===undefined)delete process.env.CLOUDBASE_APIKEY
+ else process.env.CLOUDBASE_APIKEY=previousKey
+ console.log('PASS configured AppID, native client to bundled function, unrelated application denied, no database writes')
 }else{
  app.onLaunch()
  assert.equal(app.demo,true)

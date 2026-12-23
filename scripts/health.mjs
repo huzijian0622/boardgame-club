@@ -1,5 +1,6 @@
 // Deployment credentials allow configuration checks. A real member is required for end-to-end tests.
 import manager from '@cloudbase/manager-node'
+import settings from '../wechat/settings.js'
 const {TCB_ENV_ID:envId,TENCENTCLOUD_SECRET_ID:secretId,TENCENTCLOUD_SECRET_KEY:secretKey,TCB_REGION:region}=process.env
 if(!envId||!secretId||!secretKey)throw Error('Missing deployment config')
 const api=manager.init({envId,secretId,secretKey,...(region?{region}:{})})
@@ -15,4 +16,16 @@ try{
 }catch{
  console.log('::error::无法确认 boardclubV2 的运行状态或入口，请检查函数部署。')
  process.exitCode=1
+}
+
+// Account metadata is optional and is not a runtime login test. Only compare
+// the configured AppID. Do not output any account identifiers or credentials.
+if(settings.appId){
+ try{
+  const {EnvInfo}=await api.env.describeEnvInfo({EnvId:envId})
+  const id=EnvInfo?.UserInfo?.WxAppId
+  console.log('WeChat environment metadata',id===settings.appId?'MATCH':id?'OTHER_PRIMARY':'NOT_REPORTED')
+ }catch{
+  console.log('WeChat environment metadata UNAVAILABLE')
+ }
 }

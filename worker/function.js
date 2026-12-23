@@ -80,7 +80,8 @@ export async function main(event,context){
     }
    }
   }
-  return await shared(store,{uid,admin,miniKey,canLink},event)
+  const input=miniKey&&event?.action?.type==='wx.login'?{}:event
+  return await shared(store,{uid,admin,miniKey,canLink},input)
  }catch(e){
   const code=/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(String(e.code)+' '+e.message)?'DB_CONFIG':stage
   console.error('boardclubV2',code)
