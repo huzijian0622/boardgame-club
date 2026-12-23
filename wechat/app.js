@@ -1,5 +1,6 @@
 const settings=require('./settings')
 const emailClient=require('./email')
+const wechatClient=require('./wechat-auth')
 const env='insufficient-quail-d2c4637511257'
 
 // DevTools often reports -1 at the top level. Look for the SDK's more
@@ -33,12 +34,24 @@ App({
     this.demo=!settings.appId
     this.mismatch=!this.demo&&appId!==settings.appId
     this.email=emailClient(env)
+    this.wechat=wechatClient(env,settings.appId)
     this.nativeReady=false
   },
   async request(action,revision){
     if(this.demo)throw Error('当前是本地体验模式')
     if(this.mismatch)throw Error('小程序 AppID 不匹配，请联系社长')
+    if(action?.type==='wx.link')return this.wechat.bind(this.email)
     if(this.email.active())return this.email.sync(action,revision)
+    // Prefer authenticated HTTPS. Retain the legacy login only for installations
+    // without the new provider. Never send a failed write to a second endpoint.
+    let setupError
+    if(!this.nativeReady&&wx.login&&wx.request){
+      try{return await this.wechat.sync(action,revision)}
+      catch(e){
+        if(e.kind!=='wxSetup'||action||revision||!wx.cloud)throw e
+        setupError=e
+      }
+    }
     if(!wx.cloud)throw Error('请升级微信后再试')
     let result
     try{
@@ -54,7 +67,8 @@ App({
       else data.action={type:'wx.login'}
       result=(await wx.cloud.callFunction({name:'boardclubV2',config:{env},data})).result
     }catch(e){
-      throw cloudFailure(e)
+      if(setupError)this.nativeReady=false
+      throw setupError||cloudFailure(e)
     }
     if(typeof result==='string'){
       try{result=JSON.parse(result)}catch{throw Error('微信云函数返回异常（WX_RESPONSE）')}

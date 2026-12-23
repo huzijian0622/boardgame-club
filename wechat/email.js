@@ -1,48 +1,8 @@
 // CloudBase Auth v1 over HTTPS, following signInWithOtp({options:{shouldCreateUser:false}}).
 // Never put session credentials, verification tickets or raw SDK errors into Page.data or logs.
 const key='club.email.v1'
-const expired='邮箱登录已过期，请重新获取验证码'
 const text=value=>typeof value==='string'&&value.length>0
-function failure(message,kind=''){
- const e=new Error(message)
- e.kind=kind
- return e
-}
-
-function post(url,data,token){
- const header={'Content-Type':'application/json','Accept-Language':'zh-CN'}
- if(token)header.Authorization='Bearer '+token
- return new Promise((resolve,reject)=>{
-  const fail=e=>reject(failure(/domain list|合法域名|url not in/i.test(e?.errMsg||'')
-   ?'请管理员将 CloudBase 网关添加到微信公众平台的 request 合法域名'
-   :'网络连接失败，请检查网络后重试','network'))
-  try{
-   wx.request({url,method:'POST',data,header,timeout:18000,fail,
-    success({data:body,statusCode}){
-     if(typeof body==='string'){
-      try{body=JSON.parse(body)}catch{body=null}
-     }
-     const code=String(body?.code||body?.error_code||body?.error||'').toUpperCase()
-     if(statusCode===429||/EXCEED|TOO_MANY|RATE_LIMIT|FREQUENT/.test(code))
-      return reject(failure('操作太频繁，请稍后再试'))
-     if(/CAPTCHA/.test(code))return reject(failure('邮箱验证需要额外安全检查，请稍后重试或使用网页版'))
-     if(token){
-      if(statusCode===401||/^(AUTH_EXPIRED|AUTH_INPUT|AUTH_UNVERIFIED|AUTH_GUEST|ACCESS_TOKEN_EXPIRED|INVALID_ACCESS_TOKEN|ACCESS_TOKEN_INVALID|UNAUTHENTICATED|TOKEN_EXPIRED|INVALID_CREDENTIALS)$/.test(code))
-       return reject(failure(expired,'expired'))
-      if(code==='NO_MEMBER')return reject(failure('该邮箱还没有社员记录，请先登录网页版','member'))
-      if(statusCode===403)return reject(failure('共享大厅访问被拒绝，请联系社长'))
-      if(statusCode>=200&&statusCode<300&&body&&typeof body==='object')return resolve(body)
-      return reject(failure('共享大厅连接失败，请稍后重试'))
-     }
-     if((statusCode>=200&&statusCode<300)&&!body?.error&&!body?.error_code&&!body?.code)return resolve(body||{})
-     if(statusCode>=500||statusCode===408)return reject(failure('邮箱服务暂时不可用，请稍后重试','network'))
-     if(url.includes('/token?'))return reject(failure(expired,'expired'))
-     reject(failure(url.includes('/verification?')?'发送失败，请使用网页端已注册的邮箱或稍后重试':'验证码无效或已过期，请使用最新验证码'))
-    }
-   })
-  }catch{fail()}
- })
-}
+const {failure,post,expired}=require('./transport')
 
 // Only use encrypted asynchronous storage. Older clients keep the session in memory.
 function storage(method,data){
@@ -74,12 +34,12 @@ module.exports=function emailClient(env){
   if(!session?.refresh)throw failure(expired,'expired')
   await save(await auth('token',{client_id:env,client_secret:'',grant_type:'refresh_token',refresh_token:session.refresh}))
  }
- async function sync(action,revision){
+ async function sync(action,revision,wechatProof){
   try{
    if(!session)throw failure(expired,'expired')
    if(session.until<Date.now()+30000)await refresh()
    const send=()=>post(base+'/v1/functions/boardclubV2',{
-    channel:'mini-email',memberProof:session.access,action,revision
+    channel:'mini-email',memberProof:session.access,action,revision,...(wechatProof?{wechatProof}:{})
    },session.access)
    let result
    try{result=await send()}

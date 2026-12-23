@@ -10,12 +10,42 @@ const miniOps=['create','join','leave','cancel','sub','read']
 export const allowedInMini=action=>!action||miniOps.includes(action.type)
 export const configured=id=>/^wx[a-f0-9]{16}$/.test(id)
 
-// Only the trusted function runtime provides this context. There is no HTTP
-// header, event property or client-supplied OpenID fallback.
+// Inputs come from the runtime or a server-verified CloudBase provider.
 export function wechatKey(runtime,appId){
  const {WX_APPID,WX_OPENID}=runtime
  if(!configured(appId)||WX_APPID!==appId||typeof WX_OPENID!=='string'||!WX_OPENID.trim())return null
  return hash('boardclub:wechat:v1:'+appId+':'+WX_OPENID)
+}
+
+// A club UID, display name or email is not a WeChat identifier. Use the same
+// AppID + OpenID key as the original native entry to preserve prior bindings.
+export function providerKey(profile,appId){
+ if(!configured(appId))return null
+ const providers=profile?.providers??profile?.identities
+ if(!Array.isArray(providers))return null
+ const matches=providers.filter(p=>(p?.id??p?.provider_id??p?.provider)===appId&&p?.bind!==false)
+ if(matches.length!==1)return null
+ const provider=matches[0]
+ const openid=provider.provider_user_id||provider.providerUserId||profile.open_id
+ if(typeof openid!=='string'||!/^[A-Za-z0-9_-]{8,128}$/.test(openid))return null
+ return wechatKey({WX_APPID:appId,WX_OPENID:openid},appId)
+}
+
+// Both identities are verified outside the transaction. Re-check membership,
+// uniqueness and pending confirmations on every compare-and-swap attempt.
+export function linkCurrentWechat(state,uid,key,now){
+ const member=state.members[uid]
+ check(member&&key,'请先登录已有社员账号')
+ check(!member.wechatKey||member.wechatKey===key,'当前社员已绑定其他微信，请先在网页版解除绑定')
+ for(const [other,m] of Object.entries(state.members)){
+  if(other!==uid)check(m.wechatKey!==key,'此微信已关联另一位社员')
+  const t=m.wechatTicket
+  if(t?.key&&t.expires>now&&(other===uid||t.key===key)){
+   check(other===uid&&t.key===key,'已有待确认的绑定，请在网页取消或稍后再试')
+  }
+ }
+ member.wechatKey=key
+ delete member.wechatTicket
 }
 
 export function linkState(member,now){

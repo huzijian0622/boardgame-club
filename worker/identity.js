@@ -17,7 +17,7 @@ function isAdministrator(id,profile,uidHash){
 
 // Only CloudBase's authenticated profile can supply a member ID.
 // Never persist or log the request credential or the profile.
-export async function memberIdentity(accessToken,authApi,deny=()=>null,uidHash=adminUidHash){
+export async function verifiedProfile(accessToken,authApi,deny=()=>null){
  if(typeof accessToken!=='string'||!accessToken||accessToken.length>16384)return deny('AUTH_INPUT')
  const credentials={access_token:accessToken,token_type:'Bearer'}
  let profile
@@ -25,13 +25,21 @@ export async function memberIdentity(accessToken,authApi,deny=()=>null,uidHash=a
   profile=unwrap(await authApi.getUserInfo({credentials}))
  }catch(e){
   const reason=String(e.error||e.code||'')
-  if(/unauthenticated|invalid_token|token_expired/i.test(reason))return deny('AUTH_EXPIRED')
+  if(/unauthenticated|invalid_token|token_expired|invalid_access_token|access_token_invalid|HTTP_401/i.test(reason))return deny('AUTH_EXPIRED')
   if(reason==='SDK_UPGRADE_REQUIRED')return deny('AUTH_SDK')
   return deny('AUTH_PROVIDER_'+(/^[a-zA-Z0-9_.]{1,40}$/.test(reason)?reason:e.name==='TypeError'?'TYPE':'OTHER'))
  }
  const id=profile?.sub||profile?.uid
  if(profile?.is_anonymous||profile?.isAnonymous)return deny('AUTH_GUEST')
  if(typeof id!=='string'||!id)return deny('AUTH_UID')
+ return {id,profile}
+}
+
+export async function memberIdentity(accessToken,authApi,deny=()=>null,uidHash=adminUidHash){
+ let reason
+ const verified=await verifiedProfile(accessToken,authApi,code=>{reason=code;return null})
+ if(!verified)return deny(reason)
+ const {id,profile}=verified
  if(!address(profile))return deny('AUTH_EMAIL')
  if([profile.email_verified,profile.emailVerified].some(v=>v===false||v==='false'||v===0||v==='0'))
   return deny('AUTH_UNVERIFIED')

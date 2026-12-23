@@ -38,8 +38,9 @@
     <view class="row heading">近期组局<text class="muted">{{events.length}} 场</text></view>
     <view wx:if="{{!self}}" class="box">
       <view class="title">找到你的桌游搭子</view>
-      <view class="intro">用网页版的社员邮箱登录，查看近期组局和你的预约。</view>
-      <button class="primary" bindtap="showEmail" disabled="{{busy}}">邮箱验证码登录</button>
+      <view class="intro">已绑定的社员可以直接微信登录。首次使用请先用社员邮箱登录。</view>
+      <button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信一键登录</button>
+      <button class="soft mailChoice" bindtap="showEmail" disabled="{{busy}}">邮箱验证码登录</button>
       <button class="textBtn" data-tab="1" bindtap="nav">浏览桌游仓库  ›</button>
     </view>
     <view class="box intro" wx:elif="{{!events.length}}">还没有即将开始的组局，快来发起第一局吧。</view>
@@ -72,7 +73,10 @@
         <button class="primary gap" bindtap="login" disabled="{{busy}}">我已确认，进入大厅</button>
       </block>
       <block wx:elif="{{status==='unbound'}}">
-        <view class="intro">1. 用浏览器打开桌游社，登录原邮箱。首次使用请先在网页注册。</view>
+        <view class="intro">当前微信还未绑定。用原社员邮箱登录后，在「我的」中点「绑定当前微信」。</view>
+        <button class="primary" bindtap="showEmail" disabled="{{busy}}">用邮箱登录并前往绑定</button>
+        <view class="small altLink">也可以使用网页版的绑定码</view>
+        <view class="intro">1. 在浏览器打开桌游社，用原邮箱登录。</view>
         <view class="intro">2. 点右上角头像，选择「微信小程序」生成绑定码。</view>
         <view class="intro">3. 在下方输入绑定码，再回网页确认。</view>
         <button class="textBtn" bindtap="copySite">复制桌游社网页地址</button>
@@ -104,16 +108,21 @@
           <view class="intro">用网页版的邮箱登录，继续使用原来的头像、rc 和预约记录。</view>
           <input class="field" value="{{email}}" maxlength="254" bindinput="inputEmail" bindconfirm="sendOtp" confirm-type="send" cursor-spacing="90" placeholder="输入你的社员邮箱" placeholder-class="placeholder" disabled="{{busy}}"/>
           <button class="primary" bindtap="sendOtp" loading="{{authBusy==='send'}}" disabled="{{busy || seconds>0}}">{{seconds?seconds+' 秒后可发送':'获取验证码'}}</button>
-          <button class="textBtn" bindtap="login" disabled="{{busy}}">使用微信登录</button>
+          <button class="textBtn" bindtap="login" disabled="{{busy}}">微信一键登录</button>
           <view class="small signup" bindtap="copySite">还不是社员？<text class="lime">复制网页版地址去注册  ›</text></view>
         </block>
       </block>
-      <button wx:if="{{status!=='guest'}}" class="textBtn" bindtap="showEmail" disabled="{{busy}}">改用邮箱验证码登录</button>
+      <button wx:if="{{status==='pending'}}" class="textBtn" bindtap="showEmail" disabled="{{busy}}">改用邮箱验证码登录</button>
     </view>
     <block wx:else>
       <view class="profile box row">
-        <template is="face" data="{{person:self}}"/><view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{demo?'仅本次体验有效':viaMail?'邮箱登录':'微信已关联'}}</view></view>
+        <template is="face" data="{{person:self}}"/><view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{demo?'仅本次体验有效':viaMail?(linked?'邮箱登录 · 微信已绑定':'邮箱登录'):'微信已关联'}}</view></view>
         <text class="balance">{{balance}} rc</text>
+      </view>
+      <view class="box bindBox" wx:if="{{viaMail && !linked && !demo}}">
+        <view class="row"><view class="subhead">微信一键登录</view><text class="small">未绑定</text></view>
+        <view class="intro">绑定后，下次可直接用当前微信进入桌游社。</view>
+        <button class="primary" bindtap="bindWechat" disabled="{{busy}}">绑定当前微信</button>
       </view>
       <view class="heading row">我的预约<text class="muted">{{mine.length}} 场</text></view>
       <view wx:if="{{!mine.length}}" class="box intro" data-tab="0" bindtap="nav">还没有预约，去大厅看看  ›</view>
@@ -130,7 +139,7 @@
         <view wx:for="{{notes}}" wx:key="index" class="note"><text class="lime" wx:if="{{item.unread}}">● </text>{{item.text}}<view class="small">{{item.when}}</view></view>
       </view>
       <block wx:if="{{!demo}}">
-        <view class="intro">{{viaMail?'邮箱登录不会自动绑定微信。':'可在网页版「个人设置」解除绑定。'}}退出只会清除本次登录。</view>
+        <view class="intro">{{viaMail&&!linked?'邮箱登录不会自动绑定微信。':'可在网页版「个人设置」解除绑定。'}}退出只会清除本次登录。</view>
         <button class="soft" bindtap="logout" disabled="{{busy}}">退出登录</button>
       </block>
     </block>

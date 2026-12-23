@@ -9,7 +9,7 @@ const site='https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.co
 Page({
  data:{
   tabs:['大厅','仓库','我的'],tab:0,cats,cat:0,search:'',results:[],demo:false,busy:false,
-  email:'',otp:'',sent:false,seconds:0,viaMail:false,authBusy:'',
+  email:'',otp:'',sent:false,seconds:0,viaMail:false,linked:false,authBusy:'',
   status:'guest',error:'',panel:'',code:'',checkCode:'',pendingUntil:'',selected:null,
   games:[],events:[],mine:[],subs:[],notes:[],self:null,balance:0,form:{},caps:[]
  },
@@ -59,7 +59,7 @@ Page({
    if(selected)panel='event'
    else toast('组局已结束或取消')
   }
-  const changes={...view,status,panel,selected:selected||null,error:'',code:'',
+  const changes={...view,status,linked:!!state.me?.wechatLinked,panel,selected:selected||null,error:'',code:'',
    checkCode:state.checkCode||'',pendingUntil:state.expires?dateTime(state.expires).time:''}
   if(!active&&status!=='guest')changes.tab=2
   if(!active){changes.form={};changes.caps=[]}
@@ -84,6 +84,7 @@ Page({
   }catch(e){
    if(!this.disposed){
     const message=e.message||'未能连接，请稍后重试'
+    if(!this.data.self&&!app.email.active())wx.removeStorageSync('club.wechat.signedIn')
     if(e.kind==='expired'||e.kind==='member'){
      this.cache=undefined
      this.render(empty())
@@ -97,7 +98,10 @@ Page({
  },
  showEmail(){
   if(this.data.busy||app.demo)return
-  if(!this.data.self)this.setData({status:'guest',tab:2,error:'',code:'',checkCode:''})
+  if(!this.data.self){
+   app.wechat.logout()
+   this.setData({status:'guest',tab:2,error:'',code:'',checkCode:''})
+  }
   wx.pageScrollTo({scrollTop:0,duration:150})
  },
  inputEmail(e){this.setData({email:e.detail.value,error:''})},
@@ -143,6 +147,7 @@ Page({
    this.setData({busy:true,authBusy:'verify',error:''})
    try{
     await app.email.verify(this.data.otp)
+    app.wechat.logout()
     if(this.disposed)return
     wx.removeStorageSync('club.wechat.signedIn')
     this.cache=undefined
@@ -159,6 +164,19 @@ Page({
    wx.pageScrollTo({scrollTop:0,duration:120})
   }
  },
+ bindWechat(){
+  if(this.data.busy||!this.data.self||!this.data.viaMail||this.data.linked)return
+  const member=this.data.self.name
+  wx.showModal({
+   title:'绑定当前微信？',
+   content:'确认绑定到社员「'+member+'」？以后用这个微信就能查看预约、头像和 rc。可在网页版解除绑定。',
+   confirmText:'确认绑定',
+   success:async res=>{
+    if(!res.confirm||this.disposed||!this.data.viaMail||this.data.self?.name!==member)return
+    if(await this.sync({type:'wx.link'}))toast('绑定成功，下次可用微信一键登录')
+   }
+  })
+ },
  login(){
   if(app.demo||this.data.busy)return
   if(!this.data.self&&app.email.active())return this.enterEmail()
@@ -168,6 +186,8 @@ Page({
  logout(){
   if(this.data.busy)return
   app.email.logout()
+  app.wechat.logout()
+  app.nativeReady=false
   wx.removeStorageSync('club.wechat.signedIn')
   clearInterval(this.clock)
   this.resendAt=0

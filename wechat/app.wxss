@@ -13,3 +13,6 @@ button.textBtn{color:#c1fa54;padding:0;font-weight:500}
 .otp{letter-spacing:8rpx;font-size:34rpx;text-align:center;font-weight:700}
 .otp .placeholder{font-size:28rpx;font-weight:400;letter-spacing:0}
 .signup{text-align:center;border-top:1rpx solid #304156;padding:25rpx 0 4rpx}
+.mailChoice{margin-top:20rpx}
+.bindBox{background:linear-gradient(130deg,#1f3240,#192537);border:1rpx solid #324853}
+.altLink{margin-top:36rpx;padding-top:30rpx;border-top:1rpx solid #304156;text-align:center}

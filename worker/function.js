@@ -1,22 +1,40 @@
-import {memberIdentity} from './identity.js'
+import {memberIdentity,verifiedProfile} from './identity.js'
 import {Auth} from '@cloudbase/js-sdk/oauth'
 import sdk from '@cloudbase/node-sdk'
 import {webcrypto} from 'node:crypto'
 import {shared} from './shared.js'
-import {configured,wechatKey} from './wechat.js'
+import {configured,wechatKey,providerKey} from './wechat.js'
 import wechat from '../wechat/settings.js'
 globalThis.crypto??=webcrypto
 const env='insufficient-quail-d2c4637511257'
-const profiles=new Auth({env,clientId:env,request:async(path,options)=>{
- const credentials=await options.getCredentials()
+async function authRead(path,accessToken){
  const response=await fetch('https://'+env+'.api.tcloudbasegateway.com/auth'+path,{
-  headers:{Authorization:'Bearer '+credentials.access_token,'X-SDK-Version':'@cloudbase/js-sdk/'+sdk.version},
+  headers:{Authorization:'Bearer '+accessToken,'X-SDK-Version':'@cloudbase/js-sdk/'+sdk.version},
   redirect:'error',signal:AbortSignal.timeout(6500)
  })
  const data=await response.json()
  if(!response.ok||data.code||data.error)throw {error:data.error||data.code||'HTTP_'+response.status}
  return data
+}
+const profiles=new Auth({env,clientId:env,request:async(path,options)=>{
+ const credentials=await options.getCredentials()
+ return authRead(path,credentials.access_token)
 }})
+
+async function verifyWechat(proof){
+ let expired=false
+ const verified=await verifiedProfile(proof,profiles,code=>{expired=code==='AUTH_EXPIRED';return null})
+ if(!verified)return {code:expired?'WX_EXPIRED':'WX_PROOF',error:'无法验证微信登录，请重新登录微信'}
+ const {profile}=verified
+ let key=providerKey(profile,wechat.appId)
+ if(!key&&profile.open_id&&!profile.providers?.length&&!profile.identities?.length){
+  // Some versions return the bindings separately from the user profile.
+  const list=await authRead('/v1/user/provider',proof)
+  const providers=Array.isArray(list?.data)?list.data.filter(p=>p?.bind===true):[]
+  key=providerKey({providers,open_id:profile.open_id},wechat.appId)
+ }
+ return key?{key}:{code:'WX_PROVIDER',error:'未核实当前小程序的微信身份，请检查微信小程序登录方式'}
+}
 
 // Depending on the runtime CloudBase supplies a parsed object, JSON text,
 // or the legacy semicolon-delimited environ. Only the platform's second
@@ -43,16 +61,29 @@ export async function main(event,context){
  let stage='INIT'
  try{
 
-  let uid,admin=false,reason='AUTH_MISSING',miniKey=null,canLink=false
+  let uid,admin=false,reason='AUTH_MISSING',miniKey=null,linkKey=null,canLink=false
   const fromWechat=event?.channel==='wechat'
   const miniEmail=event?.channel==='mini-email'
-  if(miniEmail||(event?.memberProof&&!fromWechat)){
+  const viaWechatAuth=event?.channel==='wechat-http'
+  if(viaWechatAuth){
+   if(event.memberProof)return {code:'WX_PROOF',error:'请使用微信登录'}
+   stage='WX_IDENTITY'
+   const wxIdentity=await verifyWechat(event.wechatProof)
+   if(!wxIdentity.key)return wxIdentity
+   miniKey=wxIdentity.key
+  }else if(miniEmail||(event?.memberProof&&!fromWechat)){
    // Email clients must prove their CloudBase identity, even with a runtime UID.
    stage='IDENTITY_SERVICE'
    const identity=await memberIdentity(event.memberProof,profiles,code=>{reason=code;return null})
    uid=identity?.uid
    admin=!miniEmail&&identity?.admin===true
    canLink=!miniEmail&&!!uid&&configured(wechat.appId)
+   if(miniEmail&&uid&&event.action?.type==='wx.link'){
+    stage='WX_IDENTITY'
+    const wxIdentity=await verifyWechat(event.wechatProof)
+    if(!wxIdentity.key)return wxIdentity
+    linkKey=wxIdentity.key
+   }
   }else{
    stage='AUTH_CONTEXT'
    const runtime=runtimeIdentity(context)
@@ -108,7 +139,7 @@ export async function main(event,context){
    }
   }
   const input=miniKey&&event?.action?.type==='wx.login'?{}:event
-  return await shared(store,{uid,admin,miniKey,canLink,miniEmail},input)
+  return await shared(store,{uid,admin,miniKey,linkKey,canLink,miniEmail},input)
  }catch(e){
   const code=/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(String(e.code)+' '+e.message)?'DB_CONFIG':stage
   console.error('boardclubV2',code)
