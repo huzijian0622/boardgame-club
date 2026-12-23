@@ -1,6 +1,6 @@
 <import src="templates.wxml"/>
 <block wx:if="{{panel==='event' && selected}}">
- <image class="detailImage" webp="{{true}}" src="{{selected.game.art}}" mode="aspectFill"/>
+ <image class="detailImage" webp="{{true}}" src="{{media[selected.game.art]||selected.game.art}}" data-asset="{{selected.game.art}}" binderror="imageError" mode="aspectFill"/>
  <view class="lime small" wx:if="{{random||created}}">{{random?'随机推荐':'组局已发布'}}</view>
  <view class="row"><view class="title spacer">{{selected.game.name}}</view><button class="quiet" data-kind="game" data-id="{{selected.gid}}" bindtap="detail">游戏介绍 ›</button></view>
  <view class="intro">{{selected.timeLabel}}–{{selected.endTime}} · {{selected.duration}} 分钟</view>
@@ -9,7 +9,7 @@
  <view class="row subhead">参与成员<text class="muted">{{selected.seats}} / {{selected.cap}} 人 · {{selected.badge}}</text></view>
  <view class="people">
   <view class="person row" wx:for="{{selected.roster}}" wx:key="index">
-   <template is="face" data="{{person:item}}"/><text class="clip">{{item.name}}{{index===selected.index?'（我）':''}}</text>
+   <template is="face" data="{{media:media,person:item}}"/><text class="clip">{{item.name}}{{index===selected.index?'（我）':''}}</text>
    <text class="small" wx:if="{{index===0}}">发起</text><text class="small" wx:if="{{index>=selected.cap}}">候补 {{index-selected.cap+1}}</text>
   </view>
  </view>
@@ -29,7 +29,7 @@
  </view>
 </block>
 <block wx:if="{{panel==='game' && selected}}">
- <image webp="{{true}}" class="detailImage" src="{{selected.art}}" mode="aspectFill"/>
+ <image webp="{{true}}" class="detailImage" src="{{media[selected.art]||selected.art}}" data-asset="{{selected.art}}" binderror="imageError" mode="aspectFill"/>
  <view class="title">{{selected.name}}</view>
  <view class="small" wx:if="{{selected.en}}">{{selected.en}}</view>
  <view class="small">{{selected.cat}} · {{selected.min}}–{{selected.max}} 人 · {{selected.minutes}} 分钟 · {{selected.difficulty}}</view>
@@ -48,7 +48,7 @@
  <view class="small">{{demo?'仅本次体验有效，请勿填写真实地址。':'地点和备注对社员可见，请勿填写私人联系方式。'}}</view>
  <view class="row">选择桌游<button class="quiet" bindtap="add">＋ 录入新桌游</button></view>
  <picker range="{{games}}" range-key="name" value="{{gameIndex}}" bindchange="changeGame">
-  <view class="field row"><image class="tinyArt" src="{{selected.art}}" mode="aspectFill" webp="{{true}}"/><text class="clip spacer">{{selected.name}}</text>⌄</view>
+  <view class="field row"><image class="tinyArt" src="{{media[selected.art]||selected.art}}" data-asset="{{selected.art}}" binderror="imageError" mode="aspectFill" webp="{{true}}"/><text class="clip spacer">{{selected.name}}</text>⌄</view>
  </picker>
  <view class="small">开局时间（北京时间）</view>
  <view class="row pair">
@@ -90,7 +90,7 @@
  <view class="small">单局时长（分钟）</view><input class="field" type="number" data-key="minutes" value="{{draftGame.minutes}}" bindinput="gameField"/>
  <view class="small">选择桌游封面</view>
  <view class="covers">
-  <image wx:for="{{covers}}" wx:key="*this" class="{{draftGame.art===index&&!draftGame.localArt?'chosen':''}}" webp="{{true}}" mode="aspectFill" src="{{item}}" data-key="art" data-art="{{index}}" bindtap="gameField"/>
+  <image wx:for="{{covers}}" wx:key="*this" class="{{draftGame.art===index&&!draftGame.localArt?'chosen':''}}" webp="{{true}}" mode="aspectFill" src="{{media[item]||item}}" data-asset="{{item}}" binderror="imageError" data-key="art" data-art="{{index}}" bindtap="gameField"/>
   <image wx:if="{{draftGame.localArt}}" class="chosen" src="{{draftGame.localArt}}" mode="aspectFill"/>
  </view>
  <button wx:if="{{demo}}" class="textBtn" bindtap="localCover">选择本机封面 · 仅本次体验可见</button>

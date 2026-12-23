@@ -7,7 +7,8 @@ import {readFileSync,readdirSync,statSync} from 'node:fs'
 import {shared} from '../worker/shared.js'
 import {memberIdentity} from '../worker/identity.js'
 import {library,prizes} from '../src/data.js'
-import {spirits} from '../src/spirits.js'
+import {spirits,spiritById} from '../src/spirits.js'
+import {bundled,versions} from './club-art.mjs'
 const require=createRequire(import.meta.url)
 const assets=require('../wechat/catalog.js')
 assert.deepEqual(assets.library,library)
@@ -16,8 +17,10 @@ assert.deepEqual(assets.spirits,spirits)
 const files=readdirSync('wechat',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()&&!f.name.startsWith('project.private'))
 const bytes=files.reduce((n,f)=>n+statSync(f.parentPath+'/'+f.name).size,0)
 assert.ok(bytes<2097152,'WeChat main package is too large')
-for(const file of readdirSync('public').filter(f=>/\.(webp|svg)$/.test(f))){
- assert.deepEqual(readFileSync('wechat/assets/'+file),readFileSync('public/'+file))
+assert.deepEqual(assets.media,bundled)
+assert.deepEqual({...assets.media,...assets.extra},versions)
+for(const path of Object.keys(bundled)){
+ assert.deepEqual(readFileSync('wechat/assets'+path),readFileSync('public'+path))
 }
 for(const file of ['coin','frame0','frame1','frame2','frame3','rank0','rank1','rank2','rank3']){
  assert.match(readFileSync('wechat/assets/'+file+'.svg','utf8'),/^<svg/)
@@ -58,7 +61,7 @@ const app={demo:false,email:{active:()=>true,logout(){}},wechat:{logout(){}},req
 }}
 let page,who=admin,calendar
 const previous={getApp:globalThis.getApp,Page:globalThis.Page,wx:globalThis.wx}
-globalThis.wx={showToast(){},removeStorageSync(){},setStorageSync(){},pageScrollTo(){},addPhoneCalendar:o=>{calendar=o}}
+globalThis.wx={getAccountInfoSync:()=>({miniProgram:{envVersion:'trial'}}),showToast(){},removeStorageSync(){},setStorageSync(){},pageScrollTo(){},addPhoneCalendar:o=>{calendar=o}}
 globalThis.getApp=()=>app
 globalThis.Page=p=>{page=p}
 delete require.cache[require.resolve('../wechat/pages/club/index.js')]
@@ -73,14 +76,17 @@ try{
  await page.manage()
  page.lookup(field('松果'))
  page.chooseMember(tap({id:'player'}))
- page.amount(tap({n:300}))
+ const reward=prizes.find(p=>p.id==='coffee')
+ const afterJelly=reward.cost+80,afterHoliday=afterJelly+spiritById('jelly').cost
+ const allowance=afterHoliday+spiritById('nailong-christmas').cost
+ page.amount(tap({n:allowance}))
  page.reason(field('线下活动'))
  page.reviewGrant()
  const grant=page.data.review
  await Promise.all([page.grant(),page.grant()])
  assert.equal(page.data.received,true)
  await read(admin,grant)
- assert.equal((await read(web)).me.wallet.balance,300)
+ assert.equal((await read(web)).me.wallet.balance,allowance)
  page.manageTab(tap({index:1}))
  page.chooseMember(tap({id:'player'}))
  page.chooseLegacy(tap({id:'raven'}))
@@ -94,33 +100,70 @@ try{
  assert.equal(page.data.review,null)
  who=wxMember
  await page.sync()
+ assert.deepEqual(page.data.tabs.map(t=>t.label),['大厅','仓库','预约','商城','我的'])
+ assert.match(page.data.buildLabel,/3\.1\.0 · 体验版/)
+ // A published client should consume a future web catalog without a rebuild.
+ const stable=page.state,changed=structuredClone(stable)
+ const c=changed.catalog
+ c.version='abcdef000001'
+ c.hero.accent='周末见！'
+ c.prizes[0].name='本月特惠'
+ c.prizes[0].cost=prizes[0].cost+1
+ c.prizes.push({...c.prizes[0],kind:'活动',id:'extra',name:'新活动'})
+ c.spirits.push({...c.spirits[0],id:'new',name:'新头像',art:'/new.webp'})
+ const hash='0123456789abcdef'
+ c.media={'/new.webp':hash,'/1.webp':hash,'/../bad.svg':hash,'/bad.js':hash,'https://bad.invalid/x.webp':hash,'/logo.svg':'not-a-hash'}
+ page.render(changed)
+ assert.equal(page.data.hero.accent,'周末见！')
+ assert.equal(page.data.rewards[0].cost,prizes[0].cost+1)
+ assert.equal(page.data.rewards[0].name,'本月特惠')
+ assert.ok(page.data.kinds.includes('活动'))
+ assert.equal(page.data.gallery.at(-1).face.src,'/assets/new.webp')
+ assert.equal(page.data.festive.id,'nailong-christmas')
+ assert.equal(page.data.contentVersion,'abcdef')
+ assert.equal(Object.keys(page.data.media).length,2)
+ assert.match(page.data.media['/assets/new.webp'],/^https:\/\/[^/]+\.tcloudbaseapp\.com\/new\.webp\?v=0123456789abcdef$/)
+ page.imageError(tap({asset:'/assets/1.webp'}))
+ page.imageError(tap({asset:'/assets/new.webp'}))
+ assert.equal(page.data.media['/assets/1.webp'],'/assets/1.webp')
+ assert.equal(page.data.media['/assets/new.webp'],'/assets/av0.svg')
+ await page.buy(tap({id:c.prizes[0].id}))
+ assert.equal(page.data.panel,'purchase')
+ page.render(stable)
+ assert.equal(page.data.panel,'')
+ assert.deepEqual(page.data.media,{})
+ assert.equal(page.data.rewards[0].cost,prizes[0].cost)
+ const stale=await read(wxMember,{type:'redeem',id:prizes[0].id,expectedCost:prizes[0].cost+1})
+ assert.match(stale.error,/价格已更新/)
+ assert.equal((await read(web)).me.wallet.balance,allowance)
+ console.log('PASS hot catalog changes, artwork fallback, price checks and build label')
  assert.equal(page.data.history[0].cost,'管理员补录')
- assert.equal(page.data.balance,300)
+ assert.equal(page.data.balance,allowance)
  page.go(5)
  page.inspect(tap({id:'nailong-christmas'}))
  page.tryOn()
  assert.equal((await read(web)).me.special,undefined)
  await page.buy(tap({}))
  assert.equal(page.data.panel,'purchase')
- assert.equal(page.data.balance,300)
+ assert.equal(page.data.balance,allowance)
  await Promise.all([page.purchase(),page.purchase()])
- assert.equal(page.data.balance,140)
+ assert.equal(page.data.balance,afterHoliday)
  assert.equal(page.data.collection.length,2)
  await page.buy(tap({}))
  assert.equal(page.data.featured.active,true)
  const after=await read(web)
- assert.equal(after.me.wallet.balance,140)
+ assert.equal(after.me.wallet.balance,afterHoliday)
  assert.equal(after.me.special,'nailong-christmas')
  assert.equal(after.me.wallet.redeemed.length,2)
  assert.ok((await read(wxMember,{type:'redeem',id:'nailong-christmas'})).error)
  const race=await Promise.all([read(wxMember,{type:'redeem',id:'jelly'}),read(web,{type:'redeem',id:'jelly'})])
  assert.equal(race.filter(r=>r.me).length,1)
  await page.sync()
- assert.equal(page.data.balance,100)
+ assert.equal(page.data.balance,afterJelly)
  await page.buy(tap({id:'coffee'}))
  await page.purchase()
  assert.equal((await read(mail)).me.wallet.balance,80)
- assert.equal(page.data.history[0].name,prizes[0].name)
+ assert.equal(page.data.history[0].name,reward.name)
  page.go(1)
  page.add()
  page.gameField({...tap({key:'name'}),...field('夜局新桌游')})

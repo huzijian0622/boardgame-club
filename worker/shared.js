@@ -2,7 +2,10 @@ import {createHash} from 'node:crypto'
 import {canVerifyOperator} from './identity.js'
 import {perform,view,Rule} from './club.js'
 import {library,addMissingGames} from '../src/data.js'
+import {catalog} from './catalog.js'
 import {linkState,webLink,resolveMini,allowedInMini,linkCurrentWechat} from './wechat.js'
+
+const builtins=new Map(library.map(g=>[g.id,g]))
 
 // Resolve the WeChat mapping inside every CAS attempt. A concurrent unlink
 // must invalidate an in-flight mini-program write as well as the next read.
@@ -39,6 +42,8 @@ export async function shared(store,identity,{action,revision,register}={}){
      const n=Object.keys(state.members).length
      state.members[uid]={name:'社员'+(n+1),av:n%12,subs:[],notes:[]}
     }
+    // Built-in IDs are stable. Never replace member-created records or their IDs.
+    state.games=state.games.map(g=>builtins.has(g.id)?{...g,...builtins.get(g.id)}:g)
     const added=addMissingGames(state.games)
     if(linking){
      linkCurrentWechat(state,uid,identity.linkKey,now)
@@ -48,9 +53,10 @@ export async function shared(store,identity,{action,revision,register}={}){
     }
     const dirty=fresh||!!action||added>0
     const link=manageLinks?linkState(state.members[uid],now):null
-    const viewer=createHash('sha256').update(JSON.stringify([uid,admin,link?.status,mini&&fullMini,!!miniKey])).digest('hex')
+    const viewer=createHash('sha256').update(JSON.stringify([uid,admin,link?.status,mini&&fullMini,!!miniKey,catalog.version])).digest('hex')
     if(!dirty&&(revision===rev||revision?.rev===rev&&revision.viewer===viewer))return {unchanged:true}
     reply={...view(state,uid,dirty?rev+1:rev,admin),viewer,...extra}
+    if(mini&&fullMini)reply.catalog=catalog
     if(link)reply.me.wechat=link
     if(miniEmail)reply.me.wechatLinked=!!state.members[uid].wechatKey
     if(mini&&!fullMini)reply.me.wallet={balance:reply.me.wallet.balance}

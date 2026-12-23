@@ -4,7 +4,7 @@ import React,{useState,useEffect,useRef,useCallback} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Plus,Search,SlidersHorizontal,CalendarDays,LayoutGrid,List,Heart,Dices,Bell,Check,CalendarCheck2,UsersRound,Clock3,ChevronDown,RotateCw,X,Grid2X2,LoaderCircle,Layers3,ArrowDownWideNarrow,Store} from 'lucide-react'
 import {ctx,useClub,Avatar,GameMeta,EventMeta,Empty,Category,Drop,icons,categories,week} from './ui.jsx'
-import {dateKey,day} from './data.js'
+import {dateKey,day,hero} from './data.js'
 import {Popups} from './popups.jsx'
 import {CoverWall} from './cover-wall.jsx'
 import './style.css'
@@ -144,7 +144,7 @@ function App({online,change,initial}){
  }
  function equip(id){return send({type:'equip',id})}
  async function redeem(prize){
-  const result=await send({type:'redeem',id:prize.id})
+  const result=await send({type:'redeem',id:prize.id,expectedCost:prize.cost})
   if(result)say('已兑换「'+prize.name+'」')
   return result
  }
@@ -184,8 +184,8 @@ function Hero(){
  return <section className="hero">
  <div className="intro">
   <span className="guest-tag">{online?'共享大厅 · '+data?.me.name:'访客体验 · 无需登录'}</span>
-  <h1>今天，<span>玩点啥？</span></h1>
-  <p>{online?'发起一局，邀请社友一起上桌。':'模拟组局和预约，仅在本机生效。'}</p>
+  <h1>{hero.title}<span>{hero.accent}</span></h1>
+  <p>{online?hero.invitation:'模拟组局和预约，仅在本机生效。'}</p>
   <button className="btn primary lucky" onClick={random} disabled={!data}><Dices size={21}/>帮我选一局</button>
  </div>
  </section>

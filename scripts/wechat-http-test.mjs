@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
-import {library} from '../src/data.js'
+import {library,hero} from '../src/data.js'
+import {spiritById} from '../src/spirits.js'
+import {versions} from './club-art.mjs'
 import {shared} from '../worker/shared.js'
 import {wechatKey,providerKey} from '../worker/wechat.js'
 
@@ -10,7 +12,8 @@ const {main}=require('../.function/index.js')
 const appId=require('../wechat/settings.js').appId
 const openid='mock-verified-openid'
 const profile={sub:'wx-auth-id',providers:[{id:appId,provider_user_id:openid}]}
-const member={name:'原社员',av:2,subs:['g12'],notes:[],wallet:{balance:48,redeemed:[],equipped:'star-fox'}}
+const initialBalance=spiritById('ice-die').cost+8
+const member={name:'原社员',av:2,subs:['g12'],notes:[],wallet:{balance:initialBalance,redeemed:[],equipped:'star-fox'}}
 const club={games:library,events:[],members:{one:member,two:{name:'另一位社员',av:1,subs:[],notes:[]}}}
 const link={type:'wx.link'}
 const nativeContext={environment:{WX_APPID:appId,WX_OPENID:openid}}
@@ -150,7 +153,7 @@ async function check(){
  page.bindWechat()
  await confirm({confirm:true})
  assert.equal(page.data.linked,true)
- assert.equal(page.data.balance,48)
+ assert.equal(page.data.balance,initialBalance)
  assert.equal(writes,1)
  assert.equal(JSON.parse(row.payload).members.one.wechatKey,key)
  assert.ok(!row.payload.includes(openid))
@@ -163,10 +166,19 @@ async function check(){
  page.logout()
  await page.login()
  assert.equal(page.data.self.name,'原社员')
- assert.equal(page.data.balance,48)
+ assert.equal(page.data.balance,initialBalance)
  assert.equal(page.data.viaMail,false)
  assert.equal(page.state.me.admin,false)
  assert.equal(page.state.members,undefined)
+ assert.deepEqual(page.state.catalog.media,versions)
+ assert.deepEqual(page.data.hero,hero)
+ assert.match(page.data.contentVersion,/^[a-f0-9]{6}$/)
+ assert.equal((await call(mini)).catalog,undefined)
+ const last={rev:page.state.rev,viewer:page.state.viewer}
+ assert.deepEqual(await call({...mini,client:'club-v3',action:undefined,revision:last}),{unchanged:true})
+ const fresh=await call({...mini,client:'club-v3',action:undefined,revision:{...last,viewer:'old-catalog'}})
+ assert.deepEqual(fresh.catalog,page.state.catalog)
+ assert.equal(fresh.rev,last.rev)
  assert.ok(!/wx-proof|local-code-|grant-ticket|mock-verified-openid/.test(JSON.stringify([page.data,[...cache]])))
  await page.sync({type:'sub',gid:'g13',on:true})
  const web=()=>call({memberProof:'mail-proof'})
@@ -175,7 +187,7 @@ async function check(){
  // New client exercises the deployed bundle with the same proof as one-tap login.
  assert.equal((await call({...mini,client:'club-v3',admin:true})).me.admin,false)
  assert.ok((await call({...mini,client:'club-v3',admin:true,action:{type:'grantRC',target:'two',amount:88,requestId:'x'}})).error)
- assert.equal((await web()).me.wallet.balance,48)
+ assert.equal((await web()).me.wallet.balance,initialBalance)
  page.go(5)
  page.inspect({currentTarget:{dataset:{id:'ice-die'}}})
  await page.buy({currentTarget:{dataset:{}}})

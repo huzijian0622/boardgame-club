@@ -56,6 +56,7 @@ export function perform(data,uid,a,now=Date.now(),admin=false){
  case 'redeem':{
   const item=spiritById(a.id)||prizes.find(p=>p.id===a.id)
   check(item,'没有找到这件奖品')
+  check(a.expectedCost===undefined||a.expectedCost===item.cost,'价格已更新，请刷新商城后重新确认')
   const wallet=me.wallet??=emptyWallet()
   check(wallet.redeemed.filter(row=>row.id===item.id).length<item.stock,'已达到兑换上限')
   check(wallet.balance>=item.cost,'rc 余额不足')

@@ -2,13 +2,13 @@
 <page-meta page-style="{{panel || opening ? 'overflow:hidden' : ''}}"/>
 <view class="page">
  <view class="top row">
-  <view class="row hit" bindtap="nav" data-tab="0"><image class="logo" src="/assets/logo.svg"/><text class="brand">桌游社</text></view>
+  <view class="row hit" bindtap="nav" data-tab="0"><image class="logo" src="{{media['/assets/logo.svg']||'/assets/logo.svg'}}" data-asset="{{'/assets/logo.svg'}}" binderror="imageError"/><text class="brand">桌游社</text></view>
   <view class="preview" wx:if="{{demo}}">体验</view>
   <view class="spacer"></view>
   <block wx:if="{{self}}">
    <view class="currency row hit" bindtap="nav" data-tab="5"><image class="coin" src="/assets/coin.svg"/>{{balance}} rc</view>
    <view class="bell hit" bindtap="messages"><image class="ico" src="/assets/Bell.svg"/><view wx:if="{{unread}}" class="dot"></view></view>
-   <view class="hit" bindtap="nav" data-tab="2"><template is="face" data="{{person:self}}"/></view>
+   <view class="hit" bindtap="nav" data-tab="2"><template is="face" data="{{media:media,person:self}}"/></view>
   </block>
   <button wx:elif="{{tab!==2}}" class="pill" bindtap="showEmail" disabled="{{busy}}">社员登录</button>
  </view>
@@ -18,7 +18,7 @@
    <view class="wall">
     <view class="shelf s{{index}}" wx:for="{{wall}}" wx:for-item="column" wx:key="index">
      <view class="sleeve" wx:for="{{column}}" wx:key="*this">
-      <image webp="{{true}}" src="/assets/{{item}}.webp" mode="aspectFill"/>
+      <image webp="{{true}}" src="{{media[covers[item]]||covers[item]}}" data-asset="{{covers[item]}}" binderror="imageError" mode="aspectFill"/>
       <view class="boxLabel">{{labels[item]}}</view>
      </view>
     </view>
@@ -26,8 +26,8 @@
    <view class="veil"></view>
    <view class="introCopy">
     <view class="eyebrow"><text class="pulse"></text>{{demo?'访客体验 · 仅本机可见':self?'共享大厅 · '+self.name:'BOARD GAME CLUB'}}</view>
-    <view class="heroText">今天，<text class="lime">玩点啥？</text></view>
-    <view class="invitation">发起一局，邀请社友一起上桌。</view>
+    <view class="heroText">{{hero.title}}<text class="lime">{{hero.accent}}</text></view>
+    <view class="invitation">{{hero.invitation}}</view>
     <view class="row launches">
      <button class="primary launch" bindtap="create">＋ 发起一局</button>
      <button class="random" bindtap="lucky"><image class="ico" src="/assets/DicesOn.svg"/>帮我选一局</button>
@@ -66,14 +66,14 @@
 <view class="opening" wx:if="{{opening}}">
  <view class="star" wx:for="{{sky}}" wx:key="index" style="{{item}}"></view>
  <view class="orbit o1"></view><view class="orbit o2"></view>
- <image class="piece p{{index}}" wx:for="{{pieces}}" wx:key="index" src="/assets/intro-{{item}}.webp" webp="{{true}}" mode="aspectFit"/>
+ <image class="piece p{{index}}" wx:for="{{pieces}}" wx:key="index" src="{{media['/assets/intro-'+item+'.webp']||'/assets/intro-'+item+'.webp'}}" data-asset="{{'/assets/intro-'+item+'.webp'}}" binderror="imageError" webp="{{true}}" mode="aspectFit"/>
  <view class="ground"></view>
  <view class="entry" bindtap="enter">
   <view class="dieStage">
    <view class="shock"></view>
    <view class="fall">
-    <image class="roll" webp="{{true}}" src="/assets/tumble.webp" bindanimationend="land"/>
-    <image class="still" webp="{{true}}" src="/assets/intro-die.webp"/>
+    <image class="roll" webp="{{true}}" src="{{media['/assets/tumble.webp']||'/assets/tumble.webp'}}" data-asset="{{'/assets/tumble.webp'}}" binderror="imageError" bindanimationend="land"/>
+    <image class="still" webp="{{true}}" src="{{media['/assets/intro-die.webp']||'/assets/intro-die.webp'}}" data-asset="{{'/assets/intro-die.webp'}}" binderror="imageError"/>
    </view>
   </view>
   <view class="openingBrand">桌游<text class="lime">社</text></view>

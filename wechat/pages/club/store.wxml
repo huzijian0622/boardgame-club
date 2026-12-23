@@ -14,24 +14,24 @@
  <text wx:for="{{kinds}}" wx:key="*this" class="chip {{kind===item?'current':''}}" data-kind="{{item}}" bindtap="shopTab">{{item}}</text>
 </scroll-view>
 <block wx:if="{{kind==='珍藏头像'}}">
- <view class="showcase {{featured.art?'winter':''}}" style="background:radial-gradient(ellipse at 50% 29%,{{featured.shade}} 0%,#151e35 57%,#10182a 90%);border-color:{{featured.tone}}54">
+ <view class="showcase {{featured.holiday?'winter':''}}" style="background:radial-gradient(ellipse at 50% 29%,{{featured.shade}} 0%,#151e35 57%,#10182a 90%);border-color:{{featured.tone}}54">
   <view class="mist"></view>
   <view class="stage" wx:if="{{!trying}}">
    <view class="ring"></view>
    <view class="regalia {{celebrate?'unlock':''}}">
-    <template is="face" data="{{person:featured.face}}"/>
+    <template is="face" data="{{media:media,person:featured.face}}"/>
     <image class="frame" src="/assets/frame{{featured.rank}}.svg"/>
    </view>
    <view class="glint" wx:for="{{sparks}}" wx:key="index" style="{{item}}"></view>
   </view>
   <view wx:else class="fitting row">
-   <view class="tryProfile"><template is="face" data="{{person:featured.face}}"/><view class="clip">{{self.name||'体验社员'}}</view><view class="small">个人资料</view></view>
+   <view class="tryProfile"><template is="face" data="{{media:media,person:featured.face}}"/><view class="clip">{{self.name||'体验社员'}}</view><view class="small">个人资料</view></view>
    <view class="tryList">
-    <view class="faces"><template is="face" data="{{person:featured.face}}"/><template is="face" data="{{person:baseFaces[5]}}"/><template is="face" data="{{person:baseFaces[8]}}"/></view>
+    <view class="faces"><template is="face" data="{{media:media,person:featured.face}}"/><template is="face" data="{{media:media,person:baseFaces[5]}}"/><template is="face" data="{{media:media,person:baseFaces[8]}}"/></view>
     <view class="small">组局名单</view>
    </view>
   </view>
-  <view class="rarity row" style="color:{{featured.tone}}"><image src="/assets/rank{{featured.rank}}.svg"/>{{featured.tier}}{{featured.art?' · 圣诞特典':''}}</view>
+  <view class="rarity row" style="color:{{featured.tone}}"><image src="/assets/rank{{featured.rank}}.svg"/>{{featured.tier}}{{featured.holiday?' · 圣诞特典':''}}</view>
   <view class="spiritTitle">{{featured.name}}</view>
   <view class="story">{{trying?'仅试戴，尚未更改头像。':featured.desc}}</view>
   <view class="row shopActions">
@@ -45,17 +45,17 @@
    </button>
   </view>
  </view>
- <view class="winterCard row hit" data-id="{{festive.id}}" bindtap="inspect">
-  <template is="face" data="{{person:festive.face}}"/>
+ <view wx:if="{{festive}}" class="winterCard row hit" data-id="{{festive.id}}" bindtap="inspect">
+  <template is="face" data="{{media:media,person:festive.face}}"/>
   <view class="spacer"><view class="winterTag row"><image class="ico" src="/assets/Snowflake.svg"/>圣诞特典</view>{{festive.name}}</view>
   <view class="row gold">{{festive.label}}  〉</view>
  </view>
  <view class="row subheading"><view>夜局幻灵 <text class="volume">VOL. 01</text></view><text class="small">已收藏 {{collection.length}} / {{gallery.length}}</text></view>
  <view class="spiritGrid">
   <block wx:for="{{gallery}}" wx:key="id">
-   <view wx:if="{{!item.art}}" class="spiritTile hit" style="background:linear-gradient(165deg,{{item.shade}}45,#141e30 80%);border-color:{{featured.id===item.id?item.tone:'#2c3a51'}}" bindtap="inspect" data-id="{{item.id}}">
+   <view wx:if="{{!item.holiday}}" class="spiritTile hit" style="background:linear-gradient(165deg,{{item.shade}}45,#141e30 80%);border-color:{{featured.id===item.id?item.tone:'#2c3a51'}}" bindtap="inspect" data-id="{{item.id}}">
     <view class="check" wx:if="{{featured.id===item.id}}">✓</view>
-    <template is="face" data="{{person:item.face}}"/>
+    <template is="face" data="{{media:media,person:item.face}}"/>
     <view class="rarity row" style="color:{{item.tone}}"><image src="/assets/rank{{item.rank}}.svg"/>{{item.tier}}</view>
     <view class="spiritName">{{item.name}}</view><view class="gold">{{item.label}}</view>
    </view>
@@ -69,8 +69,8 @@
   <button class="textBtn" bindtap="shopTab" data-kind="珍藏头像">逛逛商城 ›</button>
  </view>
  <view class="box row history" wx:for="{{history}}" wx:key="index">
-  <template wx:if="{{item.face}}" is="face" data="{{person:item.face}}"/>
-  <image wx:else class="rewardIcon" webp="{{true}}" src="{{item.art||'/assets/Ticket.svg'}}" mode="aspectFill"/>
+  <template wx:if="{{item.face}}" is="face" data="{{media:media,person:item.face}}"/>
+  <image wx:else class="rewardIcon" webp="{{true}}" src="{{media[item.art]||item.art||'/assets/Ticket.svg'}}" data-asset="{{item.art}}" binderror="imageError" mode="aspectFill"/>
   <view class="spacer">{{item.name}}<view class="small">{{item.when}} · {{item.cost}}</view></view>
   <button class="quiet" wx:if="{{item.face}}" bindtap="inspect" data-id="{{item.id}}">查看 ›</button>
  </view>
@@ -78,7 +78,7 @@
 <block wx:else>
  <block wx:for="{{rewards}}" wx:key="id">
   <view class="box reward" wx:if="{{kind==='全部奖品'||item.kind===kind}}">
-   <image wx:if="{{item.art}}" src="{{item.art}}" class="rewardPhoto" webp="{{true}}" mode="aspectFill"/>
+   <image wx:if="{{item.art}}" src="{{media[item.art]||item.art}}" data-asset="{{item.art}}" binderror="imageError" class="rewardPhoto" webp="{{true}}" mode="aspectFill"/>
    <view class="rewardBody">
     <view class="row subhead"><image wx:if="{{!item.art}}" src="/assets/{{item.kind==='折扣券'?'Ticket':'Gift'}}.svg" class="ico"/><text class="spacer">{{item.name}}</text><text class="small">{{item.kind}}</text></view>
     <view class="intro">{{item.desc}}</view>

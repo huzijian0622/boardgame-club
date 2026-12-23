@@ -1,5 +1,6 @@
 export const cats=['全部','策略','聚会','推理','休闲','合作']
 export const levels=['入门','进阶','硬核']
+export const hero={title:'今天，',accent:'玩点啥？',invitation:'发起一局，邀请社友一起上桌。'}
 export const day=86400000
 export const prizes=[
  {id:'coffee',kind:'折扣券',name:'森林咖啡 8 折券',cost:20,stock:8,desc:'到店点单时出示兑换记录。演示券不会产生真实优惠。'},
@@ -32,7 +33,7 @@ const list=[
 export const library=list.map(([name,en,category,min,max,minutes,level,desc],i)=>({id:'g'+i,name,en,category,min,max,minutes,level,desc,art:'/'+i+'.webp'}))
 // Only backfill these additions. A club may have recorded its own copy under
 // another ID, already referenced by bookings and subscriptions.
-const additions=library.filter(g=>g.id==='g12'||g.id==='g13')
+const additions=library.slice(12)
 export function addMissingGames(games){
  const key=name=>String(name).normalize('NFKC').replace(/\s+/g,'').toLowerCase()
  const missing=additions.filter(g=>!games.some(item=>item.id===g.id||key(item.name)===key(g.name)))

@@ -202,3 +202,5 @@ button.dismiss{width:64rpx;padding:0}
 .history .face{width:70rpx;height:70rpx}
 .history button{flex:none}
 .boxLabel{font-size:25rpx;padding:22rpx 6rpx}
+
+.buildLabel{margin:40rpx 0 8rpx;text-align:center;color:#9aaac1;font-size:22rpx;line-height:1.7}

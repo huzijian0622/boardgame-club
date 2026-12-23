@@ -1,4 +1,5 @@
 const app=getApp()
+const {imageError,buildLabel}=require('./content')
 const {library,cats,levels}=require('../../catalog')
 const board=require('./board')
 const store=require('./store')
@@ -10,8 +11,9 @@ const site='https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.co
 
 const sky=Array.from({length:45},(_,i)=>'left:'+((i*37.51)%100)+'%;top:'+((i*i*3.764+i*89.5)%100)+'%;opacity:'+(0.2+i%6/8)+';animation-delay:-'+(i*.13)+'s')
 Page({
- ...board.methods,...store.methods,
+ ...board.methods,...store.methods,imageError,
  data:{
+  buildLabel:buildLabel(),media:{},
   ...board.initial,...store.initial,cats,levels,classes:cats.slice(1),sky,
   sparks:sky.slice(7,23),emptySchedule:['还没有即将开始的组局','还没有发起组局','还没有历史组局'],
   titles:{purchase:'确认兑换',create:'发起组局',add:'录入桌游',filters:'筛选',game:'桌游详情',event:'组局详情',invite:'邀请好友',manage:'社员管理',profile:'个人设置',link:'微信小程序',messages:'消息通知'},
@@ -95,6 +97,14 @@ Page({
   }
   const changes={...view,status,linked:!!state.me?.wechatLinked,panel,selected:selected||null,error:'',code:'',
    checkCode:state.checkCode||'',pendingUntil:state.expires?dateTime(state.expires).time:''}
+  if(panel==='purchase'){
+   const price=view.gallery.concat(view.rewards).find(item=>item.id===this.data.purchase?.id)
+   if(!price||price.cost!==this.data.purchase.cost){
+    changes.panel=''
+    changes.purchase=null
+    toast('商品已更新，请重新确认')
+   }
+  }
   if(!active&&status!=='guest')changes.tab=2
   changes.link=state.me?.wechat||null
   changes.pairCode=changes.link?.status==='ready'?state.pairCode||this.data.pairCode:''

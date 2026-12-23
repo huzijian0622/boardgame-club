@@ -1,0 +1,13 @@
+{
+  "description": "桌游社原生微信小程序",
+  "projectname": "boardgame-club",
+  "compileType": "miniprogram",
+  "appid": "wx062d164fec94d586",
+  "miniprogramRoot": "wechat/",
+  "setting": {
+    "es6": true,
+    "minified": true,
+    "urlCheck": true,
+    "postcss": true
+  }
+}

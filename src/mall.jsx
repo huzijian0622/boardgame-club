@@ -3,7 +3,7 @@ import {Check,ChevronRight,Eye,History,Info,RotateCcw,Store,Ticket,ShieldCheck,S
 import {useClub,Avatar,Empty,dateLabel,hm} from './ui.jsx'
 import {hosted} from './account.jsx'
 import {prizes} from './data.js'
-import {spirits,originalSpirits,christmasSpirit,spiritById,spiritStyle,ranks} from './spirits.js'
+import {spirits,christmasSpirit,spiritById,spiritStyle,ranks} from './spirits.js'
 
 function Coin(){
  return <svg className="vCoin" viewBox="0 0 24 24" aria-hidden="true">
@@ -142,7 +142,7 @@ function Gallery({selected,select}){
     <span>已收藏 <b>{total}</b> / {spirits.length}</span>
    </div>
    <div className="vGrid">
-    {originalSpirits.map(item=>{
+    {spirits.filter(item=>item.id!==christmasSpirit.id).map(item=>{
      const current=selected.id===item.id
      return <button key={item.id} aria-pressed={current} className="vTile" style={spiritStyle(item)} onClick={()=>select(item)}>
       <span className="vTileArt"/>

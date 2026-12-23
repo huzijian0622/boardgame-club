@@ -37,7 +37,7 @@ console.log('Shared roster checks passed')
  const [one,two]=await Promise.all([read(8),read(8)])
  assert.equal(saved.rev,9)
  for(const value of [one,two]){
-  assert.equal(value.games.length,14)
+  assert.equal(value.games.length,library.length)
   assert.deepEqual(value.games.filter(g=>g.name==='狼人杀'),[custom])
   assert.equal(value.games.filter(g=>g.name==='猎巫镇').length,1)
  }
@@ -59,7 +59,7 @@ console.log('Shared roster checks passed')
   assert.ok(join.me.notes.some(note=>note.eid===event.id))
   assert.equal(join.events.find(e=>e.id===event.id).index,1)
  }
- assert.equal((await run('reader')).games.length,14)
+ assert.equal((await run('reader')).games.length,library.length)
 }
 console.log('旧仓库升级、并发去重、订阅通知和预约测试通过')
 // The real bundled Node function must reject client-supplied identity, even on a fresh instance.

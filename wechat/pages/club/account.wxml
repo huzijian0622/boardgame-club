@@ -53,7 +53,7 @@
 <block wx:else>
  <view class="box profile">
   <view class="row hit" bindtap="profile">
-   <template is="face" data="{{person:self}}"/>
+   <template is="face" data="{{media:media,person:self}}"/>
    <view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{demo?'仅本机体验':viaMail?(linked?'邮箱登录 · 微信已绑定':'邮箱登录'):'微信已关联'}}</view></view>
    <image class="ico" src="/assets/Settings.svg"/>
   </view>
@@ -81,3 +81,4 @@
  <button class="soft gap" disabled="{{busy}}" wx:if="{{!demo}}" bindtap="logout">退出登录</button>
  <button class="primary gap" disabled="{{busy}}" wx:elif="{{!offlineOnly}}" bindtap="leaveGuest">退出体验，登录桌游社</button>
 </block>
+<view class="buildLabel">桌游社 · {{buildLabel}}<text wx:if="{{contentVersion}}"> · 内容 {{contentVersion}}</text></view>

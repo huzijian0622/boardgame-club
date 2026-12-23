@@ -25,6 +25,7 @@ export function spiritStyle(item){
   '--jewel':'#ffdc8e','--shade':'#12745a','--glint':'#fff0bd'
  }
  const {color,shade,glint}=ranks[item.rank]
+ if(item.art)return {'--art':'url("'+clubAsset(item.art)+'")','--xy':'center','--size':'cover','--jewel':color,'--shade':shade,'--glint':glint}
  return {'--art':'url("'+clubAsset('/night-spirits.webp')+'")','--xy':(item.tile%3)*50+'% '+Math.floor(item.tile/3)*100+'%',
   '--jewel':color,'--shade':shade,'--glint':glint}
 }

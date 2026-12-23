@@ -4,7 +4,14 @@
 
 ## 更新和预览
 
-从 [GitHub 下载最新版](https://github.com/huzijian0622/boardgame-club/archive/refs/heads/main.zip)，解压后在微信开发者工具中导入完整的 `wechat/` 文件夹，点击「编译 → 预览」，用手机微信扫码。已有微信绑定仍然有效。入口、商城、个人设置等页面的脚本、样式和图片都需要一起更新。
+**第一次只需固定一个目录。** 备案、账号资料审核和小程序代码审核分开进行。调试不需要撤回备案。
+
+1. 安装 [GitHub Desktop](https://desktop.github.com/download/)，登录有权访问此私有仓库的 GitHub 账号。在「File → Clone repository → URL」填入 `https://github.com/huzijian0622/boardgame-club.git`。选择一个新的固定目录，例如 `D:\Projects\boardgame-club`，分支选 `main`。若已有该仓库的本地克隆，直接打开并拉取最新版本即可。
+2. 微信开发者工具 → 导入项目，选择**仓库根目录**（包含 `project.config.json`、`wechat` 和 `src`）。核对 AppID `wx062d164fec94d586`。根配置只将 `wechat/` 作为小程序源码目录。已有指向这个克隆中 `wechat/` 的项目也可以继续用。无需另装 npm 依赖。
+3. 点击「编译 → 预览」，用有开发或预览权限的微信扫刚生成的码。底部应有「大厅、仓库、预约、商城、我的」。点「我的」滑到下方，核对「原生版 3.1.0」，登录后会多出六位内容版本。旧版只有三个入口，换账号不会增加入口。不要用原来的预览码或体验码核对新版本。
+4. 日后原生代码有变化，在 GitHub Desktop 当前仓库点「Fetch origin」，有更新时点「Pull origin」，回到原项目点「编译 → 预览」。无需重复导入或复制文件。仅更新共享内容时，等待 [CloudBase H5](https://github.com/huzijian0622/boardgame-club/actions/workflows/deploy.yml) 成功后，在已登录的小程序下拉刷新即可。
+
+电脑里的开发版、微信后台选定的体验版和已发布的正式版各有自己的代码包。预览码只用于调试。确认新版后，在微信开发者工具「上传」，在微信公众平台「管理 → 版本管理」选择相应开发版本设置体验版或提交审核，审核通过后发布。将正式小程序码发到群里，普通成员才可使用发布版。
 
 以下是小程序 WXML 编译后在手机宽度下的模拟渲染，使用虚拟社员、场次和余额。实际排版以手机微信为准。
 
@@ -49,7 +56,7 @@
    `https://insufficient-quail-d2c4637511257.api.tcloudbasegateway.com`
 
 2. 在[腾讯云身份认证 → 登录方式](https://tcb.cloud.tencent.com/dev?envId=insufficient-quail-d2c4637511257#/identity/login-manage)中启用该 AppID 的微信小程序 OpenID 登录，允许首次微信登录。保留邮箱验证码登录，无需打开按邮箱自动合并。所需密钥仅在官方控制台配置。微信首次登录可能创建 CloudBase 认证用户，桌游社只会关联已有社员。
-3. 从 GitHub [下载代码 ZIP](https://github.com/huzijian0622/boardgame-club/archive/refs/heads/main.zip)，解压并导入完整的 `wechat` 文件夹。确认「详情 → 域名信息」中的域名，保留域名校验。无需构建 npm。重新编译并扫码预览。
+3. 按上面的「更新和预览」导入固定目录。确认「详情 → 域名信息」中的域名，保留域名校验。无需构建 npm。重新编译并扫码预览。
 4. 微信一键登录使用 `wx.login` 和 [CloudBase OpenID 的 HTTPS 模式](https://docs.cloudbase.net/api-reference/webv3/authentication#signinwithopenid)，通过云函数 HTTP API 访问原社团。原生云调用只在旧环境缺少微信登录方式时兼容使用。微信凭证仅在内存中保存，下一次打开使用新的微信临时登录码。支持加密存储的微信客户端可恢复邮箱会话。
 5. 微信一键登录只提供会员功能。邮箱登录沿用网页的云端身份校验。旧版小程序仍沿用原有权限范围。
 
@@ -70,7 +77,20 @@
 
 ## 开发与上线
 
-修改网页图片、商品或珍藏头像后，在仓库根目录运行 `node scripts/wechat-assets.mjs` 并提交更新后的 `wechat/catalog.js`、`wechat/assets/` 和开场动画样式。持续集成会校验封面、头像、目录和包体大小。资源随包分发，不需要为商城新增图片服务器或域名。
+网页是 React 页面，小程序是 WXML 和 WXSS 原生页面。两端通过同一个云函数读取同一套社员数据。网页托管账号和微信小程序注册主体分别由两个平台管理，应用关联不改变主体。
+
+| 想改的内容 | 修改位置 | 原生版 3.1.0 如何看到 |
+| --- | --- | --- |
+| 组局、订阅、预约、余额、已佩戴头像 | 网页或小程序的社员操作 | 同一社员登录后刷新，按权限显示 |
+| 大厅标题、说明、内置桌游、奖品和价格 | `src/data.js` 的 `hero`、`list`、`prizes` | 推送到 `main` 并部署成功后，登录并刷新 |
+| 商城头像、稀有度文案和配色 | `src/spirits.js` 的 `spirits`、`ranks` | 同上，保留稳定的头像 ID 和现有等级编号 |
+| 封面、基础头像、商城头像、徽标、开场图片 | `public/` 中目录引用的 WebP 和 SVG | 有变更的图片从网页静态托管域名加载，未变更的使用本机资源。断网或图片加载失败时显示本地图片或占位图 |
+| 新页面、按钮、交互、布局、动画逻辑 | 网页改 `src/` 中的 React 和 CSS，小程序改 `wechat/pages/club/` | 原生界面单独编译、预览、上传并按平台要求审核发布 |
+
+构建会从相同源文件生成网页、云函数目录和小程序包内的备用目录。登录后，云函数返回商品和图片版本，即使社员数据没变也能刷新。访客、离线体验和旧云函数使用包内目录。只有静态数据和图片通过网络同步。直接编辑腾讯云托管上的单个文件不会触发构建。
+
+新增内置游戏请追加到 `list` 末尾，封面用对应序号，例如第 15 款用 `public/14.webp`。已有游戏不要换序或复用编号，以免影响历史预约。新的独立头像加入 `spirits`，图片使用如 `/new-face.webp` 的文件名。以小程序「我的」底部的内容版本核对是否收到最新目录。若真机图片无法显示，检查图片 HTTPS 地址和公众平台「开发管理 → 开发设置 → 服务器域名」中有关下载的限制，保持域名校验开启。
+
 
 - 在仓库根目录使用 Node.js 22 或更新版本，依次运行 `npm ci`、`npm run build`、`node scripts/function-build.mjs`、`node scripts/wechat-http-test.mjs`、`node scripts/shared-test.mjs`。
 - 如需更换 AppID，在仓库根目录执行 `node scripts/wechat-config.mjs '新的小程序AppID'`，同时更新小程序与服务端。更换 AppID 需重新处理旧账号的绑定。调试纯本地体验可在单独的工作副本运行 `node scripts/wechat-config.mjs demo`，不要将该体验配置发布到正式站。

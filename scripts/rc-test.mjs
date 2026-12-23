@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {shared} from '../worker/shared.js'
 import {memberIdentity} from '../worker/identity.js'
 import {library} from '../src/data.js'
-import {spirits,christmasSpirit} from '../src/spirits.js'
+import {spirits,originalSpirits,spiritById} from '../src/spirits.js'
 
 const adminEmail='875578174@qq.com'
 // The test allowlist contains only a synthetic CloudBase subject.
@@ -34,7 +34,7 @@ let row={rev:1,payload:JSON.stringify({
 })}
 const store={async read(){return row},async save(rev,next){if(row.rev!==rev)return false;row=next;return true}}
 const call=(identity,action)=>shared(store,identity,{action,admin:true,uid:'capital',email:adminEmail})
-const grant={type:'grantRC',amount:80,reason:'周末活动',target:'panda',requestId:'sample1'}
+const grant={type:'grantRC',amount:spiritById('raven').cost,reason:'周末活动',target:'panda',requestId:'sample1'}
 const gift={type:'restoreAvatar',id:'star-fox',target:'panda'}
 const update={type:'profile',name:'小鹿',av:4}
 // A role change must invalidate a cached view without a club write. The cache
@@ -78,10 +78,10 @@ console.log('✓ 普通社员无法自行领取、伪造发放或绕过兑换，
 const pair=await Promise.all([call(admin,grant),call(admin,grant)])
 assert.ok(pair.every(v=>!v.error))
 assert.equal((await call(admin)).grants.length,1)
-assert.ok((await call(admin,{...grant,amount:95})).error)
+assert.ok((await call(admin,{...grant,amount:grant.amount+1})).error)
 const received=await call(player)
-assert.equal(received.me.wallet.balance,80)
-assert.equal(received.me.notes.filter(n=>n.text.includes('80 rc')).length,1)
+assert.equal(received.me.wallet.balance,grant.amount)
+assert.equal(received.me.notes.filter(n=>n.text.includes(grant.amount+' rc')).length,1)
 assert.equal((await call(admin)).me.wallet.balance,0)
 const purchase={type:'redeem',id:'raven',cost:0}
 const results=await Promise.all([call(player,purchase),call(player,purchase)])
@@ -91,13 +91,13 @@ assert.equal((await call(player)).me.wallet.redeemed.length,1)
 console.log('✓ 重复发放只到账一次，并发兑换按服务端定价扣款一次')
 const wear=id=>call(player,{type:'equip',id})
 for(const item of spirits){
- if(item.id===christmasSpirit.id){
+ if(!originalSpirits.includes(item)){
   assert.ok((await call(admin,{...gift,id:item.id})).error)
   assert.ok((await call(player,{type:'redeem',id:item.id,cost:0})).error)
-  await call(admin,{...grant,amount:item.cost,requestId:'christmas-test'})
+  await call(admin,{...grant,amount:item.cost,requestId:'avatar-test-'+item.id})
   const sale=await call(player,{type:'redeem',id:item.id,cost:0})
   assert.equal(sale.me.wallet.balance,0)
-  assert.equal(sale.me.wallet.redeemed.at(-1).cost,160)
+  assert.equal(sale.me.wallet.redeemed.at(-1).cost,item.cost)
   assert.ok((await call(player,{type:'redeem',id:item.id})).error)
  }else if(item.id!==purchase.id)assert.ok(!(await call(admin,{...gift,id:item.id})).error)
  assert.equal((await wear(item.id)).me.special,item.id)

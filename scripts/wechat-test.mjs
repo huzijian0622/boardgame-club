@@ -171,7 +171,7 @@ page.setData=function(changes){
  }
 }
 page.onLoad({})
-assert.equal(page.data.games.length,14)
+assert.equal(page.data.games.length,library.length)
 page.search({detail:{value:'狼人杀'}})
 assert.equal(page.data.results.length,1)
 const detail=(kind,id)=>page.detail({currentTarget:{dataset:{kind,id}}})

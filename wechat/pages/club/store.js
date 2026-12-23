@@ -1,10 +1,12 @@
 const {avatar,moment,baseFaces}=require('./model')
+const {catalogFor}=require('./content')
 const toast=title=>wx.showToast({title,icon:'none'})
 const clean=()=>({manageTab:0,target:null,amount:'',reason:'',choice:null,review:null,received:false,memberSearch:'',members:[],grants:[]})
 const initial={...clean(),baseFaces,kind:'珍藏头像',kinds:['珍藏头像','全部奖品','折扣券','周边','桌游'],
  trying:false,help:false,celebrate:false,profile:null,amounts:[40,80,160,300],manageTabs:['发放 rc','补录头像','发放记录']}
 function directory(state,query){
- const members=state.members.map(m=>({...avatar(m),id:m.id,last:m.id.slice(-6),label:m.name+(m.self?'（我）':'')}))
+ const catalog=catalogFor(state)
+ const members=state.members.map(m=>({...avatar(m,catalog),id:m.id,last:m.id.slice(-6),label:m.name+(m.self?'（我）':'')}))
  return {members:members.filter(x=>x.last.includes(query.trim())||x.label.toLowerCase().includes(query.trim().toLowerCase())),
   grants:state.grants.map(g=>({...g,when:moment(g.at)}))}
 }
@@ -41,7 +43,7 @@ const methods={
  async purchase(){
   if(this.data.busy||this.data.panel!=='purchase')return
   const {purchase:p}=this.data
-  if(await this.sync({type:'redeem',id:p.id})){
+  if(await this.sync({type:'redeem',id:p.id,expectedCost:p.cost})){
    this.close()
    this.setData({celebrate:!!p.face})
    toast(p.face?'兑换成功，点击立即佩戴':'兑换成功，可在「我的兑换」查看')
@@ -53,7 +55,7 @@ const methods={
  chooseFace(e){
   const {av,id}=e.currentTarget.dataset
   const p=this.data.profile
-  this.setData({profile:avatar({name:p.name,av:id?p.av:Number(av),special:id})})
+  this.setData({profile:avatar({name:p.name,av:id?p.av:Number(av),special:id},catalogFor(this.state))})
  },
  nickname(e){this.setData({profile:{...this.data.profile,name:e.detail.value}})},
  async saveProfile(){

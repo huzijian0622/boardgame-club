@@ -1,18 +1,18 @@
 <import src="templates.wxml"/>
 <block wx:if="{{panel==='purchase' && purchase}}">
  <view class="verify">
-  <template wx:if="{{purchase.face}}" is="face" data="{{person:purchase.face}}"/>
+  <template wx:if="{{purchase.face}}" is="face" data="{{media:media,person:purchase.face}}"/>
   <view class="title">{{purchase.name}}</view><view class="intro">{{purchase.desc}}</view>
   <view class="gold">消耗 {{purchase.cost}} rc · 兑换后剩余 {{balance-purchase.cost}} rc</view>
   <view class="row buttons"><button class="soft" bindtap="close" disabled="{{busy}}">取消</button><button class="primary spacer" bindtap="purchase" disabled="{{busy||balance<purchase.cost}}">确认兑换</button></view>
  </view>
 </block>
 <block wx:if="{{panel==='profile'}}">
- <view class="row identity"><template is="face" data="{{person:profile}}"/><input class="field spacer" value="{{profile.name}}" maxlength="12" placeholder="小组昵称" placeholder-class="placeholder" bindinput="nickname"/></view>
+ <view class="row identity"><template is="face" data="{{media:media,person:profile}}"/><input class="field spacer" value="{{profile.name}}" maxlength="12" placeholder="小组昵称" placeholder-class="placeholder" bindinput="nickname"/></view>
  <view class="small">基础头像</view>
- <view class="picks"><view class="pick {{!profile.special&&index===profile.av?'chosen':''}}" wx:for="{{baseFaces}}" wx:key="av" data-av="{{index}}" bindtap="chooseFace"><template is="face" data="{{person:item}}"/></view></view>
+ <view class="picks"><view class="pick {{!profile.special&&index===profile.av?'chosen':''}}" wx:for="{{baseFaces}}" wx:key="av" data-av="{{index}}" bindtap="chooseFace"><template is="face" data="{{media:media,person:item}}"/></view></view>
  <view class="row"><view class="small">我的珍藏</view><button class="quiet" bindtap="nav" data-tab="5">去商城 ›</button></view>
- <view class="picks" wx:if="{{collection.length}}"><view class="pick {{item.id===profile.special?'chosen':''}}" wx:for="{{collection}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseFace"><template is="face" data="{{person:item.face}}"/></view></view>
+ <view class="picks" wx:if="{{collection.length}}"><view class="pick {{item.id===profile.special?'chosen':''}}" wx:for="{{collection}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseFace"><template is="face" data="{{media:media,person:item.face}}"/></view></view>
  <view wx:else class="small">已兑换的珍藏头像将在这里展示。</view>
  <button class="primary gap" bindtap="saveProfile" disabled="{{busy}}">保存修改</button>
  <button class="textBtn" wx:if="{{viaMail&&canClear}}" bindtap="clearSamples">清除示例场次</button>

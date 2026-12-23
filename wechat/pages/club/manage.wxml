@@ -1,6 +1,6 @@
 <import src="templates.wxml"/>
 <view wx:if="{{review}}" class="verify">
- <template is="face" data="{{person:target}}"/>
+ <template is="face" data="{{media:media,person:target}}"/>
  <view class="title">{{received?(manageTab?'头像已补录':'发放成功'):(manageTab?'确认补录头像？':'确认发放 rc？')}}</view>
  <view class="intro">{{target.label}} · #{{target.last}}</view>
  <view class="title gold">{{manageTab?choice.name:'+'+review.amount+' rc'}}</view>
@@ -26,7 +26,7 @@
   <scroll-view scroll-y class="directory">
    <view class="small" wx:if="{{!members.length}}">没有匹配的社员</view>
    <view class="personPick row {{target.id===item.id?'chosen':''}}" wx:for="{{members}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseMember">
-    <template is="face" data="{{person:item}}"/><text class="spacer clip">{{item.label}}</text><text class="small">#{{item.last}}</text>
+    <template is="face" data="{{media:media,person:item}}"/><text class="spacer clip">{{item.label}}</text><text class="small">#{{item.last}}</text>
    </view>
   </scroll-view>
   <block wx:if="{{!manageTab}}">
@@ -39,7 +39,7 @@
    <view class="intro">选择旧版已兑换的头像</view>
    <view class="legacy">
     <block wx:for="{{gallery}}" wx:key="id"><view wx:if="{{!item.art}}" class="pick {{choice.id===item.id?'chosen':''}}" data-id="{{item.id}}" bindtap="chooseLegacy">
-     <template is="face" data="{{person:item.face}}"/>{{item.name}}
+     <template is="face" data="{{media:media,person:item.face}}"/>{{item.name}}
     </view></block>
    </view>
   </block>
