@@ -9,17 +9,23 @@ const site='https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.co
 Page({
  data:{
   tabs:['大厅','仓库','我的'],tab:0,cats,cat:0,search:'',results:[],demo:false,busy:false,
+  email:'',otp:'',sent:false,seconds:0,viaMail:false,authBusy:'',
   status:'guest',error:'',panel:'',code:'',checkCode:'',pendingUntil:'',selected:null,
   games:[],events:[],mine:[],subs:[],notes:[],self:null,balance:0,form:{},caps:[]
  },
- onLoad(options){
+ async onLoad(options){
   this.target=/^[a-zA-Z0-9-]{1,90}$/.test(options.event||'')?options.event:''
   this.setData({demo:app.demo})
   if(app.demo){this.render(demo.sample());return}
   this.render(empty())
-  if(wx.getStorageSync('club.wechat.signedIn'))this.login()
+  this.setData({busy:true})
+  const saved=!app.mismatch&&await app.email.restore()
+  if(this.disposed)return
+  this.setData({busy:false,viaMail:saved})
+  if(saved||wx.getStorageSync('club.wechat.signedIn'))return this.sync()
  },
  onShow(){
+  this.countdown()
   if(!app.demo&&['active','pending'].includes(this.data.status)&&!this.data.busy)this.sync()
   if(!app.demo){
    clearInterval(this.timer)
@@ -29,8 +35,8 @@ Page({
    },6000)
   }
  },
- onHide(){clearInterval(this.timer)},
- onUnload(){clearInterval(this.timer);this.disposed=true},
+ onHide(){clearInterval(this.timer);clearInterval(this.clock)},
+ onUnload(){clearInterval(this.timer);clearInterval(this.clock);this.disposed=true},
  async onPullDownRefresh(){
   try{if(!app.demo&&this.data.status!=='guest')await this.sync()}
   finally{wx.stopPullDownRefresh()}
@@ -70,7 +76,7 @@ Page({
    if(result.unchanged){this.lastRead=Date.now();return true}
    if(!app.demo){
     this.cache=result.me?{rev:result.rev,viewer:result.viewer}:undefined
-    if(result.me)wx.setStorageSync('club.wechat.signedIn',true)
+    if(result.me&&!app.email.active())wx.setStorageSync('club.wechat.signedIn',true)
     else wx.removeStorageSync('club.wechat.signedIn')
    }
    this.render(result.me?result:{...empty(),...result})
@@ -78,20 +84,97 @@ Page({
   }catch(e){
    if(!this.disposed){
     const message=e.message||'未能连接，请稍后重试'
+    if(e.kind==='expired'||e.kind==='member'){
+     this.cache=undefined
+     this.render(empty())
+     this.setData({viaMail:false,tab:2,otp:'',sent:false})
+    }
     this.setData({error:message})
     if(action)toast(message)
    }
    return false
   }finally{if(!this.disposed)this.setData({busy:false})}
  },
- login(){if(!app.demo)this.sync()},
+ showEmail(){
+  if(this.data.busy||app.demo)return
+  if(!this.data.self)this.setData({status:'guest',tab:2,error:'',code:'',checkCode:''})
+  wx.pageScrollTo({scrollTop:0,duration:150})
+ },
+ inputEmail(e){this.setData({email:e.detail.value,error:''})},
+ inputOtp(e){
+  const otp=e.detail.value.replace(/\D/g,'').slice(0,10)
+  this.setData({otp,error:''})
+  return otp
+ },
+ countdown(){
+  clearInterval(this.clock)
+  if(!this.resendAt)return
+  const tick=()=>{
+   const seconds=Math.max(0,Math.ceil((this.resendAt-Date.now())/1000))
+   if(!this.disposed)this.setData({seconds})
+   if(!seconds)clearInterval(this.clock)
+  }
+  tick()
+  if(this.data.seconds)this.clock=setInterval(tick,1000)
+ },
+ changeEmail(){
+  if(this.data.busy)return
+  app.email.reset()
+  this.setData({otp:'',sent:false,error:''})
+ },
+ async sendOtp(){
+  if(this.data.busy||this.data.seconds||app.demo)return
+  if(app.mismatch)return this.setData({error:'请核对小程序 AppID'})
+  const email=this.data.email.trim()
+  this.setData({busy:true,authBusy:'send',error:''})
+  try{
+   await app.email.send(email)
+   if(this.disposed)return
+   this.resendAt=Date.now()+60000
+   this.setData({email,sent:true,otp:''})
+   this.countdown()
+  }catch(e){if(!this.disposed)this.setData({error:e.message})}
+  finally{if(!this.disposed)this.setData({busy:false,authBusy:''})}
+ },
+ async enterEmail(){
+  if(this.data.busy||app.demo||app.mismatch)return
+  if(!app.email.active()){
+   if(!this.data.sent)return this.sendOtp()
+   this.setData({busy:true,authBusy:'verify',error:''})
+   try{
+    await app.email.verify(this.data.otp)
+    if(this.disposed)return
+    wx.removeStorageSync('club.wechat.signedIn')
+    this.cache=undefined
+    clearInterval(this.clock)
+    this.resendAt=0
+    this.setData({viaMail:true,otp:'',sent:false,email:'',seconds:0})
+   }catch(e){
+    if(!this.disposed)this.setData({error:e.message,otp:''})
+    return
+   }finally{if(!this.disposed)this.setData({busy:false,authBusy:''})}
+  }
+  if(await this.sync()){
+   this.setData({tab:0})
+   wx.pageScrollTo({scrollTop:0,duration:120})
+  }
+ },
+ login(){
+  if(app.demo||this.data.busy)return
+  if(!this.data.self&&app.email.active())return this.enterEmail()
+  if(!this.data.self)this.changeEmail()
+  return this.sync()
+ },
  logout(){
   if(this.data.busy)return
+  app.email.logout()
   wx.removeStorageSync('club.wechat.signedIn')
+  clearInterval(this.clock)
+  this.resendAt=0
   this.target=''
   this.cache=undefined
   this.render(empty())
-  this.setData({tab:2,search:'',cat:0})
+  this.setData({tab:2,search:'',cat:0,viaMail:false,email:'',otp:'',sent:false,seconds:0})
   this.filter()
  },
  inputCode(e){this.setData({code:e.detail.value})},

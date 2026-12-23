@@ -24,9 +24,9 @@
     <view class="row hit account" bindtap="nav" data-tab="2" wx:if="{{self}}">
       <text class="lime">{{balance}} rc</text><template is="face" data="{{person:self}}"/>
     </view>
-    <button wx:else class="pill" bindtap="login" disabled="{{busy}}">微信登录</button>
+    <button wx:elif="{{tab!==2}}" class="pill" bindtap="showEmail" disabled="{{busy}}">社员登录</button>
   </view>
-  <view wx:if="{{error}}" class="error">{{error}}<text class="retry" bindtap="login">刷新</text></view>
+  <view wx:if="{{error}}" class="error">{{error}}<text wx:if="{{self}}" class="retry" bindtap="login">刷新</text></view>
 
   <block wx:if="{{tab===0}}">
     <view class="hero">
@@ -38,8 +38,8 @@
     <view class="row heading">近期组局<text class="muted">{{events.length}} 场</text></view>
     <view wx:if="{{!self}}" class="box">
       <view class="title">找到你的桌游搭子</view>
-      <view class="intro">微信登录并关联已有社员，即可查看真实场次。也可以先去仓库挑一款游戏。</view>
-      <button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信登录</button>
+      <view class="intro">用网页版的社员邮箱登录，查看近期组局和你的预约。</view>
+      <button class="primary" bindtap="showEmail" disabled="{{busy}}">邮箱验证码登录</button>
       <button class="textBtn" data-tab="1" bindtap="nav">浏览桌游仓库  ›</button>
     </view>
     <view class="box intro" wx:elif="{{!events.length}}">还没有即将开始的组局，快来发起第一局吧。</view>
@@ -64,7 +64,7 @@
 
   <block wx:else>
     <view class="box" wx:if="{{!self}}">
-      <view class="title">关联我的桌游社</view>
+      <view wx:if="{{status!=='guest'}}" class="title">关联我的桌游社</view>
       <block wx:if="{{status==='pending'}}">
         <view class="intro">请在已登录的桌游社网页中核对下方号码，点击「号码一致，确认绑定」。</view>
         <view class="number">{{checkCode}}</view>
@@ -79,14 +79,40 @@
         <input class="field" value="{{code}}" bindinput="inputCode" maxlength="24" placeholder="16 位绑定码" placeholder-class="placeholder"/>
         <button class="primary gap" bindtap="claim" disabled="{{busy || !code}}">核对账号</button>
       </block>
-      <block wx:else>
-        <view class="intro">首次使用需在网页确认，之后可用微信登录。仅使用当前小程序的微信身份来关联你的账号。</view>
-        <button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信登录</button>
+      <block wx:elif="{{viaMail}}">
+        <view class="title">回到桌游社</view>
+        <view class="intro">邮箱已验证，可以直接连接共享大厅。</view>
+        <button class="primary" bindtap="enterEmail" loading="{{busy}}" disabled="{{busy}}">连接共享大厅</button>
+        <button class="textBtn" bindtap="logout" disabled="{{busy}}">换个邮箱</button>
       </block>
+      <block wx:else>
+        <view class="row">
+          <view class="title">{{sent?'查收验证码':'社员登录'}}</view>
+          <view class="envelope"></view>
+        </view>
+        <block wx:if="{{sent}}">
+          <view class="intro">验证码已发送至<view class="destination">{{email}}</view></view>
+          <input class="field otp" value="{{otp}}" type="number" maxlength="10" focus="{{true}}" adjust-position="{{true}}" cursor-spacing="90" bindinput="inputOtp" bindconfirm="enterEmail" confirm-type="done" placeholder="邮箱验证码" placeholder-class="placeholder" disabled="{{busy}}"/>
+          <button class="primary" disabled="{{busy || !(otp.length>=4)}}" loading="{{authBusy==='verify'}}" bindtap="enterEmail">进入共享大厅</button>
+          <view class="row">
+            <button class="textBtn" bindtap="changeEmail" disabled="{{busy}}">换个邮箱</button>
+            <button class="textBtn" bindtap="sendOtp" loading="{{authBusy==='send'}}" disabled="{{busy || seconds>0}}">{{seconds?seconds+' 秒后重发':'重新发送'}}</button>
+          </view>
+          <view class="small">没收到邮件？请检查垃圾邮件，使用最近一次收到的验证码。</view>
+        </block>
+        <block wx:else>
+          <view class="intro">用网页版的邮箱登录，继续使用原来的头像、rc 和预约记录。</view>
+          <input class="field" value="{{email}}" maxlength="254" bindinput="inputEmail" bindconfirm="sendOtp" confirm-type="send" cursor-spacing="90" placeholder="输入你的社员邮箱" placeholder-class="placeholder" disabled="{{busy}}"/>
+          <button class="primary" bindtap="sendOtp" loading="{{authBusy==='send'}}" disabled="{{busy || seconds>0}}">{{seconds?seconds+' 秒后可发送':'获取验证码'}}</button>
+          <button class="textBtn" bindtap="login" disabled="{{busy}}">使用微信登录</button>
+          <view class="small signup" bindtap="copySite">还不是社员？<text class="lime">复制网页版地址去注册  ›</text></view>
+        </block>
+      </block>
+      <button wx:if="{{status!=='guest'}}" class="textBtn" bindtap="showEmail" disabled="{{busy}}">改用邮箱验证码登录</button>
     </view>
     <block wx:else>
       <view class="profile box row">
-        <template is="face" data="{{person:self}}"/><view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{demo?'仅本次体验有效':'已关联网页版社员'}}</view></view>
+        <template is="face" data="{{person:self}}"/><view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{demo?'仅本次体验有效':viaMail?'邮箱登录':'微信已关联'}}</view></view>
         <text class="balance">{{balance}} rc</text>
       </view>
       <view class="heading row">我的预约<text class="muted">{{mine.length}} 场</text></view>
@@ -104,7 +130,7 @@
         <view wx:for="{{notes}}" wx:key="index" class="note"><text class="lime" wx:if="{{item.unread}}">● </text>{{item.text}}<view class="small">{{item.when}}</view></view>
       </view>
       <block wx:if="{{!demo}}">
-        <view class="intro">可在网页版「个人设置」解除绑定。退出只会清除本次登录。</view>
+        <view class="intro">{{viaMail?'邮箱登录不会自动绑定微信。':'可在网页版「个人设置」解除绑定。'}}退出只会清除本次登录。</view>
         <button class="soft" bindtap="logout" disabled="{{busy}}">退出登录</button>
       </block>
     </block>

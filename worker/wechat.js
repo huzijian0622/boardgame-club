@@ -7,6 +7,7 @@ const ttl=5*60*1000
 const check=(test,message)=>{if(!test)throw new Rule(message)}
 const webOps=['wx.begin','wx.confirm','wx.cancel','wx.unlink']
 const miniOps=['create','join','leave','cancel','sub','read']
+export const allowedInMini=action=>!action||miniOps.includes(action.type)
 export const configured=id=>/^wx[a-f0-9]{16}$/.test(id)
 
 // Only the trusted function runtime provides this context. There is no HTTP
@@ -59,7 +60,7 @@ export function resolveMini(state,key,action,now){
  const members=Object.entries(state.members)
  const found=members.find(([,m])=>m.wechatKey===key)
  if(found){
-  check(!action||miniOps.includes(action.type),'请在网页版管理账号和商城')
+  check(allowedInMini(action),'请在网页版管理账号和商城')
   return {uid:found[0]}
  }
  const pending=members.find(([,m])=>m.wechatTicket?.key===key&&m.wechatTicket.expires>now)

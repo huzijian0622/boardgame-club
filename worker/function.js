@@ -45,13 +45,14 @@ export async function main(event,context){
 
   let uid,admin=false,reason='AUTH_MISSING',miniKey=null,canLink=false
   const fromWechat=event?.channel==='wechat'
-  if(event?.memberProof&&!fromWechat){
-   // A verified H5 request does not require a WeChat or SCF identity.
+  const miniEmail=event?.channel==='mini-email'
+  if(miniEmail||(event?.memberProof&&!fromWechat)){
+   // Email clients must prove their CloudBase identity, even with a runtime UID.
    stage='IDENTITY_SERVICE'
    const identity=await memberIdentity(event.memberProof,profiles,code=>{reason=code;return null})
    uid=identity?.uid
-   admin=identity?.admin===true
-   canLink=!!uid&&configured(wechat.appId)
+   admin=!miniEmail&&identity?.admin===true
+   canLink=!miniEmail&&!!uid&&configured(wechat.appId)
   }else{
    stage='AUTH_CONTEXT'
    const runtime=runtimeIdentity(context)
@@ -107,7 +108,7 @@ export async function main(event,context){
    }
   }
   const input=miniKey&&event?.action?.type==='wx.login'?{}:event
-  return await shared(store,{uid,admin,miniKey,canLink},input)
+  return await shared(store,{uid,admin,miniKey,canLink,miniEmail},input)
  }catch(e){
   const code=/MISSING_CREDENTIALS|INVALID_CREDENTIALS|missing secretId/i.test(String(e.code)+' '+e.message)?'DB_CONFIG':stage
   console.error('boardclubV2',code)

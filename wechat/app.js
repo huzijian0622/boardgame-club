@@ -1,4 +1,5 @@
 const settings=require('./settings')
+const emailClient=require('./email')
 const env='insufficient-quail-d2c4637511257'
 
 // DevTools often reports -1 at the top level. Look for the SDK's more
@@ -13,8 +14,8 @@ function cloudFailure(e){
  const code=numbers.find(v=>v!=='-1'&&v!=='0')||numbers[0]||'WX_CALL'
  let tip='微信云调用失败，请检查开发者工具的云开发日志'
  if(/invalid env|env[_ -]?(?:not[_ -]?found|invalid)|环境不存在|环境无效|environment.*not found/i.test(details))
-  tip='找不到云环境，请核对小程序关联的腾讯云账号和环境 ID'
- else if(/permission|unauthori[sz]ed|access denied|forbidden|无权限|权限不足|未授权|无权访问/i.test(details))
+  tip='微信未找到云环境，请改用社员邮箱登录'
+ else if(code==='-601034'||/permission|unauthori[sz]ed|access denied|forbidden|无权限|权限不足|未授权|无权访问/i.test(details))
   tip='微信云调用被拒绝，请检查账号关联和云函数调用权限'
  else if(/function[_ -]?not[_ -]?found|function.*does not exist|云函数不存在/i.test(details))
   tip='当前环境找不到 boardclubV2 云函数'
@@ -31,14 +32,20 @@ App({
     try{appId=wx.getAccountInfoSync().miniProgram.appId}catch(_){}
     this.demo=!settings.appId
     this.mismatch=!this.demo&&appId!==settings.appId
-    if(!this.demo&&!this.mismatch&&wx.cloud)wx.cloud.init({env,traceUser:false})
+    this.email=emailClient(env)
+    this.nativeReady=false
   },
   async request(action,revision){
     if(this.demo)throw Error('当前是本地体验模式')
     if(this.mismatch)throw Error('小程序 AppID 不匹配，请联系社长')
+    if(this.email.active())return this.email.sync(action,revision)
     if(!wx.cloud)throw Error('请升级微信后再试')
     let result
     try{
+      if(!this.nativeReady){
+        wx.cloud.init({env,traceUser:false})
+        this.nativeReady=true
+      }
       const data={channel:'wechat'}
       if(action)data.action=action
       else if(revision)data.revision=revision
