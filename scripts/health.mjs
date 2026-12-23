@@ -29,3 +29,17 @@ if(settings.appId){
   console.log('WeChat environment metadata UNAVAILABLE')
  }
 }
+
+// Account association and enabling an OpenID identity provider are separate.
+// Do not print provider records or errors (which can include configuration).
+if(settings.appId){
+ try{
+  const {Data}=await api.env.getProviders()
+  const match=Data?.find(p=>p.Id===settings.appId||p.Config?.ClientId===settings.appId)
+  const state=!match?'NOT_LISTED':String(match.On).toUpperCase()!=='TRUE'?'DISABLED':
+   match.Id!==settings.appId?'CHECK_PROVIDER_ID':String(match.AutoSignUpWithProviderUser).toUpperCase()==='FALSE'?'LOGIN_ONLY':'ENABLED'
+  console.log('CloudBase WeChat login provider',state)
+ }catch{
+  console.log('CloudBase WeChat login provider UNAVAILABLE')
+ }
+}
