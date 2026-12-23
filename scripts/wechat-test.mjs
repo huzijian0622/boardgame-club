@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
+import {fileURLToPath} from 'node:url'
 import {shared} from '../worker/shared.js'
 import {wechatKey} from '../worker/wechat.js'
 import {library} from '../src/data.js'
@@ -103,7 +104,8 @@ if(configured){
  globalThis.wx.getAccountInfoSync=()=>({miniProgram:{appId:configured}})
  globalThis.wx.cloud={
   init(opts){assert.equal(opts.env,'insufficient-quail-d2c4637511257')},
-  callFunction:async({data,name})=>{
+  callFunction:async({data,name,config})=>{
+   assert.equal(config.env,'insufficient-quail-d2c4637511257')
    assert.equal(name,'boardclubV2')
    assert.deepEqual(data,login)
    return {result:await main(data,runtime(configured))}
@@ -112,6 +114,45 @@ if(configured){
  app.onLaunch()
  assert.equal((await app.request()).status,'unbound')
  assert.equal(called,1)
+ const call=wx.cloud.callFunction
+ wx.cloud.callFunction=async()=>{throw {errCode:-1,errMsg:'cloud.callFunction:fail Error: errCode: -123456 | permission denied private-value'}}
+ await assert.rejects(app.request(),e=>e.message.includes('调用被拒绝')&&e.message.includes('-123456')&&!e.message.includes('private-value'))
+ wx.cloud.callFunction=async()=>{throw {errCode:-1,errMsg:'timeout'}}
+ await assert.rejects(app.request(),/超时/)
+ wx.cloud.callFunction=async()=>({result:'{"status":"unbound"}'})
+ assert.equal((await app.request()).status,'unbound')
+ wx.cloud.callFunction=call
+ const identity={WX_APPID:configured,WX_OPENID:'test-openid'}
+ for(const context of [
+  {environment:identity},{environ:identity},{environ:JSON.stringify(identity)},
+  {environ:'WX_APPID='+configured+';WX_OPENID=test-openid'}
+ ]){
+  assert.deepEqual(await main(login,context),{status:'unbound'})
+ }
+ assert.equal(called,5)
+ for(const context of [{environment:'invalid'},{environment:'{bad json'},{environment:{WX_APPID:configured}},{environment:[]}]){
+  assert.equal((await main({...login,...identity,context:{environment:identity}},context)).code,'WX_ORIGIN')
+ }
+ assert.equal(called,5)
+ // H5 must verify its bearer proof even if the platform context is malformed.
+ const row={rev:1,payload:JSON.stringify(original)}
+ let authReads=0
+ globalThis.fetch=async(url,opts)=>{
+  if(new URL(url).pathname.startsWith('/auth/')){
+   authReads++
+   assert.equal(opts.headers.Authorization,'Bearer mock-web-proof')
+   return {ok:true,json:async()=>({sub:'a',email:'member@example.org'})}
+  }
+  assert.equal(opts.method,'GET')
+  return {ok:true,json:async()=>({list:[row]})}
+ }
+ for(const ctx of [{environment:identity},{environment:'bad'},{environ:{}},undefined]){
+  const webView=await main({memberProof:'mock-web-proof',admin:true,uid:'b'},ctx)
+  assert.equal(webView.me?.name,'社员A')
+  assert.equal(webView.me.admin,false)
+  assert.equal(webView.me.wechat.status,'idle')
+ }
+ assert.equal(authReads,4)
  globalThis.fetch=originalFetch
  if(previousKey===undefined)delete process.env.CLOUDBASE_APIKEY
  else process.env.CLOUDBASE_APIKEY=previousKey
@@ -146,4 +187,4 @@ await page.submit()
 assert.equal(page.data.mine.length,2)
 assert.ok(page.data.mine.some(e=>e.place==='桌游馆'&&e.index===0))
 console.log('PASS native preview, search, waitlist, subscription and create')
-process.exit(0)
+if(fileURLToPath(import.meta.url)===process.argv[1])process.exit(0)

@@ -18,17 +18,35 @@ const profiles=new Auth({env,clientId:env,request:async(path,options)=>{
  return data
 }})
 
+// Depending on the runtime CloudBase supplies a parsed object, JSON text,
+// or the legacy semicolon-delimited environ. Only the platform's second
+// argument and its SDK-injected identity are trusted, never the event body.
+function runtimeIdentity(context){
+ const raw=context?.environment||context?.environ
+ if(!raw)return sdk.getCloudbaseContext()
+ let fields=raw
+ if(typeof raw==='string'){
+  if(raw.trimStart().startsWith('{')){
+   try{fields=JSON.parse(raw)}catch{return {}}
+  }else if(/^[A-Za-z_][A-Za-z0-9_]*=/.test(raw)){
+   return sdk.getCloudbaseContext({environ:raw})
+  }else return {}
+ }
+ if(!fields||typeof fields!=='object'||Array.isArray(fields))return {}
+ // Never combine partial identifiers from two sources.
+ if(['WX_OPENID','WX_APPID','TCB_UUID','TCB_ISANONYMOUS_USER','LOGINTYPE'].some(key=>Object.hasOwn(fields,key)))return fields
+ return sdk.getCloudbaseContext()
+}
+
 export async function main(event,context){
  // The invocation context is supplied by CloudBase. Never accept identities from event data.
  let stage='INIT'
  try{
 
   let uid,admin=false,reason='AUTH_MISSING',miniKey=null,canLink=false
-  const runtime=sdk.getCloudbaseContext(context?.environment||context?.environ?context:undefined)
-  if(event?.channel==='wechat'||runtime.WX_OPENID&&!event?.memberProof){
-   miniKey=wechatKey(runtime,wechat.appId)
-   if(!miniKey||event?.memberProof)return {code:'WX_ORIGIN',error:'微信身份未确认，请检查小程序 AppID 和云环境关联。'}
-  }else if(event?.memberProof){
+  const fromWechat=event?.channel==='wechat'
+  if(event?.memberProof&&!fromWechat){
+   // A verified H5 request does not require a WeChat or SCF identity.
    stage='IDENTITY_SERVICE'
    const identity=await memberIdentity(event.memberProof,profiles,code=>{reason=code;return null})
    uid=identity?.uid
@@ -36,8 +54,16 @@ export async function main(event,context){
    canLink=!!uid&&configured(wechat.appId)
   }else{
    stage='AUTH_CONTEXT'
-   if(String(runtime.TCB_ISANONYMOUS_USER)==='true'||runtime.LOGINTYPE==='ANONYMOUS')reason='AUTH_GUEST'
-   else uid=runtime.TCB_UUID
+   const runtime=runtimeIdentity(context)
+   if(fromWechat||runtime.WX_OPENID||runtime.WX_APPID){
+    miniKey=wechatKey(runtime,wechat.appId)
+    if(!miniKey||event?.memberProof){
+     console.warn('boardclubV2 native login rejected',!runtime.WX_APPID?'NO_APPID':!runtime.WX_OPENID?'NO_OPENID':'ORIGIN')
+     return {code:'WX_ORIGIN',error:'微信身份未确认，请检查小程序 AppID 和云环境关联。（WX_ORIGIN）'}
+    }
+    if(event?.action?.type==='wx.login')console.info('boardclubV2 native login accepted')
+   }else if(String(runtime.TCB_ISANONYMOUS_USER)==='true'||runtime.LOGINTYPE==='ANONYMOUS')reason='AUTH_GUEST'
+   else if(typeof runtime.TCB_UUID==='string')uid=runtime.TCB_UUID
   }
   if(!uid&&!miniKey){
    console.warn('boardclubV2 identity',reason)

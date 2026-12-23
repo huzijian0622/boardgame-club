@@ -82,4 +82,5 @@ assert.equal(await memberIdentity('test',profile({email:'test@example.com'}),rea
 assert.equal(await memberIdentity('test',expired,reason=>reason),'AUTH_EXPIRED')
 console.log('Identity fallback checks passed')
 await import('./rc-test.mjs')
+await import('./wechat-test.mjs')
 process.exit(0)

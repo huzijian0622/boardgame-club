@@ -1,5 +1,30 @@
 const settings=require('./settings')
 const env='insufficient-quail-d2c4637511257'
+
+// DevTools often reports -1 at the top level. Look for the SDK's more
+// specific error without displaying request payloads, credentials or IDs.
+function cloudFailure(e){
+ const details=[e?.errMsg,e?.message,e?.cause?.errMsg,e?.cause?.message].filter(v=>typeof v==='string').join(' ')
+ const codes=[e?.errCode,e?.code,e?.cause?.errCode]
+ const pattern=/\b(?:errCode|errorCode|code)["']?\s*[:=]\s*["']?(-?\d{1,9})\b/ig
+ let match
+ while((match=pattern.exec(details)))codes.push(match[1])
+ const numbers=codes.map(String).filter(v=>/^-?\d{1,9}$/.test(v))
+ const code=numbers.find(v=>v!=='-1'&&v!=='0')||numbers[0]||'WX_CALL'
+ let tip='微信云调用失败，请检查开发者工具的云开发日志'
+ if(/invalid env|env[_ -]?(?:not[_ -]?found|invalid)|环境不存在|环境无效|environment.*not found/i.test(details))
+  tip='找不到云环境，请核对小程序关联的腾讯云账号和环境 ID'
+ else if(/permission|unauthori[sz]ed|access denied|forbidden|无权限|权限不足|未授权|无权访问/i.test(details))
+  tip='微信云调用被拒绝，请检查账号关联和云函数调用权限'
+ else if(/function[_ -]?not[_ -]?found|function.*does not exist|云函数不存在/i.test(details))
+  tip='当前环境找不到 boardclubV2 云函数'
+ else if(/timeout|timed out|超时|network|网络|ENOTFOUND|connection reset/i.test(details))
+  tip='微信云请求超时或网络异常，请检查网络后再刷新'
+ else if(/not init|尚未初始化|未初始化/i.test(details))
+  tip='微信云开发尚未初始化，请重新编译'
+ return new Error(tip+'（'+code+'）')
+}
+
 App({
   onLaunch(){
     let appId=''
@@ -20,11 +45,12 @@ App({
       // An old function must reject the first read instead of enrolling a
       // second user from the runtime's fallback identity.
       else data.action={type:'wx.login'}
-      result=(await wx.cloud.callFunction({name:'boardclubV2',data})).result
+      result=(await wx.cloud.callFunction({name:'boardclubV2',config:{env},data})).result
     }catch(e){
-      const code=String(e?.errCode||'')
-      const hint=/^-?[0-9]{1,9}$/.test(code)?'（'+code+'）':''
-      throw Error('无法连接桌游社，请检查网络和微信公众平台账号关联'+hint)
+      throw cloudFailure(e)
+    }
+    if(typeof result==='string'){
+      try{result=JSON.parse(result)}catch{throw Error('微信云函数返回异常（WX_RESPONSE）')}
     }
     if(!result)throw Error('未收到云端响应')
     if(result.error)throw Error(result.error)
