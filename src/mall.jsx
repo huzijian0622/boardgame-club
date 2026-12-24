@@ -162,7 +162,7 @@ function Rewards({kind,select}){
  if(kind==='我的兑换')return wallet.redeemed.length?<div className="redeemLog">{[...wallet.redeemed].reverse().map((row,i)=>{
   const item=spiritById(row.id),p=item||prizes.find(x=>x.id===row.id)
   return <div key={i}>{item?<Avatar p={{special:row.id}}/>:<Ticket/>}
-   <div><strong>{p?.name||'奖品'}</strong><small>{dateLabel(row.at)} {hm(row.at)} · {row.restored?'管理员补录':(row.cost??p?.cost)+' rc'}</small></div>
+   <div><strong>{p?.name||row.name||'奖品'}</strong><small>{dateLabel(row.at)} {hm(row.at)} · {row.restored?'管理员补录':(row.cost??p?.cost)+' rc'}</small></div>
    {item&&<button className="vInspect" onClick={()=>select(item)}>{row.id===wallet.equipped?'佩戴中':'查看'}<ChevronRight/></button>}
   </div>})}</div>:<Empty icon={Ticket} title="还没有兑换记录" hint="在商城兑换后，可在这里查看你的收藏和奖品。"/>
  return <div className="prizeGrid">{prizes.filter(p=>kind==='全部奖品'||p.kind===kind).map(p=>{

@@ -1,23 +1,22 @@
 import {memo,useEffect,useRef} from 'react'
 import {library} from './data.js'
 
-// A staggered shelf, with Everdell at the optical centre of the artwork.
+// Indices into the active artwork palette, independent of the database IDs.
 const shelves=[
- [ 0,  0,    [2,11,1]],
- [ 1,  0.04, [8,0,5]],
- [-1, -0.37, [10,3,4]],
- [ 2,  0.36, [7,13,6]],
- [-2,  0.21, [12,10,9]],
- [-3, -0.15, [5,8,2]],
- [-4, -0.68, [9,6,4]],
- [-5, -0.4,  [6,1,3]]
+ [ 0,  0,    [2,5,1]],
+ [ 1,  0.04, [6,0,4]],
+ [-1, -0.37, [1,4,3]],
+ [ 2,  0.36, [5,3,2]],
+ [-2,  0.21, [3,6,0]],
+ [-3, -0.15, [4,1,2]],
+ [-4, -0.68, [2,0,5]],
+ [-5, -0.4,  [6,3,4]]
 ]
-const lettering=['Catan','Avalon','Wingspan','Dixit','Splendor','Ark Nova','LAMA','Sherlock Holmes','Terraforming Mars','Hanabi','Ticket to Ride','Everdell','Salem 1692','Werewolf']
 function Sleeve({number,priority}){
  const game=library[number]
- return <div className={'sleeve sleeve-'+number}>
+ return <div className={'sleeve sleeve-'+game.id.slice(1)}>
   <img loading={priority?"eager":"lazy"} src={clubAsset(game.art)} alt="" draggable={false} decoding="async" fetchPriority={priority?'high':'auto'}/>
-  <div className="box-title"><strong>{lettering[number]}</strong><span>{game.name}</span></div>
+  <div className="box-title"><strong>{game.id==='g1'?'Avalon':game.en||game.name}</strong>{game.en&&<span>{game.name}</span>}</div>
  </div>
 }
 export const CoverWall=memo(function CoverWall({lobby}){

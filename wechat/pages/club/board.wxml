@@ -41,7 +41,8 @@
   <template is="favorite" data="{{game:item}}"/>
   <view class="tileText">
    <view class="clip">{{item.name}}</view>
-   <view class="small">{{item.min}}–{{item.max}} 人 · {{item.minutes}} 分钟 · {{item.difficulty}}</view>
+   <view wx:if="{{item.pending}}" class="small">人数、时长和难度待确认</view>
+   <view wx:else class="small">{{item.min}}–{{item.max}} 人 · {{item.minutes}} 分钟 · {{item.difficulty}}</view>
    <view class="tileFoot row"><text>{{item.count?item.count+' 场组局':'暂无组局'}}</text>
     <button class="openBtn" catchtap="create" data-id="{{item.id}}">＋ 组局</button>
    </view>
@@ -54,7 +55,7 @@
    <image class="photo" src="{{media[item.game.art]||item.game.art}}" data-asset="{{item.game.art}}" binderror="imageError" mode="aspectFill" lazy-load/>
    <view class="shade"></view>
    <view class="badge {{item.index>=0&&!item.ended?'saved':''}}">{{item.badge}}</view>
-   <template is="favorite" data="{{game:item.game}}"/>
+   <block wx:if="{{!item.game.archived}}"><template is="favorite" data="{{game:item.game}}"/></block>
    <view class="overlay">
     <view class="title clip">{{item.game.name}}<text class="category">{{item.game.cat}}</text></view>
     <view class="stamp row"><image class="ico" src="/assets/CalendarDays.svg"/>{{item.timeLabel}}–{{item.endTime}} · {{item.duration}} 分钟</view>

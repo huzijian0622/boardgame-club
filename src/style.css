@@ -78,6 +78,8 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 23px}
 .card{background:var(--paper);overflow:hidden;border-radius:17px;cursor:pointer;box-shadow:0 2px 5px #0002,0 0 0 1px #2c394b;transition:box-shadow .27s,transform .27s;animation:rise .36s ease backwards;animation-delay:calc(var(--i)*42ms)}
 @keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.cover>img[alt="箱庭喵喵"],.modalCover img[alt="箱庭喵喵"],
+.cover>img[alt="阿瓦隆"],.modalCover img[alt="阿瓦隆"]{object-position:50% 18%}
 .cover{position:relative;aspect-ratio:2.15;overflow:hidden;background:#222f40}
 .cover>img,.modalCover img{width:100%;height:100%;transition:transform .6s cubic-bezier(.2,.6,.36,1)}
 @media(hover:hover){

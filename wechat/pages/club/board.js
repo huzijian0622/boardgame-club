@@ -11,7 +11,7 @@ const initial={
  times:['全部时间','今天','明天','周末','未来 7 天'],sorts:['默认排序','时长从短到长','难度从低到高','人数从多到少'],
  ranges:['不限','1 小时内','1–2 小时','超 2 小时'],difficulty:['不限','入门','进阶','硬核'],
  schedules:['即将开始','我发起的','历史组局'],covers:library.map(g=>artPath(g.art)),
- labels:library.map(g=>g.en.split(':')[0]),wall:[[2,11,1],[8,0,5],[10,3,4],[7,13,6]],random:false,created:false,
+ labels:library.map(g=>g.en.split(':')[0]||g.name),wall:[[2,5,1],[6,0,4],[1,4,3],[5,3,2]],random:false,created:false,
 }
 const methods={
  filter(){this.setData(filtered(this.data))},
@@ -84,9 +84,9 @@ const methods={
  },
  setGame(g){
   const caps=[]
-  for(let i=Math.max(g.min,2);i<=g.max;i++)caps.push(i)
-  this.setData({selected:g,caps,form:{...this.data.form,cap:g.max,duration:g.minutes},
-   gameIndex:this.data.games.findIndex(item=>item.id===g.id),capIndex:caps.length-1})
+  for(let i=Math.max(g.min||2,2);i<=(g.max||30);i++)caps.push(i)
+  this.setData({selected:g,caps,form:{...this.data.form,cap:g.max||'',duration:g.minutes||''},
+   gameIndex:this.data.games.findIndex(item=>item.id===g.id),capIndex:g.pending?0:caps.length-1})
   this.warnOverlap()
  },
  warnOverlap(){
@@ -105,6 +105,7 @@ const methods={
   const {form,selected}=this.data
   const start=startOf(form),duration=Number(form.duration)
   if(!Number.isFinite(start)||start<=Date.now())return toast('请选择未来的时间')
+  if(!this.data.caps.includes(form.cap))return toast('请选择本场总人数')
   if(!Number.isInteger(duration)||duration<10||duration>720)return toast('请填写 10 到 720 分钟')
   if(!form.place.trim())return toast('请填写见面地点')
   if(await this.sync({type:'create',gid:selected.id,cap:form.cap,start,duration,place:form.place.trim(),note:form.note.trim()})){

@@ -2,7 +2,7 @@
 <block wx:if="{{panel==='event' && selected}}">
  <image class="detailImage" src="{{media[selected.game.art]||selected.game.art}}" data-asset="{{selected.game.art}}" binderror="imageError" mode="aspectFill"/>
  <view class="lime small" wx:if="{{random||created}}">{{random?'随机推荐':'组局已发布'}}</view>
- <view class="row"><view class="title spacer">{{selected.game.name}}</view><button class="quiet" data-kind="game" data-id="{{selected.gid}}" bindtap="detail">游戏介绍 ›</button></view>
+ <view class="row"><view class="title spacer">{{selected.game.name}}</view><text wx:if="{{selected.game.archived}}" class="small">已下架</text><button wx:else class="quiet" data-kind="game" data-id="{{selected.gid}}" bindtap="detail">游戏介绍 ›</button></view>
  <view class="intro">{{selected.timeLabel}}–{{selected.endTime}} · {{selected.duration}} 分钟</view>
  <view class="strong">{{selected.place}}</view>
  <view class="intro">{{selected.note}}</view>
@@ -16,14 +16,14 @@
  <view class="small" wx:if="{{demo||selected.demo}}">体验场次，不会举办线下活动。</view>
  <view class="error" wx:if="{{selected.conflict}}">与《{{selected.conflict}}》的预约时间重叠，请留意安排。</view>
  <view class="intro" wx:if="{{selected.ended}}">本场已开始，预约已截止。</view>
- <view class="row buttons">
+ <view wx:if="{{!selected.game.archived}}" class="row buttons">
   <button class="soft" wx:if="{{random}}" bindtap="lucky">换一局</button>
   <button class="soft" wx:elif="{{!demo}}" open-type="share">邀请朋友</button>
   <button wx:if="{{selected.ended}}" class="primary spacer" bindtap="create">再开一局</button>
   <button wx:elif="{{selected.index>=0 && selected.index<selected.cap && !demo}}" class="primary spacer" bindtap="calendar">加入日历</button>
   <button wx:else class="primary spacer" bindtap="book" disabled="{{busy}}">{{selected.action}}</button>
  </view>
- <view class="row" wx:if="{{!demo}}">
+ <view class="row" wx:if="{{!demo && !selected.game.archived}}">
   <button class="textBtn" bindtap="copyInvite">复制邀请链接</button>
   <button wx:if="{{!selected.ended && selected.index>=0 && selected.index<selected.cap}}" class="quiet danger" bindtap="book" disabled="{{busy}}">{{selected.action}}</button>
  </view>
@@ -32,7 +32,8 @@
  <image class="detailImage" src="{{media[selected.art]||selected.art}}" data-asset="{{selected.art}}" binderror="imageError" mode="aspectFill"/>
  <view class="title">{{selected.name}}</view>
  <view class="small" wx:if="{{selected.en}}">{{selected.en}}</view>
- <view class="small">{{selected.cat}} · {{selected.min}}–{{selected.max}} 人 · {{selected.minutes}} 分钟 · {{selected.difficulty}}</view>
+ <view wx:if="{{selected.pending}}" class="small">{{selected.cat}} · 人数、时长和难度待确认</view>
+ <view wx:else class="small">{{selected.cat}} · {{selected.min}}–{{selected.max}} 人 · {{selected.minutes}} 分钟 · {{selected.difficulty}}</view>
  <view class="intro">{{selected.desc}}</view>
  <view class="subhead">近期组局 · {{selected.count}}</view>
  <view class="small gap" wx:if="{{!selected.count}}">还没有人开局，来发起第一局吧。</view>
@@ -56,7 +57,7 @@
   <picker class="spacer" mode="time" value="{{form.time}}" data-field="time" bindchange="field"><view class="field">{{form.time}}</view></picker>
  </view>
  <view class="row pair">
-  <picker class="spacer" range="{{caps}}" data-field="cap" value="{{capIndex}}" bindchange="field"><view class="small">总人数（含自己）</view><view class="field">{{form.cap}} 人 ⌄</view></picker>
+  <picker class="spacer" range="{{caps}}" data-field="cap" value="{{capIndex}}" bindchange="field"><view class="small">总人数（含自己）</view><view class="field">{{form.cap?form.cap+' 人':'请选择'}} ⌄</view></picker>
   <view class="spacer"><view class="small">预计时长（分钟）</view><input class="field" type="number" value="{{form.duration}}" data-field="duration" bindinput="field"/></view>
  </view>
  <input class="field" maxlength="60" placeholder="集合地点" placeholder-class="placeholder" value="{{form.place}}" data-field="place" bindinput="field"/>

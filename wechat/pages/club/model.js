@@ -36,7 +36,7 @@ function mall(me,games,selected,catalog){
  const history=redeemed.slice().reverse().map(r=>{
   const p=gallery.find(s=>s.id===r.id)||rewards.find(s=>s.id===r.id)
   const t=dateTime(r.at)
-  return {id:r.id,name:p?.name||'奖品',face:p?.face||null,art:p?.art||'',when:t.date+' '+t.time,
+  return {id:r.id,name:p?.name||r.name||'奖品',face:p?.face||null,art:p?.art||'',when:t.date+' '+t.time,
    cost:r.restored?'管理员补录':(r.cost??p?.cost)+' rc'}
  })
  return {gallery,featured,festive:gallery.find(s=>s.holiday)||null,collection:gallery.filter(s=>s.owned),rewards,history,balance}
@@ -45,11 +45,11 @@ function model(state,selection){
  const me=state.me,now=Date.now(),catalog=catalogFor(state)
  const {cats,levels}=catalog
  const games=state.games.map(g=>({...g,art:g.localArt||artPath(g.art),
-  cat:cats[g.category],difficulty:levels[g.level],subscribed:!!me&&me.subs.includes(g.id),count:0}))
+  cat:cats[g.category]||'玩法待确认',difficulty:levels[g.level]||'待确认',subscribed:!!me&&me.subs.includes(g.id),count:0}))
  const index=new Map(games.map(g=>[g.id,g]))
- const all=state.events.filter(e=>index.has(e.gid)).map(e=>{
-  const game=index.get(e.gid)
-  const ended=e.start<=now
+ const all=state.events.concat(state.history||[]).filter(e=>e.archivedGame||index.has(e.gid)).map(e=>{
+  const game=e.archivedGame?{...e.archivedGame,cat:'已下架',art:artPath(e.archivedGame.art)}:index.get(e.gid)
+  const ended=!!e.archivedGame||e.start<=now
   if(!ended)game.count++
   const free=Math.max(0,e.cap-e.players.length)
   const roster=e.players.map(m=>avatar(m,catalog))
@@ -88,6 +88,7 @@ function filtered(d){
  const today=Date.now()
  const results=list.filter(e=>{
   const g=gameList?e:e.game
+  if(gameList&&g.pending&&(+f.count||f.duration))return false
   if(cat&&g.category!==cat||f.level&&g.level!==f.level-1)return false
   const minutes=gameList?g.minutes:e.duration
   if(f.duration===1&&minutes>60||f.duration===2&&(minutes<=60||minutes>120)||f.duration===3&&minutes<=120)return false
@@ -98,9 +99,9 @@ function filtered(d){
     f.time===2&&t.date!==dateTime(today+day).date||f.time===3&&![0,6].includes(t.week)||
     f.time===4&&(e.start<=today||t.date>=dateTime(today+7*day).date))return false
   }
-  return [g.name,g.en,e.place,e.players?.[0]?.name].join(' ').toLowerCase().includes(query)
+  return [g.name,g.en,...(g.aliases||[]),e.place,e.players?.[0]?.name].join(' ').toLowerCase().includes(query)
  })
- if(gameList&&f.sort)results.sort((a,b)=>f.sort===1?a.minutes-b.minutes:f.sort===2?a.level-b.level:b.max-a.max)
+ if(gameList&&f.sort)results.sort((a,b)=>Number(!!a.pending)-Number(!!b.pending)||(f.sort===1?a.minutes-b.minutes:f.sort===2?a.level-b.level:b.max-a.max))
  const count=[f.level,f.duration,+f.count,f.date,f.only].filter(Boolean).length
  return {results,gameList,filterCount:count,filtered:!!(count||cat||search||f.time||f.sort)}
 }

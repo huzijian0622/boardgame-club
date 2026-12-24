@@ -1,4 +1,5 @@
-import {seed,addMissingGames} from './data.js'
+import {seed} from './data.js'
+import {syncLibrary} from '../worker/library.js'
 import {perform,view,enroll} from '../worker/club.js'
 const key='zhuoyoushe.guest.1',uid='visitor'
 let state
@@ -6,7 +7,7 @@ function load(){
  try{
   const saved=JSON.parse(localStorage.getItem(key))
   if(saved?.data?.members?.visitor){
-   if(addMissingGames(saved.data.games))saved.rev++
+   if(syncLibrary(saved.data))saved.rev++
    return saved
   }
  }catch{}

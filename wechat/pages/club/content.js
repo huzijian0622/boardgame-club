@@ -6,7 +6,7 @@ const artPath=p=>'/assets'+nativePath(imagePath(p)?p:'/0.webp')
 const localSource={}
 for(const source of Object.keys(local.media))localSource[artPath(source)]=source
 const remote=(path,hash)=>base+hostedPath(path)+'?v='+hash
-const packaged={...local,media:{...local.media,...local.extra},covers:local.library.map(g=>({art:g.art,label:g.en.split(':')[0]}))}
+const packaged={...local,media:{...local.media,...local.extra},covers:local.library.map(g=>({art:g.art,label:g.en.split(':')[0]||g.name}))}
 function catalogFor(state){
  const c=state.catalog
  if(c?.schema!==1||!c.hero||!c.media||!/^[a-f0-9]{12}$/.test(c.version)||
@@ -17,14 +17,14 @@ function catalogFor(state){
 // Neither URLs nor code are supplied by members. Only versioned image names
 // from the deployed catalog can replace a bundled picture.
 function content(c){
- const media={}
+ const media={},covers=c.covers.slice(0,c.coverCount)
  for(const path of Object.keys(c.media)){
   const hash=c.media[path]
   if(!imagePath(path)||!/^[a-f0-9]{16}$/.test(hash))continue
   if(hash!==local.media[path])media[artPath(path)]=remote(path,hash)
  }
  return {media,hero:c.hero,cats:c.cats,levels:c.levels,classes:c.cats.slice(1),difficulty:['不限',...c.levels],
-  covers:c.covers.map(item=>artPath(item.art)),labels:c.covers.map(item=>item.label),
+  covers:covers.map(item=>artPath(item.art)),labels:covers.map(item=>item.label),
   kinds:['珍藏头像','全部奖品',...new Set(c.prizes.map(p=>p.kind))],
   contentVersion:c.version?c.version.slice(0,6):''}
 }
@@ -45,6 +45,6 @@ function imageError(e){
 function buildLabel(){
  let mode
  try{mode=wx.getAccountInfoSync().miniProgram.envVersion}catch(_){}
- return '原生版 3.1.1 · '+({develop:'开发版',trial:'体验版',release:'正式版'}[mode]||'微信小程序')
+ return '原生版 3.1.2 · '+({develop:'开发版',trial:'体验版',release:'正式版'}[mode]||'微信小程序')
 }
 module.exports={artPath,catalogFor,content,imageError,buildLabel}

@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from "node:url"
-import {library} from '../src/data.js'
+import {catalogVersion,library} from '../src/data.js'
 import {shared} from '../worker/shared.js'
 
 const require=createRequire(import.meta.url)
 const configured=require('../wechat/settings.js').appId
 const {main}=require('../.function/index.js')
 const env='insufficient-quail-d2c4637511257'
-const original={games:library,members:{
+const original={catalogVersion,games:library,members:{
  a:{av:2,name:'测试社员',subs:['g13'],notes:[],wechatKey:'keep-linked',wallet:{balance:42,redeemed:[],equipped:'star-fox'}},
  b:{av:4,name:'测试社长',subs:[],notes:[]}
 },events:[{id:'demo',gid:'g0',start:Date.now()+500000,players:['b'],cap:4,duration:50}],owner:'b'}

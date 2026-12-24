@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
-import {library,hero} from '../src/data.js'
+import {catalogVersion,library,hero} from '../src/data.js'
 import {spiritById} from '../src/spirits.js'
 import {versions} from './club-art.mjs'
 import {shared} from '../worker/shared.js'
@@ -14,7 +14,7 @@ const openid='mock-verified-openid'
 const profile={sub:'wx-auth-id',providers:[{id:appId,provider_user_id:openid}]}
 const initialBalance=spiritById('ice-die').cost+8
 const member={name:'原社员',av:2,subs:['g12'],notes:[],wallet:{balance:initialBalance,redeemed:[],equipped:'star-fox'}}
-const club={games:library,events:[],members:{one:member,two:{name:'另一位社员',av:1,subs:[],notes:[]}}}
+const club={catalogVersion,games:library,events:[],members:{one:member,two:{name:'另一位社员',av:1,subs:[],notes:[]}}}
 const link={type:'wx.link'}
 const nativeContext={environment:{WX_APPID:appId,WX_OPENID:openid}}
 const saved={fetch:globalThis.fetch,App:globalThis.App,Page:globalThis.Page,wx:globalThis.wx,getApp:globalThis.getApp}

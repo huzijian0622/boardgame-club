@@ -54,33 +54,6 @@ module.exports={
       "stock": 2,
       "gid": "g0",
       "desc": "用 rc 兑换一盒社内流转的卡坦岛。"
-    },
-    {
-      "id": "g2",
-      "kind": "桌游",
-      "name": "《展翅翱翔》奖品",
-      "cost": 120,
-      "stock": 1,
-      "gid": "g2",
-      "desc": "用 rc 兑换，到店核销后领取。"
-    },
-    {
-      "id": "g4",
-      "kind": "桌游",
-      "name": "《璀璨宝石》奖品",
-      "cost": 60,
-      "stock": 2,
-      "gid": "g4",
-      "desc": "奖品桌游，与仓库里的可预约副本无关。"
-    },
-    {
-      "id": "g10",
-      "kind": "桌游",
-      "name": "《车票之旅》奖品",
-      "cost": 70,
-      "stock": 2,
-      "gid": "g10",
-      "desc": "用 rc 兑换，到店领取。"
     }
   ],
   "spirits": [
@@ -207,126 +180,6 @@ module.exports={
       "art": "/1.webp"
     },
     {
-      "id": "g2",
-      "name": "展翅翱翔",
-      "en": "Wingspan",
-      "category": 1,
-      "min": 1,
-      "max": 5,
-      "minutes": 75,
-      "level": 1,
-      "desc": "吸引鸟儿栖息在不同生境，觅食、产卵，再让鸟类能力彼此配合，打造自己的自然保护区。",
-      "art": "/2.webp"
-    },
-    {
-      "id": "g3",
-      "name": "妙语说书人",
-      "en": "Dixit",
-      "category": 2,
-      "min": 3,
-      "max": 6,
-      "minutes": 45,
-      "level": 0,
-      "desc": "用一句话、一段旋律或一个动作描述梦境般的插画。让一部分朋友猜中你的牌，看看谁和你最有默契。",
-      "art": "/3.webp"
-    },
-    {
-      "id": "g4",
-      "name": "璀璨宝石",
-      "en": "Splendor",
-      "category": 4,
-      "min": 2,
-      "max": 4,
-      "minutes": 30,
-      "level": 0,
-      "desc": "收集宝石，购入矿场与商铺，建立能让贵族登门拜访的商业网络。",
-      "art": "/4.webp"
-    },
-    {
-      "id": "g5",
-      "name": "方舟动物园",
-      "en": "Ark Nova",
-      "category": 1,
-      "min": 1,
-      "max": 4,
-      "minutes": 150,
-      "level": 2,
-      "desc": "规划园区、引入动物、参与保育计划。在五种行动中巧妙安排节奏，建造兼顾吸引力和保护价值的动物园。",
-      "art": "/5.webp"
-    },
-    {
-      "id": "g6",
-      "name": "羊驼牌",
-      "en": "LAMA",
-      "category": 2,
-      "min": 2,
-      "max": 6,
-      "minutes": 20,
-      "level": 0,
-      "desc": "在跟牌、摸牌和退出之间做决定。尽快打光手牌，小心别让羊驼留到最后。",
-      "art": "/6.webp"
-    },
-    {
-      "id": "g7",
-      "name": "福尔摩斯探案集",
-      "en": "Sherlock Holmes Consulting Detective",
-      "category": 5,
-      "min": 1,
-      "max": 8,
-      "minutes": 120,
-      "level": 1,
-      "desc": "组队走进伦敦街巷，通过报纸、地图和访问记录拼出真相，用尽量少的线索破解谜案。",
-      "art": "/7.webp"
-    },
-    {
-      "id": "g8",
-      "name": "殖民火星",
-      "en": "Terraforming Mars",
-      "category": 1,
-      "min": 1,
-      "max": 5,
-      "minutes": 150,
-      "level": 2,
-      "desc": "经营企业、建设城市、改造气候，让红色星球逐渐适宜人类生活。",
-      "art": "/8.webp"
-    },
-    {
-      "id": "g9",
-      "name": "花火",
-      "en": "Hanabi",
-      "category": 5,
-      "min": 2,
-      "max": 5,
-      "minutes": 30,
-      "level": 0,
-      "desc": "你只能看见队友手中的牌。通过有限的提示与大家合作，让五色烟花依次绽放。",
-      "art": "/9.webp"
-    },
-    {
-      "id": "g10",
-      "name": "车票之旅",
-      "en": "Ticket to Ride",
-      "category": 4,
-      "min": 2,
-      "max": 5,
-      "minutes": 60,
-      "level": 0,
-      "desc": "收集彩色车厢牌，抢先铺设铁路线，串起任务票上的城市，体验横跨大陆的旅行。",
-      "art": "/10.webp"
-    },
-    {
-      "id": "g11",
-      "name": "仙境幽谷",
-      "en": "Everdell",
-      "category": 1,
-      "min": 1,
-      "max": 4,
-      "minutes": 90,
-      "level": 1,
-      "desc": "追随四季变化派出森林居民，收集枝条、浆果和树脂，在古树下建造繁荣的林间小镇。",
-      "art": "/11.webp"
-    },
-    {
       "id": "g12",
       "name": "猎巫镇",
       "en": "Salem 1692",
@@ -349,6 +202,48 @@ module.exports={
       "level": 0,
       "desc": "夜晚闭眼，天亮发言。村民从发言和投票中寻找破绽，狼人则要让自己的故事经得起推敲。组局时可以在说明里写明角色配置和主持方式。",
       "art": "/13.webp"
+    },
+    {
+      "id": "g14",
+      "name": "箱庭喵喵",
+      "en": "",
+      "category": null,
+      "min": null,
+      "max": null,
+      "minutes": null,
+      "level": null,
+      "desc": "想玩这款桌游？先订阅，有人开局时就能收到通知。组局前请和发起人确认人数和时长。",
+      "art": "/14.webp",
+      "pending": true
+    },
+    {
+      "id": "g15",
+      "name": "富饶之城",
+      "en": "Citadels",
+      "category": 1,
+      "min": null,
+      "max": null,
+      "minutes": null,
+      "level": null,
+      "desc": "每轮秘密选择角色，利用不同的能力收集金币、建造城区。猜猜谁选了国王，又有谁正盯着你的钱袋？",
+      "art": "/15.webp",
+      "aliases": [
+        "荣耀之城",
+        "富饒之城"
+      ],
+      "pending": true
+    },
+    {
+      "id": "g16",
+      "name": "我是大老板",
+      "en": "I'm the Boss!",
+      "category": 2,
+      "min": 3,
+      "max": 6,
+      "minutes": 60,
+      "level": 1,
+      "desc": "谈成一笔生意，需要几位投资人点头。你打算怎么分红？小心，坐在对面的伙伴随时可能抢走老板的位子。",
+      "art": "/16.webp"
     }
   ],
   "tiles": {
@@ -368,18 +263,11 @@ module.exports={
   "media": {
     "/0.webp": "5812f089e45a6d4d",
     "/1.webp": "71d5f1d57e23a0dc",
-    "/2.webp": "48449afb5d0b438a",
-    "/3.webp": "a68f06c6b05b2d40",
-    "/4.webp": "764351c702c12e17",
-    "/5.webp": "2d712c942d0bbb88",
-    "/6.webp": "9dfbc86ed392789c",
-    "/7.webp": "3c1b9c952d5900d0",
-    "/8.webp": "e74398c040545ff1",
-    "/9.webp": "1b56384ae422734d",
-    "/10.webp": "a67a297e36c74a8e",
-    "/11.webp": "97d7f343f6079d40",
     "/12.webp": "7593d3e1045c6507",
     "/13.webp": "35c6949814d5fa76",
+    "/14.webp": "34a24c82297c0014",
+    "/15.webp": "981f939bdfc0d900",
+    "/16.webp": "1a314d3b4b3754b7",
     "/av0.svg": "ee988d84bbaed435",
     "/av1.svg": "4020e989e4c3dfcf",
     "/av2.svg": "a27198ea82112265",

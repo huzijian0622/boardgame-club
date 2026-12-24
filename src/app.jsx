@@ -104,6 +104,7 @@ function App({online,change,initial,reauth}){
     latest.current={rev:next.rev,viewer:next.viewer}
     applied.current=seq
     const {pairCode,...snapshot}=next
+    if(snapshot.history?.length)snapshot.events=snapshot.events.concat(snapshot.history)
     setData(snapshot)
    }
    setError('');setNow(Date.now())
@@ -112,7 +113,7 @@ function App({online,change,initial,reauth}){
     const id=new URLSearchParams(location.search).get('event')
     if(id&&hosted&&!online&&!id.startsWith('demo'))setModal({kind:'account'})
     else if(id){
-     if(next.events.some(e=>e.id===id))setModal({kind:'event',id})
+     if(next.events.some(e=>e.id===id)||next.history?.some(e=>e.id===id))setModal({kind:'event',id})
      else say('该组局已取消或不存在')
      history.replaceState(null,'',location.pathname+location.hash)
     }
@@ -148,8 +149,8 @@ function App({online,change,initial,reauth}){
   if(await send({type:'sub',gid:g.id,on}))say(on?'已订阅《'+g.name+'》，有新局时会通知你':'已取消订阅《'+g.name+'》')
  }
  const unread=data?.me.notes.some(n=>n.at>(data.me.read||0))
- const getGame=id=>data?.games.find(g=>g.id===id)
- const upcoming=(data?.events||[]).filter(e=>e.start>now).sort((a,b)=>a.start-b.start)
+ const getGame=id=>data?.games.find(g=>g.id===id)||data?.history?.find(e=>e.gid===id)?.archivedGame
+ const upcoming=(data?.events||[]).filter(e=>!e.archivedGame&&e.start>now).sort((a,b)=>a.start-b.start)
  function random(){
   const available=upcoming.filter(e=>e.players.length<e.cap&&e.index===-1)
   if(!available.length){say('暂时没有可加入的空位，来发起一局吧');return}
@@ -210,10 +211,11 @@ function Board({list,setList}){
  const countFilters=+!!f.level+ +!!f.duration+ +!!f.count+ +!!f.only+ +!!f.date
  const query=f.query.trim().toLowerCase()
  let entries=games?(page===1?data.games:data.me.subs.map(getGame).filter(Boolean)):schedule?
- data.events.filter(e=>e.index>=0&&(tab===0?e.start>now:tab===1?e.index===0&&e.start>now:e.start<=now)).sort((a,b)=>tab===2?b.start-a.start:a.start-b.start):upcoming
+ data.events.filter(e=>e.index>=0&&(tab===2?e.archivedGame||e.start<=now:!e.archivedGame&&e.start>now&&(tab===0||e.index===0))).sort((a,b)=>tab===2?b.start-a.start:a.start-b.start):upcoming
  const total=entries.length
  entries=entries.filter(e=>{
   const g=games?e:getGame(e.gid)
+  if(games&&g.pending&&(f.count||f.duration))return false
   if(f.cat&&g.category!==f.cat||f.level&&g.level!==f.level-1)return false
   const duration=games?g.minutes:e.duration
   if(f.duration===1&&duration>60||f.duration===2&&(duration<=60||duration>120)||f.duration===3&&duration<=120)return false
@@ -223,9 +225,9 @@ function Board({list,setList}){
    const k=dateKey(e.start)
    if(f.date&&k!==f.date||f.time===1&&k!==dateKey(now)||f.time===2&&k!==dateKey(now+day)||f.time===3&&![0,6].includes(week(e.start))||f.time===4&&k>=dateKey(now+7*day))return false
   }
-  return [g.name,g.en,e.place,e.players?.[0].name].filter(Boolean).join(' ').toLowerCase().includes(query)
+  return [g.name,g.en,...(g.aliases||[]),e.place,e.players?.[0].name].filter(Boolean).join(' ').toLowerCase().includes(query)
  })
- if(games&&f.sort)entries.sort((a,b)=>f.sort===1?a.minutes-b.minutes:f.sort===2?a.level-b.level:b.max-a.max)
+ if(games&&f.sort)entries.sort((a,b)=>Number(!!a.pending)-Number(!!b.pending)||(f.sort===1?a.minutes-b.minutes:f.sort===2?a.level-b.level:b.max-a.max))
  const clear=()=>update(defaults)
  return <section className={'board '+(page?'inner':'')}>
  <div className="titleRow">
@@ -264,12 +266,12 @@ function GameCard({game:g,i}){
 }
 function EventCard({e,i}){
  const {getGame,open,now}=useClub(),g=getGame(e.gid)
- const left=e.cap-e.players.length,ended=e.start<=now,mine=e.index!==-1,waiting=e.index>=e.cap
+ const left=e.cap-e.players.length,ended=g.archived||e.start<=now,mine=e.index!==-1,waiting=e.index>=e.cap
  const view=()=>open('event',{id:e.id})
  return <article className="card" {...clickable(view)} style={{'--i':Math.min(i,5)}}>
- <div className="cover"><img src={clubAsset(g.art)} alt={g.name} loading={i>5?'lazy':'eager'}/>
+ <div className="cover"><img src={clubAsset(g.art)} alt={g.name} className={g.archived?"archived":undefined} loading={i>5?'lazy':'eager'}/>
  <span className={'status '+(ended||left<=0?'full':mine?'mine':'')}><i/>{ended?'已开始':mine?waiting?'候补中':e.index?'已预约':'我发起的':left<=0?'已满员':'招募中'}</span>
- <Favorite g={g}/></div>
+ {!g.archived&&<Favorite g={g}/>}</div>
  <div className="info">
  <div className="cardTitle"><h3>{g.name}</h3><Category id={g.category}/></div>
  <EventMeta e={e}/>

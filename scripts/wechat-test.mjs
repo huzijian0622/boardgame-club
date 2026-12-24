@@ -3,7 +3,7 @@ import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 import {shared} from '../worker/shared.js'
 import {wechatKey} from '../worker/wechat.js'
-import {library} from '../src/data.js'
+import {catalogVersion,library} from '../src/data.js'
 const require=createRequire(import.meta.url)
 const appId='wx0123456789abcdef'
 const keys=[1,2].map(n=>wechatKey({WX_OPENID:'user'+n,WX_APPID:appId},appId))
@@ -11,7 +11,7 @@ assert.ok(keys[0]&&keys[0]!==keys[1])
 assert.equal(wechatKey({WX_OPENID:'user1',WX_APPID:'wx9876543210abcdef'},appId),null)
 assert.equal(wechatKey({WX_OPENID:'user1'},''),null)
 assert.equal(wechatKey({WX_APPID:appId},appId),null)
-const original={games:library,members:{
+const original={catalogVersion,games:library,members:{
  a:{av:2,name:'社员A',subs:['g13'],notes:[],wallet:{balance:60,redeemed:[],equipped:'star-fox'}},
  b:{av:5,name:'社员B',subs:[],notes:[]}
 },events:[{id:'test',gid:'g0',start:Date.now()+1000000,players:['b'],cap:4,duration:120}]}

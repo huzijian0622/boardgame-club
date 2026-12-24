@@ -24,7 +24,7 @@ function EventDetail(){
  const e=data.events.find(e=>e.id===modal.id)
  const [confirm,setConfirm]=useState(''),[share,setShare]=useState('')
  if(!e)return <Empty title="组局已取消" hint="去大厅看看其他组局吧"><button className="btn soft" onClick={close}>关闭</button></Empty>
- const g=getGame(e.gid),mine=e.index>=0,host=e.index===0,waiting=e.index>=e.cap,full=e.players.length>=e.cap,ended=e.start<=now
+ const g=getGame(e.gid),mine=e.index>=0,host=e.index===0,waiting=e.index>=e.cap,full=e.players.length>=e.cap,ended=g.archived||e.start<=now
  const conflicts=data.events.filter(a=>a.index>=0&&a.index<a.cap&&a.id!==e.id&&a.start<e.start+e.duration*60000&&a.start+a.duration*60000>e.start)
  async function join(){
   if(busy)return
@@ -46,9 +46,9 @@ function EventDetail(){
   catch{setShare(url)}
  }
  return <>
- <div className="modalCover"><img src={clubAsset(g.art)} alt={g.name}/>{(modal.random||modal.created)&&<span className="picked">{modal.random?<Dices/>:<Check/>}{modal.random?'随机推荐':'组局已发布'}</span>}</div>
+ <div className="modalCover"><img src={clubAsset(g.art)} alt={g.name} className={g.archived?"archived":undefined}/>{(modal.random||modal.created)&&<span className="picked">{modal.random?<Dices/>:<Check/>}{modal.random?'随机推荐':'组局已发布'}</span>}</div>
  <div className="pad">
- <div className="detailTitle"><h2>{g.name}</h2><Category id={g.category}/><button className="link" onClick={()=>open('game',{id:g.id})}>游戏介绍<ChevronRight/></button></div>
+ <div className="detailTitle"><h2>{g.name}</h2><Category id={g.category}/>{g.archived?<span className="muted">已下架</span>:<button className="link" onClick={()=>open('game',{id:g.id})}>游戏介绍<ChevronRight/></button>}</div>
  <EventMeta e={e}/>
  <div className="detailBox"><div className="subhead">参与成员 <span>{Math.min(e.cap,e.players.length)} / {e.cap} 人</span><small>{full?'已满员，候补 '+(e.players.length-e.cap)+' 人':'还剩 '+(e.cap-e.players.length)+' 个席位'}</small></div>
  <div className="roster">{e.players.map((p,i)=><div key={i}><Avatar p={p}/>{p.name}{i===e.index?'（我）':''}{i===0?<b>发起人</b>:i>=e.cap?<b>候补 {i-e.cap+1}</b>:null}</div>)}</div>
@@ -58,7 +58,7 @@ function EventDetail(){
  {!mine&&!ended&&conflicts.length>0&&<div className="warn">时间与《{getGame(conflicts[0].gid).name}》的预约重叠，请留意安排。</div>}
  {ended&&<div className="warn">本场已开始，预约已截止。</div>}
  {share&&<input className="share" readOnly value={share} onFocus={ev=>ev.target.select()}/>}
- {confirm?<div className="confirm"><p>{host?'确定取消这场组局？将通知所有参与者。':waiting?'确定退出候补队列？':'确定取消预约？席位会让给下一位候补。'}</p><div className="actions"><button className="btn soft" onClick={()=>setConfirm('')}>再想想</button><button className="btn danger grow" onClick={leave} disabled={busy}>确认{host?'取消组局':waiting?'退出候补':'取消预约'}</button></div></div>:
+ {g.archived?null:confirm?<div className="confirm"><p>{host?'确定取消这场组局？将通知所有参与者。':waiting?'确定退出候补队列？':'确定取消预约？席位会让给下一位候补。'}</p><div className="actions"><button className="btn soft" onClick={()=>setConfirm('')}>再想想</button><button className="btn danger grow" onClick={leave} disabled={busy}>确认{host?'取消组局':waiting?'退出候补':'取消预约'}</button></div></div>:
  <><div className="actions">
  {modal.random&&!mine?<button className="btn soft" onClick={random}><RotateCw/>换一局</button>:<button className="btn soft" onClick={copy}><Copy/>复制链接</button>}
  {ended?<button className="btn primary grow" onClick={()=>open('create',{gid:e.gid})}>再开一局</button>:mine?!waiting?<button className="btn primary grow" onClick={()=>saveDate(e,g)}><CalendarPlus/>加入日历</button>:<button className="btn soft grow" onClick={()=>setConfirm('leave')}>退出候补</button>:<Submit onClick={join}>{full?'加入候补':'确认预约'}</Submit>}
@@ -78,7 +78,7 @@ function GameDetail(){
 function Create(){
  const {online,modal,data,getGame,open,send,now,upcoming}=useClub()
  const [gid,setGid]=useState(modal.gid||''),g=getGame(gid)
- const [date,setDate]=useState(dateKey(now+day)),[time,setTime]=useState('19:00'),[duration,setDur]=useState(g?.minutes||90),[cap,setCap]=useState(g?.max||4)
+ const [date,setDate]=useState(dateKey(now+day)),[time,setTime]=useState('19:00'),[duration,setDur]=useState(g?.pending?'':g?.minutes||90),[cap,setCap]=useState(g?.pending?'':g?.max||4)
  const [err,setErr]=useState('')
  const t=timeAt(date,time)
  const conflict=data.events.find(e=>e.index>=0&&e.index<e.cap&&e.start<t+duration*60000&&e.start+e.duration*60000>t)
@@ -92,7 +92,7 @@ function Create(){
  }
  return <form className="pad" onSubmit={submit}>
  <Title hint={online?'地点和备注对所有登录社员可见，请勿填写私人联系方式。':'访客体验仅在本机生效，请勿填写真实地址或个人信息。'}>发起组局</Title>
- <Field name="选择桌游"><Select required value={gid} onChange={e=>{setGid(e.target.value);const item=getGame(e.target.value);setCap(item.max);setDur(item.minutes)}}><option value="" disabled>从桌游仓库选择</option>{data.games.map(a=><option key={a.id} value={a.id}>{a.name}（{a.min}–{a.max} 人）</option>)}</Select></Field>
+ <Field name="选择桌游"><Select required value={gid} onChange={e=>{setGid(e.target.value);const item=getGame(e.target.value);setCap(item.max??'');setDur(item.minutes??'')}}><option value="" disabled>从桌游仓库选择</option>{data.games.map(a=><option key={a.id} value={a.id}>{a.name}（{a.pending?'人数待确认':a.min+'–'+a.max+' 人'}）</option>)}</Select></Field>
  {g?<div className="pickedGame"><img src={clubAsset(g.art)} alt=""/><GameMeta g={g}/></div>:<button type="button" className="link addLink" onClick={()=>open('add',{follow:true})}><Plus/>仓库没有？录入新桌游</button>}
  <div className="two">
  <Field name="开局日期"><input type="date" value={date} onChange={e=>setDate(e.target.value)} min={dateKey(now)} required/></Field>

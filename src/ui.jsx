@@ -27,8 +27,10 @@ export function Avatar({p,className=''}){
  const item=spiritById(p.special)
  if(item)return <span className={'avatar spiritMini tier'+item.rank+' '+className} style={spiritStyle(item)} role="img" aria-label={p.name||item.name} title={[p.name,item.name].filter(Boolean).join(' · ')}><i/></span>
  return <img className={'avatar '+className} src={clubAsset('/av'+p.av+'.svg')} alt={p.name} title={p.name}/>}
-export function Category({id}){return <span className={'tag t'+id}>{categories[id]}</span>}
-export function GameMeta({g}){return <div className="meta"><span><UsersRound/>{g.min}–{g.max} 人</span><span><Clock3/>{g.minutes} 分钟</span><span><Layers/>{['入门','进阶','硬核'][g.level]}</span></div>}
+export function Category({id}){return <span className={'tag t'+id}>{categories[id]||"玩法待确认"}</span>}
+export function GameMeta({g}){
+ if(g.pending)return <div className="meta"><span><Clock3/>人数、时长和难度待确认</span></div>
+ return <div className="meta"><span><UsersRound/>{g.min}–{g.max} 人</span><span><Clock3/>{g.minutes} 分钟</span><span><Layers/>{['入门','进阶','硬核'][g.level]}</span></div>}
 export function EventMeta({e}){return <div className="eventmeta"><div><CalendarDays/>{dateLabel(e.start)}<i/>{interval(e)}</div><div><MapPin/>{e.place}</div></div>}
 export function Modal({children,label,wide=false}){
  const {close,busy}=useClub(),ref=useRef()

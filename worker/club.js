@@ -1,4 +1,4 @@
-import {library,day,prizes} from '../src/data.js'
+import {library,day,prizes,gameMatches} from '../src/data.js'
 import {originalSpirits,spiritById} from '../src/spirits.js'
 export class Rule extends Error {}
 function check(ok,message='请检查填写的内容'){if(!ok)throw new Rule(message)}
@@ -79,13 +79,13 @@ export function perform(data,uid,a,now=Date.now(),admin=false){
   break
  case 'add':{
   const name=str(a.name,26)
-  check(!data.games.some(g=>g.name.toLowerCase()===name.toLowerCase()),'仓库已有同名桌游')
+  check(!data.games.some(g=>gameMatches(g,name)),'仓库已有同名桌游')
   const min=num(a.min,1,30),max=num(a.max,Math.max(2,min),30)
-  data.games.unshift({id:uniqueId(),name,category:num(a.category,1,5),min,max,minutes:num(a.minutes,10,720),level:num(a.level,0,2),desc:str(a.desc,350,false),art:a.image?'/covers/'+a.image:library[num(a.art,0,library.length-1)].art})
+  data.games.unshift({id:uniqueId(),name,category:num(a.category,1,5),min,max,minutes:num(a.minutes,10,720),level:num(a.level,0,2),desc:str(a.desc,350,false),art:a.image?'/covers/'+a.image:library[num(a.art,0,Math.max(14,library.length)-1)%library.length].art})
   break}
  case 'create':{
   check(game,'请先选择桌游')
-  const cap=num(a.cap,Math.max(2,game.min),game.max),duration=num(a.duration,10,720)
+  const cap=num(a.cap,Math.max(2,game.min??2),game.max??30),duration=num(a.duration,10,720)
   check(Number.isSafeInteger(a.start)&&a.start>now&&a.start<now+730*day,'请选择未来两年内的时间')
   const entry={id:uniqueId(),gid:game.id,place:str(a.place,60),start:a.start,cap,duration,note:str(a.note,350,false),players:[uid]}
   check(!data.events.some(e=>e.start===entry.start&&e.players[0]===uid),'你已在同一时间发起了组局')
@@ -93,7 +93,7 @@ export function perform(data,uid,a,now=Date.now(),admin=false){
   for(const [other,member] of Object.entries(data.members))if(other!==uid&&member.subs.includes(a.gid))notify(member,me.name+' 发起了你订阅的《'+game.name+'》，快来预约吧！',entry.id)
   break}
  case 'join':case 'leave':case 'cancel':{
-  check(ev,'该组局已取消')
+  check(ev&&!ev.archivedGame,'该组局已取消或已结束')
   check(now<ev.start,'这场组局已经开始了')
   const title='《'+data.games.find(g=>g.id===ev.gid).name+'》'
   const host=ev.players[0],index=ev.players.indexOf(uid)
@@ -120,7 +120,14 @@ export function view(data,uid,rev,admin=false){
  const member=members[uid]
  const notes=member.notes.map(note=>note.text.startsWith('欢迎加入开局社！')?{...note,text:note.text.replace('欢迎加入开局社！','欢迎加入桌游社！')}:note)
  const me={...publicProfile(member),subs:member.subs,read:member.read,notes,wallet:member.wallet||emptyWallet(),admin:admin===true,owner:uid===owner}
- const result={rev,me,events:events.map(e=>({...e,index:e.players.indexOf(uid),players:e.players.map(id=>publicProfile(members[id]))})),games}
+ // Earlier clients assume every event points into the active library.
+ const result={rev,me,events:[],games}
+ for(const e of events){
+  const index=e.players.indexOf(uid)
+  if(e.archivedGame&&index<0)continue
+  const list=e.archivedGame?(result.history??=[]):result.events
+  list.push({...e,index,players:e.players.map(id=>publicProfile(members[id]))})
+ }
  if(me.admin){
   result.members=Object.entries(members).map(([id,m])=>({id,...publicProfile(m),self:id===uid}))
   result.grants=(data.grants||[]).slice(-10).reverse().map(({to,amount,reason,at})=>({name:members[to].name,amount,reason,at}))
