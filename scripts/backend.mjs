@@ -23,26 +23,3 @@ if(process.env.PGDOC_PRIVATE_COLLECTION!==name){
  console.error('Waiting for private pgdoc collection',name)
  process.exitCode=1
 }
-
-// Invoke only the fixed catalog migration. No member records leave CloudBase.
-if(!process.exitCode&&exists&&process.env.RUNNER_TEMP){
- const {readFile,unlink}=await import('node:fs/promises')
- const path=resolve(process.env.RUNNER_TEMP,'club-catalog-once')
- const activate=await readFile(path,'utf8').catch(()=>null)
- if(activate){
-  await unlink(path)
-  let verified=false
-  try{
-   for(let attempt=0;attempt<3&&!verified;attempt++){
-    await new Promise(done=>setTimeout(done,3000))
-    const {RetMsg}=await app.functions.invokeFunction(fn,{activate})
-    const result=typeof RetMsg==='string'?JSON.parse(RetMsg):RetMsg
-    if(result?.catalogReady===true&&Number.isInteger(result.count)){
-     verified=true
-     console.log('Library migration verified',result.count,'games, cancellations this run',result.cancelled)
-    }
-   }
-  }catch{ /* Deployment-only CAM roles may lack Invoke. Do not expand access. */ }
-  if(!verified)console.log('Library migration deferred to authenticated sync')
- }
-}

@@ -56,20 +56,3 @@ export function syncLibrary(data,now=Date.now()){
  data.catalogVersion=catalogVersion
  return true
 }
-
-// Optional deployment-time sync, with exactly the same transition as member
-// reads. Do not create a club, change user identity or execute client actions.
-export async function applyLibrary(store){
- for(let i=0;i<5;i++){
-  const row=await store.read()
-  if(!row)return {catalogReady:false}
-  const data=JSON.parse(row.payload),before=data.events.length
-  if(syncLibrary(data)){
-   const payload=JSON.stringify(data)
-   if(Buffer.byteLength(payload)>850000)return {catalogReady:false}
-   if(!await store.save(row.rev,{rev:row.rev+1,payload}))continue
-  }
-  return {catalogReady:true,count:data.games.length,cancelled:before-data.events.length}
- }
- return {catalogReady:false}
-}

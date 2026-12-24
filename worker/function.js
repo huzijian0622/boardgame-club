@@ -1,8 +1,7 @@
 import {memberIdentity,verifiedProfile} from './identity.js'
 import {Auth} from '@cloudbase/js-sdk/oauth'
 import sdk from '@cloudbase/node-sdk'
-import {webcrypto,createHash} from 'node:crypto'
-import {applyLibrary} from './library.js'
+import {webcrypto} from 'node:crypto'
 import {shared} from './shared.js'
 import {configured,wechatKey,providerKey} from './wechat.js'
 import wechat from '../wechat/settings.js'
@@ -62,19 +61,12 @@ export async function main(event,context){
  let stage='INIT'
  try{
 
-  // A deploy capability only runs the fixed catalog transition. It cannot
-  // supply an identity, access a member view or perform any client action.
-  const rollout=typeof __CLUB_ACTIVATION__==='undefined'?null:__CLUB_ACTIVATION__
-  const activation=rollout&&Date.now()<rollout.until&&typeof event?.activate==='string'&&
-   event.activate.length===64&&createHash('sha256').update(event.activate).digest('hex')===rollout.digest
   let uid,admin=false,reason='AUTH_MISSING',miniKey=null,linkKey=null,canLink=false
   const fullMini=event?.client==='club-v3'
   const fromWechat=event?.channel==='wechat'
   const miniEmail=event?.channel==='mini-email'
   const viaWechatAuth=event?.channel==='wechat-http'
-  if(activation){
-   stage='LIBRARY'
-  }else if(viaWechatAuth){
+  if(viaWechatAuth){
    if(event.memberProof)return {code:'WX_PROOF',error:'请使用微信登录'}
    stage='WX_IDENTITY'
    const wxIdentity=await verifyWechat(event.wechatProof)
@@ -106,7 +98,7 @@ export async function main(event,context){
    }else if(String(runtime.TCB_ISANONYMOUS_USER)==='true'||runtime.LOGINTYPE==='ANONYMOUS')reason='AUTH_GUEST'
    else if(typeof runtime.TCB_UUID==='string')uid=runtime.TCB_UUID
   }
-  if(!activation&&!uid&&!miniKey){
+  if(!uid&&!miniKey){
    console.warn('boardclubV2 identity',reason)
    return {error:'无法确认当前登录身份（'+reason+'）',code:reason}
   }
@@ -147,7 +139,6 @@ export async function main(event,context){
     }
    }
   }
-  if(activation)return await applyLibrary(store)
   const input=miniKey&&event?.action?.type==='wx.login'?{}:event
   return await shared(store,{uid,admin,miniKey,linkKey,canLink,miniEmail,fullMini},input)
  }catch(e){
