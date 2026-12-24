@@ -23,3 +23,5 @@ assert.throws(()=>guest({type:'equip',id:spirits[0].id}),/先兑换/)
 assert.equal(joined.me.special,undefined)
 assert.equal(guest({type:'leave',id}).events[0].index,-1)
 console.log('入口、游戏资源、模拟预约和退出检查通过')
+
+await import('./web-session-test.mjs')

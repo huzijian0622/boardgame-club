@@ -6,24 +6,25 @@ export function cloud(){
  if(window.clubCloud)return Promise.resolve(window.clubCloud)
  return loading??=new Promise((resolve,reject)=>{
   const script=document.createElement('script')
-  script.src='/cloud.js?v=2.1.10'
+  script.src=__CLUB_CLOUD_URL__
   script.onerror=reject
   script.onload=()=>window.clubCloud?resolve(window.clubCloud):reject()
   document.head.append(script)
  }).catch(e=>{loading=null;throw e})
 }
 export function Account(){
- const {connect,busy}=useClub()
+ const {connect,busy,reauth}=useClub()
+ const [expired,setExpired]=useState(reauth)
  const [verify,setVerify]=useState(null),[message,set]=useState(''),[sending,wait]=useState(false)
  const [ready,setReady]=useState(false)
  const [email,setEmail]=useState('')
  useEffect(()=>{
   let current=true
-  if(!email&&!verify&&!ready){
+  if(!expired&&!email&&!verify&&!ready){
    cloud().then(client=>client.hasSession?.()).then(active=>{if(current&&active)setReady(true)}).catch(()=>{})
   }
   return ()=>{current=false}
- },[email,verify,ready])
+ },[expired,email,verify,ready])
  async function submit(e){
   e.preventDefault()
   if(sending||busy)return
@@ -31,6 +32,12 @@ export function Account(){
   if(ready||verify){
    const code=verify?new FormData(e.currentTarget).get('token').trim():''
    const error=await connect(verify,code,()=>{setReady(true);setVerify(null)})
+   if(error?.reauth){
+    setReady(false)
+    setVerify(null)
+    setExpired(true)
+    return
+   }
    if(error)set(error)
    return
   }
@@ -54,7 +61,7 @@ export function Account(){
  }
  return <form className="pad" onSubmit={submit}>
  <div className="modalTitle"><h2>{ready?'回到桌游社':'登录桌游社'}</h2>
- <p>{ready?'邮箱已验证，可以直接连接共享大厅。':verify?'请查看邮箱，输入刚收到的验证码。':'首次验证将自动注册。登录后与社员共享组局，访客记录保留在本机。'}</p></div>
+ <p>{ready?'邮箱已验证，可以直接连接共享大厅。':verify?'请查看邮箱，输入刚收到的验证码。':expired?'上次登录已失效，请重新验证社员邮箱。原有预约和余额会保留。':'首次验证将自动注册。登录后与社员共享组局，访客记录保留在本机。'}</p></div>
  {!ready&&<Field name="邮箱"><input type="email" name="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} readOnly={!!verify||sending} required placeholder="你的常用邮箱"/></Field>}
  {verify&&<Field name="验证码"><input name="token" autoComplete="one-time-code" inputMode="numeric" required placeholder="输入邮箱验证码"/></Field>}
  {message&&<p role="alert">{message}</p>}

@@ -36,7 +36,9 @@ function Root(){
   try{return hosted&&localStorage.getItem('club.member')==='yes'}catch{return false}
  })
  const initial=useRef(null)
- function change(value){
+ const [reauth,setReauth]=useState(false)
+ function change(value,expired=false){
+  setReauth(expired)
   try{
    if(value)localStorage.setItem('club.member','yes')
    else localStorage.removeItem('club.member')
@@ -45,11 +47,15 @@ function Root(){
   switchMode(!!value)
  }
  return <>
-  {entrance!=='intro'&&<App key={String(online)} online={online} initial={initial.current} change={change}/>}
+  {entrance!=='intro'&&<App key={String(online)} online={online} reauth={reauth} initial={initial.current} change={change}/>}
   {entrance!=='done'&&<Opening enter={enter} leaving={entrance==='leaving'}/>}
  </>
 }
-function App({online,change,initial}){
+function requiresEmail(result){
+ return ['SESSION_GATEWAY','SESSION_EMPTY','AUTH_EXPIRED'].includes(result?.code)
+}
+function App({online,change,initial,reauth}){
+ const mounted=useRef(true)
  const latest=useRef(null),request=useRef(0),applied=useRef(0)
  async function connect(verify,token,verified){
   if(locked.current)return
@@ -62,6 +68,7 @@ function App({online,change,initial}){
     verified()
    }
    const result=await client.sync()
+   if(requiresEmail(result))return {reauth:true}
    if(!result?.me)return result?.error||'共享大厅暂时无法连接'
    change(result)
   }catch{return '无法加载登录服务，请刷新页面后重试。（CLIENT）'}
@@ -73,7 +80,7 @@ function App({online,change,initial}){
   try{await (await cloud()).logout();change(false)}catch{say('无法退出当前账号，请检查网络后重试。')}
   finally{locked.current=false;setBusy(false)}
  }
- const [data,setData]=useState(null),[page,setPage]=useState(navFromUrl),[modal,setModal]=useState(null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+ const [data,setData]=useState(null),[page,setPage]=useState(navFromUrl),[modal,setModal]=useState(reauth?{kind:'account'}:null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  const [filters,setFilters]=useState(defaults),[list,setList]=useState(false),[tab,setTab]=useState(0)
  const [now,setNow]=useState(Date.now())
  const wallet=data?.me.wallet||{balance:0,redeemed:[],equipped:null}
@@ -83,6 +90,12 @@ function App({online,change,initial}){
   const seq=++request.current
   try{
    const next=initial&&first.current&&!action?initial:online?await (await cloud()).sync(action,latest.current):guest(action)
+   if(!mounted.current)return null
+   if(online&&requiresEmail(next)){
+    // A late poll must not undo a more recent login or successful read.
+    if(seq===request.current)change(null,true)
+    return null
+   }
    if(next?.error)throw Error(next.error)
    if(next?.unchanged){applied.current=Math.max(applied.current,seq);setError('');setNow(Date.now());return}
    if(!next?.me)throw Error('共享大厅暂不可用')
@@ -109,12 +122,13 @@ function App({online,change,initial}){
    if(action)say(text);else setError(text);return null}
  },[])
  useEffect(()=>{
+  mounted.current=true
   refresh()
   const sync=()=>{if(!document.hidden&&!locked.current)refresh()}
   const int=setInterval(sync,online?10000:25000)
   const go=()=>{setPage(navFromUrl());setTab(0);setFilters(defaults);setModal(null);window.scrollTo(0,0)}
   window.addEventListener('hashchange',go);window.addEventListener('focus',sync)
-  return ()=>{clearInterval(int);window.removeEventListener('focus',sync);window.removeEventListener('hashchange',go)}
+  return ()=>{mounted.current=false;clearInterval(int);window.removeEventListener('focus',sync);window.removeEventListener('hashchange',go)}
  },[])
  function nav(i){
   if(locked.current)return
@@ -148,11 +162,11 @@ function App({online,change,initial}){
   if(result)say('已兑换「'+prize.name+'」')
   return result
  }
- return <ctx.Provider value={{online,connect,logout,data,equip,page,tab,setTab,filters,update,nav,open,modal,close,busy,send,say,toggle,getGame,upcoming,random,now,wallet,redeem}}>
+ return <ctx.Provider value={{online,reauth,connect,logout,data,equip,page,tab,setTab,filters,update,nav,open,modal,close,busy,send,say,toggle,getGame,upcoming,random,now,wallet,redeem}}>
  <CoverWall lobby={page===0}/>
  <header><div className="wrap bar">
  <div className="leadIn">
- <button className="mallBtn" aria-label="购物商城" disabled={!data} onClick={()=>open('mall')}><Store/><span>购物商城</span><em>{wallet.balance} rc</em></button>
+ <button className="mallBtn" aria-label="购物商城" disabled={!data} onClick={()=>open('mall')}><Store/><span>购物商城</span><em>{online&&!data?'—':wallet.balance} rc</em></button>
  <a className="brand" href="#lobby" onClick={e=>{e.preventDefault();nav(0)}}><img src={clubAsset('/logo.svg')} alt=""/>桌游社</a>
  </div>
  <nav><button className="quick" aria-label="快速组局" disabled={!data} onClick={()=>open("create")}><Plus/></button>{tabs.map((label,i)=><a key={i} className={page===i?'active':''} aria-current={page===i?'page':undefined} href={'#'+pages[i]} onClick={e=>{e.preventDefault();nav(i)}}>{React.createElement([Home,Boxes,CalendarCheck,Like][i])}{label}</a>)}</nav>
@@ -183,7 +197,7 @@ function Hero(){
  const {online,random,data}=useClub()
  return <section className="hero">
  <div className="intro">
-  <span className="guest-tag">{online?'共享大厅 · '+data?.me.name:'访客体验 · 无需登录'}</span>
+  <span className="guest-tag">{online?(data?.me?.name?'共享大厅 · '+data.me.name:'共享大厅'):'访客体验 · 无需登录'}</span>
   <h1>{hero.title}<span>{hero.accent}</span></h1>
   <p>{online?hero.invitation:'模拟组局和预约，仅在本机生效。'}</p>
   <button className="btn primary lucky" onClick={random} disabled={!data}><Dices size={21}/>帮我选一局</button>
