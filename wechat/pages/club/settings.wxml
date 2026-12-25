@@ -3,6 +3,7 @@
  <view class="verify">
   <template wx:if="{{purchase.face}}" is="face" data="{{media:media,person:purchase.face}}"/>
   <view class="title">{{purchase.name}}</view><view class="intro">{{purchase.desc}}</view>
+  <view wx:if="{{testing}}" class="testNotice">本次为模拟兑换，不会发放实物或扣减真实余额。</view>
   <view class="gold">消耗 {{purchase.cost}} rc · 兑换后剩余 {{balance-purchase.cost}} rc</view>
   <view class="row buttons"><button class="soft" bindtap="close" disabled="{{busy}}">取消</button><button class="primary spacer" bindtap="purchase" disabled="{{busy||balance<purchase.cost}}">确认兑换</button></view>
  </view>

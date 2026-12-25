@@ -13,17 +13,17 @@
    <text class="small" wx:if="{{index===0}}">发起</text><text class="small" wx:if="{{index>=selected.cap}}">候补 {{index-selected.cap+1}}</text>
   </view>
  </view>
- <view class="small" wx:if="{{demo||selected.demo}}">体验场次，不会举办线下活动。</view>
+ <view class="small" wx:if="{{testing||demo||selected.demo}}">体验场次，不会举办线下活动。</view>
  <view class="error" wx:if="{{selected.conflict}}">与《{{selected.conflict}}》的预约时间重叠，请留意安排。</view>
  <view class="intro" wx:if="{{selected.ended}}">本场已开始，预约已截止。</view>
  <view wx:if="{{!selected.game.archived}}" class="row buttons">
   <button class="soft" wx:if="{{random}}" bindtap="lucky">换一局</button>
-  <button class="soft" wx:elif="{{!demo}}" open-type="share">邀请朋友</button>
+  <button class="soft" wx:elif="{{!demo&&!testing}}" open-type="share">邀请朋友</button>
   <button wx:if="{{selected.ended}}" class="primary spacer" bindtap="create">再开一局</button>
-  <button wx:elif="{{selected.index>=0 && selected.index<selected.cap && !demo}}" class="primary spacer" bindtap="calendar">加入日历</button>
+  <button wx:elif="{{selected.index>=0 && selected.index<selected.cap && !demo && !testing}}" class="primary spacer" bindtap="calendar">加入日历</button>
   <button wx:else class="primary spacer" bindtap="book" disabled="{{busy}}">{{selected.action}}</button>
  </view>
- <view class="row" wx:if="{{!demo && !selected.game.archived}}">
+ <view class="row" wx:if="{{!demo && !testing && !selected.game.archived}}">
   <button class="textBtn" bindtap="copyInvite">复制邀请链接</button>
   <button wx:if="{{!selected.ended && selected.index>=0 && selected.index<selected.cap}}" class="quiet danger" bindtap="book" disabled="{{busy}}">{{selected.action}}</button>
  </view>
@@ -46,7 +46,7 @@
  </view>
 </block>
 <block wx:if="{{panel==='create'}}">
- <view class="small">{{demo?'仅本次体验有效，请勿填写真实地址。':'地点和备注对社员可见，请勿填写私人联系方式。'}}</view>
+ <view class="small">{{(demo||testing)?'仅本次体验有效，请勿填写真实地址。':'地点和备注对社员可见，请勿填写私人联系方式。'}}</view>
  <view class="row">选择桌游<button class="quiet" bindtap="add">＋ 录入新桌游</button></view>
  <picker range="{{games}}" range-key="name" value="{{gameIndex}}" bindchange="changeGame">
   <view class="field row"><image class="tinyArt" src="{{media[selected.art]||selected.art}}" data-asset="{{selected.art}}" binderror="imageError" mode="aspectFill"/><text class="clip spacer">{{selected.name}}</text>⌄</view>

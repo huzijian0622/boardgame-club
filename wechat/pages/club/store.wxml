@@ -9,7 +9,8 @@
  <view wx:if="{{admin||operatorHint}}" class="adminLine hit row" bindtap="manage"><image class="ico" src="/assets/ShieldCheckOn.svg"/>发放 rc ›</view>
  <view wx:else class="hit" bindtap="info">{{help?'收起说明':'如何获得 rc ›'}}</view>
 </view>
-<view class="box small" wx:if="{{help}}">rc 仅由管理员发放，到账时会收到通知。预约和获胜不会自动增加余额。已兑换的旧版头像可请管理员补录。</view>
+<view class="box small" wx:if="{{help&&testing}}">每次测试登录获得 1000 模拟 rc。退出后清空，不可转入真实账户。</view>
+<view class="box small" wx:elif="{{help}}">rc 仅由管理员发放，到账时会收到通知。预约和获胜不会自动增加余额。已兑换的旧版头像可请管理员补录。</view>
 <scroll-view scroll-x class="chips shopChips" enhanced show-scrollbar="{{false}}">
  <text wx:for="{{kinds}}" wx:key="*this" class="chip {{kind===item?'current':''}}" data-kind="{{item}}" bindtap="shopTab">{{item}}</text>
 </scroll-view>

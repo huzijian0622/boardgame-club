@@ -81,7 +81,7 @@ async function check(){
  assert.equal((await call({...email,memberProof:'',action:link,wechatProof:'wx-proof'})).code,'AUTH_INPUT')
  assert.equal(writes,0)
  let app,page,loginCodes=0,nativeCalls=0,confirm,notConfigured=true,failWrite=false,bookAttempts=0
- const cache=new Map(),issued=new Set(),problems=[]
+ const cache=new Map([['club.privacy','3.1.3']]),issued=new Set(),problems=[]
  const domain='https://insufficient-quail-d2c4637511257.api.tcloudbasegateway.com'
  async function wire({url,header,data,success,fail}){
   const {origin,pathname,searchParams}=new URL(url)

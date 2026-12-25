@@ -63,7 +63,7 @@ try{
 
 async function native(){
  let registering=false,app,page,expired=false,failRead=false,sends=0,calls=0,refresh=0,revoked=0,illegal=false
- const cache=new Map()
+ const cache=new Map([['club.privacy','3.1.3']])
  const stored='club.email.v1'
  const origin='https://'+env+'.api.tcloudbasegateway.com'
  const reply=(access)=>({access_token:access,refresh_token:'mock-refresh',expires_in:3600})

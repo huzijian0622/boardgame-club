@@ -1,3 +1,4 @@
+import {verifyReview} from './review.js'
 import {memberIdentity,verifiedProfile} from './identity.js'
 import {Auth} from '@cloudbase/js-sdk/oauth'
 import sdk from '@cloudbase/node-sdk'
@@ -61,6 +62,7 @@ export async function main(event,context){
  let stage='INIT'
  try{
 
+  if(event?.channel==='review'){stage='REVIEW';return await verifyReview(event)}
   let uid,admin=false,reason='AUTH_MISSING',miniKey=null,linkKey=null,canLink=false
   const fullMini=event?.client==='club-v3'
   const fromWechat=event?.channel==='wechat'

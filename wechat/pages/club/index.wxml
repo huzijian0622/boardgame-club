@@ -1,9 +1,10 @@
 <import src="templates.wxml"/>
-<page-meta page-style="{{panel || opening ? 'overflow:hidden' : ''}}"/>
+<page-meta page-style="{{panel || opening || privacyPage ? 'overflow:hidden' : ''}}"/>
 <view class="page">
  <view class="top row">
   <view class="row hit" bindtap="nav" data-tab="0"><image class="logo" src="{{media['/assets/logo.svg']||'/assets/logo.svg'}}" data-asset="{{'/assets/logo.svg'}}" binderror="imageError"/><text class="brand">桌游社</text></view>
-  <view class="preview" wx:if="{{demo}}">体验</view>
+  <view class="preview testBadge" wx:if="{{testing}}">测试</view>
+  <view class="preview" wx:elif="{{demo}}">体验</view>
   <view class="spacer"></view>
   <block wx:if="{{self}}">
    <view class="currency row hit" bindtap="nav" data-tab="5"><image class="coin" src="/assets/coin.svg"/>{{balance}} rc</view>
@@ -12,6 +13,7 @@
   </block>
   <button wx:elif="{{tab!==2}}" class="pill" bindtap="showEmail" disabled="{{busy}}">社员登录</button>
  </view>
+ <view class="testNotice" wx:if="{{testing}}">独立测试 · 预约与兑换仅本次有效，退出即重置</view>
  <view wx:if="{{error}}" class="error">{{error}}<text wx:if="{{self}}" class="retry" bindtap="login">刷新</text></view>
  <block wx:if="{{tab===0}}">
   <view class="hero">
@@ -25,7 +27,7 @@
    </view>
    <view class="veil"></view>
    <view class="introCopy">
-    <view class="eyebrow"><text class="pulse"></text>{{demo?'访客体验 · 仅本机可见':self?'共享大厅 · '+self.name:'BOARD GAME CLUB'}}</view>
+    <view class="eyebrow"><text class="pulse"></text>{{testing?'模拟大厅 · '+self.name:demo?'访客体验 · 仅本机可见':self?'共享大厅 · '+self.name:'BOARD GAME CLUB'}}</view>
     <view class="heroText">{{hero.title}}<text class="lime">{{hero.accent}}</text></view>
     <view class="invitation">{{hero.invitation}}</view>
     <view class="row launches">
@@ -40,12 +42,13 @@
    <button class="primary" bindtap="login" loading="{{busy}}" disabled="{{busy}}">微信一键登录</button>
    <button class="soft mailChoice" bindtap="showEmail" disabled="{{busy}}">邮箱验证码登录</button>
    <view class="row"><button class="textBtn" data-tab="1" bindtap="nav">浏览桌游仓库 ›</button><button class="textBtn" bindtap="visit" disabled="{{busy}}">访客体验 ›</button></view>
+   <button class="textBtn reviewShortcut" bindtap="showReview" disabled="{{busy||viaMail}}">测试账号登录 ›</button>
   </view>
  </block>
  <block wx:if="{{tab===1 || tab===3 || tab===4 || (tab===0 && self)}}"><include src="board.wxml"/></block>
  <block wx:elif="{{tab===5}}"><include src="store.wxml"/></block>
  <block wx:elif="{{tab===2}}"><include src="account.wxml"/></block>
- <view class="footer row"><text>{{demo?'本机模拟场次':self?'社员大厅 · 云端同步':'桌游社'}}</text><view class="row hit" bindtap="invite"><image class="ico" src="/assets/QrCode.svg"/>邀请好友</view></view>
+ <view class="footer row"><text>{{testing?'测试账号 · 本机模拟场次':demo?'本机模拟场次':self?'社员大厅 · 云端同步':'桌游社'}}</text><view wx:if="{{!testing}}" class="row hit" bindtap="invite"><image class="ico" src="/assets/QrCode.svg"/>邀请好友</view></view>
 </view>
 <view class="nav row">
  <view class="tab {{tab===item.id || (tab===4 && item.id===1)?'on':''}}" wx:for="{{tabs}}" wx:key="id" bindtap="nav" data-tab="{{item.id}}">
@@ -83,3 +86,4 @@
  <button wx:if="{{landed}}" class="skip" bindtap="replay">重播动画</button>
  <button wx:else class="skip" bindtap="enter">跳过动画  〉</button>
 </view>
+<include src="privacy.wxml"/>

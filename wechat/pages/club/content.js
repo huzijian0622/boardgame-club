@@ -45,6 +45,6 @@ function imageError(e){
 function buildLabel(){
  let mode
  try{mode=wx.getAccountInfoSync().miniProgram.envVersion}catch(_){}
- return '原生版 3.1.2 · '+({develop:'开发版',trial:'体验版',release:'正式版'}[mode]||'微信小程序')
+ return '原生版 3.1.3 · '+({develop:'开发版',trial:'体验版',release:'正式版'}[mode]||'微信小程序')
 }
 module.exports={artPath,catalogFor,content,imageError,buildLabel}

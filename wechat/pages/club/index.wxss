@@ -1,3 +1,4 @@
+@import "./privacy.wxss";
 @import "./store.wxss";
 @import "./roll.wxss";
 @import "./opening.wxss";

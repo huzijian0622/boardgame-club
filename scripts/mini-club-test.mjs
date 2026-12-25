@@ -79,7 +79,7 @@ const app={demo:false,email:{active:()=>true,logout(){}},wechat:{logout(){}},req
 }}
 let page,who=admin,calendar
 const previous={getApp:globalThis.getApp,Page:globalThis.Page,wx:globalThis.wx}
-globalThis.wx={getAccountInfoSync:()=>({miniProgram:{envVersion:'trial'}}),showToast(){},removeStorageSync(){},setStorageSync(){},pageScrollTo(){},addPhoneCalendar:o=>{calendar=o}}
+globalThis.wx={getAccountInfoSync:()=>({miniProgram:{envVersion:'trial'}}),showToast(){},removeStorageSync(){},setStorageSync(){},pageScrollTo(){},requirePrivacyAuthorize:o=>o.success(),addPhoneCalendar:o=>{calendar=o}}
 globalThis.getApp=()=>app
 globalThis.Page=p=>{page=p}
 delete require.cache[require.resolve('../wechat/pages/club/index.js')]
@@ -88,7 +88,7 @@ page.setData=function(patch){Object.assign(this.data,patch)}
 const tap=dataset=>({currentTarget:{dataset}})
 const field=value=>({detail:{value}})
 try{
- page.setData({viaMail:true})
+ page.setData({viaMail:true,privacyAgreed:true})
  await page.sync()
  assert.equal(page.data.admin,true)
  await page.manage()
@@ -119,7 +119,7 @@ try{
  who=wxMember
  await page.sync()
  assert.deepEqual(page.data.tabs.map(t=>t.label),['大厅','仓库','预约','商城','我的'])
- assert.match(page.data.buildLabel,/3\.1\.2 · 体验版/)
+ assert.match(page.data.buildLabel,/3\.1\.3 · 体验版/)
  // A published client should consume a future web catalog without a rebuild.
  const stable=page.state,changed=structuredClone(stable)
  const c=changed.catalog

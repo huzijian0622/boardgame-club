@@ -69,10 +69,13 @@ const methods={
  },
  calendar(){
   const e=this.data.selected
-  if(!e||e.ended||e.index<0||e.index>=e.cap)return
+  if(this.data.testing||this.data.demo||!e||e.ended||e.index<0||e.index>=e.cap)return
   if(!wx.addPhoneCalendar)return toast('请用手机微信打开，或在网页端添加日历')
-  wx.addPhoneCalendar({title:'桌游社 · '+e.game.name,startTime:Math.floor(e.start/1000),endTime:Math.floor(e.start/1000)+e.duration*60,
-   location:e.place,description:e.note,alarm:true,alarmOffset:-1800,success:()=>toast('已加入日历'),fail:()=>toast('未添加，请检查日历权限')})
+  this.optionalPrivacy(()=>{
+   if(this.data.panel!=='event'||this.data.selected?.id!==e.id)return
+   wx.addPhoneCalendar({title:'桌游社 · '+e.game.name,startTime:Math.floor(e.start/1000),endTime:Math.floor(e.start/1000)+e.duration*60,
+    location:e.place,description:e.note,alarm:true,alarmOffset:-1800,success:()=>toast('已加入日历'),fail:()=>toast('未添加，请检查日历权限')})
+  })
  },
  create(e){
   if(!this.needMember())return
@@ -128,11 +131,15 @@ const methods={
  },
  localCover(){
   if(!this.data.demo||!wx.chooseMedia)return
-  wx.chooseMedia({count:1,mediaType:['image'],sizeType:['compressed'],success:r=>{
-   const file=r.tempFiles[0]
-   if(file.size>12*1024*1024)return toast('请选择 12 MB 内的图片')
-   this.setData({draftGame:{...this.data.draftGame,localArt:file.tempFilePath}})
-  }})
+  this.optionalPrivacy(()=>{
+   if(!this.data.demo||this.data.panel!=='add')return
+   wx.chooseMedia({count:1,sourceType:['album'],mediaType:['image'],sizeType:['compressed'],success:r=>{
+    if(this.disposed||!this.data.demo||this.data.panel!=='add'||!this.data.privacyAgreed)return
+    const file=r.tempFiles[0]
+    if(file.size>12*1024*1024)return toast('请选择 12 MB 内的图片')
+    this.setData({draftGame:{...this.data.draftGame,localArt:file.tempFilePath}})
+   }})
+  })
  },
  async saveGame(){
   const g=this.data.draftGame,name=g.name.trim(),min=+g.min,max=+g.max,minutes=+g.minutes

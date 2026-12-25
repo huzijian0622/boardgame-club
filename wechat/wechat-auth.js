@@ -71,5 +71,22 @@ module.exports=function createWechatAuth(env,appId){
    throw e
   }
  }
- return {sync,bind,logout}
+ // WeChat authentication is only for the protected HTTPS transport here.
+ // Never call wx.login's member enrollment route or reuse a member session.
+ async function review(account,password){
+  const current=await authorize()
+  try{
+   const result=await post(base+'/v1/functions/boardclubV2',{
+    channel:'review',client:'club-v3',account,password
+   },current.access)
+   if(result.code==='REVIEW_DENIED')throw failure('测试账号或密码有误，请检查大小写')
+   if(result.code==='REVIEW_LIMIT')throw failure('尝试过于频繁，请稍等一分钟')
+   if(result.practice!==true||result.schema!==1||result.error||result.me)
+    throw failure('测试登录暂不可用，请稍后重试')
+  }catch(e){
+   if(e.kind==='expired')throw failure('微信验证已失效，请重新点击进入测试大厅')
+   throw e
+  }finally{revoke(current)}
+ }
+ return {sync,bind,logout,review}
 }

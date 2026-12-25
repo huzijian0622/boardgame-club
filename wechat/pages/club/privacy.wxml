@@ -1,0 +1,23 @@
+<view wx:if="{{privacyPage}}" class="mask privacyMask">
+ <view wx:if="{{privacyPage==='ask'}}" class="sheet consentCard" aria-role="dialog" aria-label="隐私授权">
+  <view class="row consentBrand"><image class="consentShield" src="/assets/ShieldCheckOn.svg"/>桌游社 · 隐私保护</view>
+  <view class="title">先了解你的信息如何使用</view>
+  <view class="intro">我们用微信身份标识或邮箱验证登录。组局时，昵称、头像和活动信息会向社员展示。测试登录也需要微信验证，不会绑定社员。</view>
+  <view class="intro">选取本机封面、写入日历仅在使用时申请权限。不同意仍可浏览仓库和访客体验。</view>
+  <button class="textBtn guideLink" bindtap="readPrivacy">阅读《桌游社用户隐私保护指引》 ›</button>
+  <view class="row buttons"><button class="soft" bindtap="declinePrivacy">暂不同意</button><button class="primary spacer" bindtap="acceptPrivacy">同意并继续</button></view>
+ </view>
+ <view wx:else class="sheet guideSheet" aria-role="dialog" aria-label="桌游社用户隐私保护指引">
+  <view class="row heading">桌游社用户隐私保护指引<button class="dismiss" bindtap="backPrivacy" aria-label="返回">×</button></view>
+  <scroll-view scroll-y class="guideBody">
+   <view class="small">版本 {{privacyVersion}} · 2026 年 12 月 25 日更新</view>
+   <view wx:for="{{privacySections}}" wx:key="title">
+    <view class="guideHeading">{{index+1}}. {{item.title}}</view>
+    <view class="guideCopy" selectable>{{item.body}}</view>
+   </view>
+   <button class="textBtn" bindtap="platformGuide">打开微信平台隐私指引 ›</button>
+   <button wx:if="{{privacyAgreed}}" class="soft" bindtap="withdrawPrivacy" disabled="{{busy}}">撤回同意并退出</button>
+  </scroll-view>
+  <button class="primary gap" bindtap="backPrivacy">返回</button>
+ </view>
+</view>

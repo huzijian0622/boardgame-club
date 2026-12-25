@@ -65,7 +65,7 @@ module.exports=function emailClient(env){
   }
  }
  return {
-  active:()=>!!session,
+  active:()=>!!session,forget:clear,
   async restore(){
    if(!session){
     const saved=await storage('getStorage')

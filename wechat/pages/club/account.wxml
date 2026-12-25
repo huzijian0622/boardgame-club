@@ -1,5 +1,18 @@
 <import src="templates.wxml"/>
-    <view class="box" wx:if="{{!self}}">
+<view wx:if="{{!self && testLogin}}" class="box">
+ <view class="row"><view class="title">测试账号登录</view><image class="ico" src="/assets/ShieldCheckOn.svg"/></view>
+ <view class="intro">微信验证仅用于连接腾讯云，无需绑定社员或接收邮件。登录后可用 1000 模拟 rc 体验商城，退出即重置。</view>
+ <form class="testForm" bindsubmit="enterReview">
+  <label class="small" for="reviewName">测试账号</label>
+  <input id="reviewName" name="account" class="field" maxlength="40" placeholder="输入测试账号" placeholder-class="placeholder" disabled="{{busy}}" cursor-spacing="110"/>
+  <label class="small" for="reviewPass">测试密码</label>
+  <input id="reviewPass" name="password" password="{{true}}" class="field" maxlength="64" placeholder="输入测试密码，区分大小写" placeholder-class="placeholder" disabled="{{busy}}" cursor-spacing="110" confirm-type="done"/>
+  <view class="error" wx:if="{{testError}}">{{testError}}</view>
+  <button class="primary" form-type="submit" loading="{{authBusy==='test'}}" disabled="{{busy}}">进入测试大厅</button>
+ </form>
+ <button class="textBtn" bindtap="exitReviewForm" disabled="{{busy}}">返回社员登录</button>
+</view>
+    <view class="box" wx:elif="{{!self}}">
       <view wx:if="{{status!=='guest'}}" class="title">关联我的桌游社</view>
       <block wx:if="{{status==='pending'}}">
         <view class="intro">请在已登录的桌游社网页中核对下方号码，点击「号码一致，确认绑定」。</view>
@@ -54,7 +67,7 @@
  <view class="box profile">
   <view class="row hit" bindtap="profile">
    <template is="face" data="{{media:media,person:self}}"/>
-   <view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{demo?'仅本机体验':viaMail?(linked?'邮箱登录 · 微信已绑定':'邮箱登录'):'微信已关联'}}</view></view>
+   <view class="spacer"><view class="title clip">{{self.name}}</view><view class="small">{{testing?'独立测试账号 · 退出即重置':demo?'仅本机体验':viaMail?(linked?'邮箱登录 · 微信已绑定':'邮箱登录'):'微信已关联'}}</view></view>
    <image class="ico" src="/assets/Settings.svg"/>
   </view>
   <view class="row stats">
@@ -74,11 +87,16 @@
   <view class="menuItem row" bindtap="nav" data-tab="5"><image class="ico" src="/assets/Store.svg"/><text class="spacer">兑换商城</text>珍藏头像  ›</view>
   <view class="menuItem row" bindtap="nav" data-tab="5" data-kind="我的兑换"><image class="ico" src="/assets/History.svg"/><text class="spacer">我的兑换</text>{{history.length}} 件  ›</view>
   <view class="menuItem row" wx:if="{{admin||operatorHint}}" bindtap="manage"><image class="ico" src="/assets/ShieldCheckOn.svg"/><text class="spacer lime">管理员 · 发放 rc</text>{{operatorHint?'邮箱验证':''}} ›</view>
-  <view class="menuItem row" wx:if="{{!demo}}" bindtap="linkPanel"><image class="ico" src="/assets/ShieldCheck.svg"/><text class="spacer">微信绑定管理</text>{{linked||!viaMail?'已绑定':'未绑定'}}  ›</view>
-  <view class="menuItem row" bindtap="invite"><image class="ico" src="/assets/QrCode.svg"/><text class="spacer">邀请好友</text>分享二维码  ›</view>
+  <view class="menuItem row" wx:if="{{!demo&&!testing}}" bindtap="linkPanel"><image class="ico" src="/assets/ShieldCheck.svg"/><text class="spacer">微信绑定管理</text>{{linked||!viaMail?'已绑定':'未绑定'}}  ›</view>
+  <view class="menuItem row" wx:if="{{!testing}}" bindtap="invite"><image class="ico" src="/assets/QrCode.svg"/><text class="spacer">邀请好友</text>分享二维码  ›</view>
   <view class="menuItem row" bindtap="replay"><image class="ico" src="/assets/Dices.svg"/><text class="spacer">重播开场动画</text>›</view>
  </view>
- <button class="soft gap" disabled="{{busy}}" wx:if="{{!demo}}" bindtap="logout">退出登录</button>
+ <button class="soft gap" disabled="{{busy}}" wx:if="{{!demo}}" bindtap="logout">{{testing?'退出测试并重置':'退出登录'}}</button>
  <button class="primary gap" disabled="{{busy}}" wx:elif="{{!offlineOnly}}" bindtap="leaveGuest">退出体验，登录桌游社</button>
 </block>
+<view class="testEntry hit" wx:if="{{!self&&!testLogin&&!viaMail&&!sent}}" bindtap="showReview" aria-role="button">
+ <view><view class="testHead">测试账号登录</view><view class="small">独立体验 · 不影响真实预约</view></view>
+ <image class="ico" src="/assets/ChevronRight.svg"/>
+</view>
+<view class="privacyLine hit" bindtap="readPrivacy" aria-role="button"><image class="ico" src="/assets/ShieldCheck.svg"/>用户隐私保护指引{{privacyAgreed?'与授权管理':''}}  ›</view>
 <view class="buildLabel">桌游社 · {{buildLabel}}<text wx:if="{{contentVersion}}"> · 内容 {{contentVersion}}</text></view>

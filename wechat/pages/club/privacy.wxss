@@ -1,0 +1,21 @@
+.mask.privacyMask{z-index:60}
+.consentCard{max-height:94vh;overflow-y:auto}
+.row.consentBrand{justify-content:flex-start;color:#c1fa54;font-size:25rpx;font-weight:650;letter-spacing:2rpx;margin-bottom:22rpx}
+.consentShield{width:40rpx;height:40rpx;margin-right:14rpx}
+.consentCard .intro,.guideCopy{font-size:27rpx;line-height:1.7;color:#c2cfe0}
+.consentCard .intro{margin:18rpx 0 0}
+button.guideLink{justify-content:flex-start;font-size:26rpx}
+.consentCard .buttons{margin-top:12rpx}
+.guideBody{height:57vh;line-height:1.7}
+.guideHeading{color:#eff5ff;font-size:29rpx;font-weight:700;margin:28rpx 0 9rpx}
+.guideSheet>button,.testForm button{width:100%}
+.privacyLine{display:flex;align-items:center;justify-content:center;color:#b8c7dc;font-size:25rpx;min-height:90rpx}
+.privacyLine .ico{margin-right:10rpx}
+.testEntry{display:flex;align-items:center;justify-content:space-between;gap:20rpx;padding:25rpx 28rpx;background:linear-gradient(108deg,#1a3137,#192537);border:1rpx solid #34504d;border-radius:28rpx;margin-bottom:14rpx}
+.testEntry .small{margin-top:6rpx}
+.testHead{font-size:29rpx;line-height:1.4;font-weight:650}
+.testNotice{border:1rpx solid #3a5450;background:#172f32;color:#bee7d8;padding:18rpx 22rpx;border-radius:20rpx;font-size:24rpx;margin-bottom:24rpx;line-height:1.55}
+.testForm .small{display:block}
+.testForm .field{background:#111d2b}
+.testBadge{color:#bcf9db;background:#183932}
+button.reviewShortcut{border-top:1rpx solid #344357;border-radius:0;color:#bdd3e3;font-size:26rpx}

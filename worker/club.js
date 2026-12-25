@@ -46,7 +46,7 @@ function grant(data,uid,a,now){
  grants.push({requestId,by:uid,to:a.target,amount,reason,at:now})
  notify(recipient,'管理员发放了 '+amount+' rc'+(reason?' · '+reason:''))
 }
-export function perform(data,uid,a,now=Date.now(),admin=false){
+export function perform(data,uid,a,now=Date.now(),admin=false,makeId=uniqueId){
  const me=data.members[uid], game=data.games.find(g=>g.id===a.gid), ev=data.events.find(e=>e.id===a.id)
  switch(a.type){
  case 'read': me.read=now;break
@@ -81,13 +81,13 @@ export function perform(data,uid,a,now=Date.now(),admin=false){
   const name=str(a.name,26)
   check(!data.games.some(g=>gameMatches(g,name)),'仓库已有同名桌游')
   const min=num(a.min,1,30),max=num(a.max,Math.max(2,min),30)
-  data.games.unshift({id:uniqueId(),name,category:num(a.category,1,5),min,max,minutes:num(a.minutes,10,720),level:num(a.level,0,2),desc:str(a.desc,350,false),art:a.image?'/covers/'+a.image:library[num(a.art,0,Math.max(14,library.length)-1)%library.length].art})
+  data.games.unshift({id:makeId(),name,category:num(a.category,1,5),min,max,minutes:num(a.minutes,10,720),level:num(a.level,0,2),desc:str(a.desc,350,false),art:a.image?'/covers/'+a.image:library[num(a.art,0,Math.max(14,library.length)-1)%library.length].art})
   break}
  case 'create':{
   check(game,'请先选择桌游')
   const cap=num(a.cap,Math.max(2,game.min??2),game.max??30),duration=num(a.duration,10,720)
   check(Number.isSafeInteger(a.start)&&a.start>now&&a.start<now+730*day,'请选择未来两年内的时间')
-  const entry={id:uniqueId(),gid:game.id,place:str(a.place,60),start:a.start,cap,duration,note:str(a.note,350,false),players:[uid]}
+  const entry={id:makeId(),gid:game.id,place:str(a.place,60),start:a.start,cap,duration,note:str(a.note,350,false),players:[uid]}
   check(!data.events.some(e=>e.start===entry.start&&e.players[0]===uid),'你已在同一时间发起了组局')
   data.events.unshift(entry)
   for(const [other,member] of Object.entries(data.members))if(other!==uid&&member.subs.includes(a.gid))notify(member,me.name+' 发起了你订阅的《'+game.name+'》，快来预约吧！',entry.id)

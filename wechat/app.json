@@ -1,4 +1,5 @@
 {
+  "__usePrivacyCheck__": true,
   "pages": ["pages/club/index"],
   "window": {
     "navigationBarBackgroundColor": "#0c121d",
