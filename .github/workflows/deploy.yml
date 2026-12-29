@@ -26,6 +26,7 @@ jobs:
       - run: npm run build
         env:
           TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}
+          TCB_PUBLISHABLE_KEY: ${{ secrets.TCB_PUBLISHABLE_KEY }}
           TCB_REGION: ${{ vars.TCB_REGION }}
           PGDOC_PRIVATE_COLLECTION: ${{ vars.PGDOC_PRIVATE_COLLECTION }}
       - run: node scripts/check.mjs
@@ -37,6 +38,7 @@ jobs:
       - name: Deploy to CloudBase
         env:
           TCB_ENV_ID: ${{ secrets.TCB_ENV_ID }}
+          TCB_PUBLISHABLE_KEY: ${{ secrets.TCB_PUBLISHABLE_KEY }}
           TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
           TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
           TCB_REGION: ${{ vars.TCB_REGION }}
