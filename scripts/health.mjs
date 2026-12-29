@@ -6,8 +6,8 @@ const {CdnDomain}=await api.hosting.checkStatus()
 if(!/^[a-z0-9.-]+$/i.test(CdnDomain))throw Error('Missing static host')
 const response=await fetch('https://'+CdnDomain+'/',{redirect:'error',signal:AbortSignal.timeout(10000)})
 const html=await response.text()
-if(!response.ok||!html.includes('桌游仓库与预约')||html.includes('cloud.js'))throw Error('Verify static hosting')
-console.log('Static invitation site available')
+if(!response.ok||!html.includes('云端桌游仓库')||html.includes('cloud.js'))throw Error('Verify static hosting')
+console.log('Static catalog available')
 
 
 // A failed deployment may leave an old or empty client config on the CDN.
@@ -32,7 +32,7 @@ async function inspectPolicy(){
   }
  }
 }
-const config=await fetch('https://'+CdnDomain+'/invitation-client.json',{redirect:'error',signal:AbortSignal.timeout(10000)})
+const config=await fetch('https://'+CdnDomain+'/catalog-client.json',{redirect:'error',signal:AbortSignal.timeout(10000)})
 if(!config.ok)throw Error('Client configuration unavailable')
 const deployed=publicClient((await config.json()).key)
 const candidate=publicClient(process.env.TCB_PUBLISHABLE_KEY)
@@ -43,7 +43,7 @@ if(key){
  console.log('Client role',claims.role==='anon'?'PG anon':claims.role==='anonymous'?'anonymous':'publishable')
  const res=await fetch(functionURL,{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-  body:JSON.stringify({channel:'club-room-1',op:'health'})})
+  body:JSON.stringify({channel:'club-library-1',op:'health'})})
  const health=await res.json()
  if(res.status===403&&health.code==='ACCESS_DENIED'){
   const reason=String(health.message||'')
@@ -52,8 +52,8 @@ if(key){
   await inspectPolicy()
   throw Error('CloudBase OPA ACCESS_DENIED for POST /v1/functions/boardclubV2')
  }
- if(!res.ok||!health.ready)throw Error('Anonymous room health failed, HTTP '+res.status)
- console.log('Room database ready. Invitation mode',health.mode)
+ if(!res.ok||!health.ready)throw Error('Catalog health failed, HTTP '+res.status)
+ console.log('Catalog database ready',health.mode)
 }else{
- console.warn('::warning::Anonymous client pending. Only local invitations are enabled.')
+ console.warn('::warning::Anonymous client pending. Only the bundled catalog is enabled.')
 }

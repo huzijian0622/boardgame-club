@@ -8,7 +8,8 @@ function setup(status,payload){
   calls++
   assert.equal(url,functionURL)
   assert.equal(init.headers.Authorization,'Bearer '+secret)
-  assert.deepEqual(JSON.parse(init.body),{channel:'club-room-1',op:'health'})
+  assert.equal(JSON.parse(init.body).channel,'club-library-1')
+  assert.equal(JSON.parse(init.body).op,'health')
   return Response.json(payload,{status})
  }
  calls=0
@@ -27,7 +28,7 @@ setup(401,{code:'ACCESS_TOKEN_EXPIRED'})
 await assert.rejects(verifyGateway({beforeDeploy:true}),/401/)
 setup(200,{code:'STORE_INVALID'})
 await verifyGateway({beforeDeploy:true})
-setup(200,{ready:true,mode:'mock'})
+setup(200,{ready:true,mode:'library'})
 await verifyGateway({beforeDeploy:true})
 await verifyGateway()
 assert.equal(calls,2)

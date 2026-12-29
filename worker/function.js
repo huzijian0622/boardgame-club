@@ -1,14 +1,17 @@
-import {handle} from './rooms.js'
-import {store} from './pgdoc.js'
-import {getCode} from './wxacode.js'
+import {catalog} from './catalog.js'
+// Catalog reads and operator mutations are disjoint. No operation can read
+// member records or access the preserved legacy reservation document.
 export async function main(event){
- // Old clients cannot access the ledger, user accounts or member records.
- if(event?.channel!=='club-room-1')return {code:'SERVICE_RETIRED',error:'桌游社已升级，请刷新网页或打开新版小程序。'}
+ const admin=event?.channel==='club-operator-1'&&['manage','preview','saveGame','status','tag'].includes(event.op)
+ const library=event?.channel==='club-library-1'&&['catalog','cover','health'].includes(event.op)
+ if(!library&&!admin)return {code:'SERVICE_RETIRED',error:'桌游社已更新，请重新打开桌游仓库。'}
  try{
-  if(event.op==='health'){await store.read();return {ready:true,mode:!process.env.WECHAT_APP_SECRET?'rule':process.env.WECHAT_CODE_VERSION==='release'?'release':'trial'}}
-  return await handle(store,event,getCode)
- }catch(e){
-  const code=/^(STORE_[A-Z]+|WX_[A-Z]+(_-?\d+)?)$/.test(e.message)?e.message:'BUSY'
-  return {code,error:event.op==='code'?'小程序码暂时不可用，请稍后重试。':'暂时无法同步本局，请稍后刷新。'}
+  if(event.op==='health'){
+   const {rev}=await catalog.load()
+   return {ready:rev>0,mode:'library',rev}
+  }
+  return await catalog.run(event)
+ }catch{
+  return {code:'BUSY',error:admin?'云端暂时不可用，请刷新仓库核对保存结果。':'暂时无法同步仓库，请稍后刷新。'}
  }
 }

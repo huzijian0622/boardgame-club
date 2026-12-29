@@ -1,24 +1,23 @@
 <page-meta page-style="{{game || opening ? 'overflow:hidden' : ''}}"/>
 <view class="page">
  <view class="top row">
-  <view bindtap="library" class="brand row"><image src="/assets/logo.svg"/>桌游社</view>
+  <view bindtap="reset" class="brand row"><image src="/assets/logo.svg"/>桌游社</view>
   <view class="capline">BOARD GAME CLUB</view>
  </view>
- <block wx:if="{{screen==='library'}}">
   <view class="hero">
    <view class="wall"><view wx:for="{{wall}}" wx:key="index" class="shelf s{{index}}" wx:for-item="column">
-    <image wx:for="{{column}}" wx:key="*this" src="{{item}}" mode="aspectFill"/>
+    <image wx:for="{{column}}" wx:key="index" src="{{covers[item.cover] || item.image}}" mode="aspectFill"/>
    </view></view>
    <view class="veil"></view>
    <view class="copy">
     <view class="headline">今天，<text class="lime">玩点啥？</text></view>
-    <view class="hint">挑一款桌游，约一桌朋友。</view>
-    <button class="primary launch" bindtap="create">＋ 发起预约</button>
+    <view class="hint">按玩法、人数和时长发现桌游。</view>
+    <button class="primary launch" disabled="{{!results.length}}" bindtap="surprise">随机看一款</button>
    </view>
   </view>
-  <view class="heading row">桌游仓库<text class="count">{{results.length}} 款</text></view>
+  <view class="heading row">桌游仓库<text class="count" bindtap="syncCatalog">{{results.length}} 款 · {{catalogStatus}}</text></view>
   <view class="search row"><image class="icon" src="/assets/Search.svg"/>
-   <input value="{{query}}" bindinput="search" placeholder="搜索桌游名称" placeholder-class="muted" maxlength="40" confirm-type="search"/>
+   <input value="{{query}}" bindinput="search" placeholder="搜索桌游名称、4人或90分钟" placeholder-class="muted" maxlength="40" confirm-type="search"/>
    <button class="clear" wx:if="{{query}}" bindtap="reset" aria-label="清空搜索">×</button>
   </view>
   <scroll-view scroll-x class="filters" show-scrollbar="{{false}}" enhanced>
@@ -26,147 +25,27 @@
   </scroll-view>
   <view class="grid">
    <view class="tile hit" wx:for="{{results}}" wx:key="id" data-id="{{item.id}}" bindtap="detail">
-    <image class="cover" src="{{item.image}}" mode="aspectFill"/>
-    <view class="badge">{{item.tag}}</view>
+    <image class="cover" lazy-load src="{{covers[item.cover] || item.image}}" mode="aspectFill"/>
+    <view class="badge">{{item.tag}}</view><view class="pick" wx:if="{{item.badge}}">{{item.badge}}</view>
     <view class="tileCopy">
      <view class="title">{{item.name}}</view>
-     <view class="small">{{item.pending?'人数、时长待确认':item.players+' · '+item.length}}</view>
-     <button class="outline" data-id="{{item.id}}" catchtap="create">＋ 约这款</button>
+     <view class="small">{{item.players}} · {{item.length}}</view>
+     <button class="outline" data-id="{{item.id}}" catchtap="detail">查看详情  〉</button>
     </view>
    </view>
   </view>
-  <view wx:if="{{!results.length}}" class="blank">没有找到匹配的桌游<button class="textBtn" bindtap="reset">查看全部</button></view>
- </block>
- <block wx:elif="{{screen==='form'}}">
-  <view class="heading">发起预约</view>
-  <view class="hint">{{online?'发起人占一席，朋友扫码进小程序报名。':'席位同步尚未开启，可先发邀请到群里接龙。'}}</view>
-  <picker range="{{labels}}" value="{{gameIndex}}" bindchange="pickGame">
-   <view class="selectGame box row">
-    <image src="{{selected.image}}" mode="aspectFill" class="thumb"/>
-    <view class="grow"><view class="title">{{selected.name}}</view><view class="small">{{selected.pending?'请自行确认人数和时长':selected.players+' · '+selected.length}}</view></view>
-    <view class="row switch">换一款<image class="icon" src="/assets/ChevronRight.svg"/></view>
-   </view>
-  </picker>
-  <view class="box form">
-   <view class="label row">开局时间<text class="small">北京时间</text></view>
-   <view class="dayButtons row">
-    <button wx:for="{{dates.days}}" wx:key="date" data-field="date" data-value="{{item.date}}" bindtap="change" class="chip {{form.date===item.date?'active':''}}">{{item.label}}</button>
-   </view>
-   <view class="row fields">
-    <picker class="grow" mode="date" value="{{form.date}}" start="{{dates.min}}" end="{{dates.max}}" data-field="date" bindchange="change">
-     <view class="field row"><image class="icon" src="/assets/CalendarDays.svg"/>{{form.date}}</view>
-    </picker>
-    <picker class="time" mode="time" value="{{form.time}}" data-field="time" bindchange="change">
-     <view class="field row"><image class="icon" src="/assets/Clock3.svg"/>{{form.time}}</view>
-    </picker>
-   </view>
-   <view class="row fields">
-    <view class="grow">
-     <view class="label">总人数<text class="small"> 含自己</text></view>
-     <picker range="{{capacity}}" value="{{capIndex}}" data-field="cap" bindchange="change">
-      <view class="field row"><image class="icon" src="/assets/UsersRound.svg"/>{{form.cap?form.cap+' 人':'请选择'}}</view>
-     </picker>
-    </view>
-    <view class="grow">
-     <view class="label">预计时长</view>
-     <picker range="{{durationLabels}}" value="{{minuteIndex}}" data-field="minutes" bindchange="change">
-      <view class="field row"><image class="icon" src="/assets/Clock3.svg"/>{{form.minutes?form.minutes+' 分钟':'请选择'}}</view>
-     </picker>
-    </view>
-   </view>
-   <view class="label">集合地点</view>
-   <picker range="{{places}}" value="{{form.place}}" data-field="place" bindchange="change">
-    <view class="field row"><image class="icon" src="/assets/MapPin.svg"/><text class="grow">{{places[form.place]}}</text><image class="icon" src="/assets/ChevronRight.svg"/></view>
-   </picker>
-  </view>
-  <block wx:if="{{online}}">
-  <view class="label">发起人昵称</view>
-  <input class="field nick" maxlength="12" placeholder="本局怎么称呼你？" value="{{nickname}}" bindinput="nickname"/>
-  <view class="notice">仅同步本局信息和席位。{{nameNotice}}</view>
-  </block>
-  <view wx:if="{{error}}" class="error">{{error}}</view>
-  <button class="primary full" disabled="{{busy}}" loading="{{busy}}" bindtap="generate">生成邀请卡</button>
-  <button wx:if="{{fallback}}" class="soft full" bindtap="localCard">改用群聊邀请 · 不同步席位</button>
-  <view class="footnote" wx:if="{{online}}">席位凭证存在本设备，换设备或清缓存后无法管理。</view>
- </block>
- <block wx:elif="{{screen==='loading'}}">
-  <view class="blank">{{error || '正在打开本局…'}}<button wx:if="{{error}}" class="textBtn" bindtap="refresh">重新加载</button></view>
- </block>
- <block wx:elif="{{screen==='card' && card}}">
-  <view class="ticket">
-   <view class="poster">
-    <image mode="aspectFill" src="{{card.game.image}}"/>
-    <view class="shade"></view>
-    <view class="ticketTitle"><view class="stamp">{{room.cancelled?'已取消':card.ended?'已结束':card.expired?'已开局':'桌游邀请卡'}}</view>{{card.game.name}}</view>
-   </view>
-   <view class="info">
-    <view class="row"><image class="icon" src="/assets/CalendarDays.svg"/>{{card.dateLabel}}</view>
-    <view class="row"><image class="icon" src="/assets/Clock3.svg"/>{{card.span}}<text class="small"> 北京时间</text></view>
-    <view class="row"><image class="icon" src="/assets/UsersRound.svg"/>{{card.form.cap}} 人局 · 预计 {{card.form.minutes}} 分钟</view>
-    <view class="row"><image class="icon" src="/assets/MapPin.svg"/>{{card.venue}}</view>
-   </view>
-   <view wx:if="{{room}}" class="tear roster">
-    <block wx:if="{{!showPoster}}">
-    <view class="row"><text class="lime">{{room.label}}</text><text wx:if="{{!room.closed}}" class="strong">{{room.seats.length}} / {{room.capacity}} 人</text></view>
-    <view wx:if="{{!room.closed}}" class="slots">
-     <view class="seat {{item.mine?'mine':''}} {{item.name?'':'vacant'}}" wx:for="{{room.slots}}" wx:key="no">
-      <text class="num">{{item.no}}</text><text class="player">{{item.name||'等你入座'}}</text><text class="seatRole">{{item.mine?'我':item.host?'发起人':''}}</text>
-     </view>
-    </view>
-    </block>
-    <view wx:if="{{codeImage && !room.closed && showPoster}}" class="scan">
-     <image mode="aspectFit" src="{{codeImage}}"/>
-    </view>
-    <view wx:if="{{codeHint && (showPoster || !codeImage)}}" class="small">{{codeHint}}</view>
-   </view>
-   <view wx:else class="tear"><view class="lime">{{card.expired?'本场预约已截止':'想参加？回微信群接龙'}}</view>
-    <view class="small">{{card.expired?'可以另选时间，再约一场。':'人数和具体地点以群内确认为准。'}}</view>
-   </view>
-  </view>
-  <block wx:if="{{room && !room.closed}}">
-   <button wx:if="{{codeImage}}" class="soft full" bindtap="togglePoster">{{showPoster?'返回席位名单':'展示扫码邀请卡'}}</button>
-   <view wx:if="{{showPoster}}" class="footnote">可直接截图转发，邀请卡不含报名名单。</view>
-   <block wx:elif="{{(!room.mine && !room.full) || editName}}">
-    <view class="label">本局昵称</view>
-    <input class="field nick" maxlength="12" placeholder="本局怎么称呼你？" value="{{nickname}}" bindinput="nickname"/>
-    <view class="notice">{{nameNotice}} 请用同一设备管理席位。</view>
-    <button class="primary full" disabled="{{busy}}" loading="{{busy}}" data-op="{{editName?'rename':'join'}}" bindtap="act">{{editName?'保存昵称':'加入本局'}}</button>
-    <button wx:if="{{editName}}" class="textBtn full" bindtap="dismiss">放弃修改</button>
-   </block>
-   <view wx:elif="{{confirm}}" class="box decision">
-    {{room.host?'取消后，所有人的席位都会释放。确认取消本局？':'退出后会释放你的席位。确认退出？'}}
-    <view class="row"><button class="textBtn" bindtap="dismiss">返回</button><button class="soft" disabled="{{busy}}" data-op="{{confirm}}" bindtap="act">确认{{room.host?'取消':'退出'}}</button></view>
-   </view>
-   <view wx:elif="{{room.mine}}" class="row">
-    <button class="textBtn" bindtap="rename">修改昵称</button>
-    <button class="textBtn danger" bindtap="confirm">{{room.host?'取消组局':'退出本局'}}</button>
-   </view>
-   <view class="row tools"><button class="textBtn" bindtap="refresh">刷新席位</button>
-    <button wx:if="{{!codeImage}}" class="textBtn" loading="{{qrBusy}}" bindtap="code">显示邀请码</button>
-   </view>
-  </block>
-  <view wx:if="{{error}}" class="error">{{error}}</view>
-  <button wx:if="{{!card.expired && !room.closed}}" class="{{room && !room.mine?'soft':'primary'}} full" open-type="share">发到微信群</button>
-  <button class="soft full" bindtap="edit">{{room || card.expired || received?'我也约这款':'修改预约'}}</button>
-  <view class="footnote" wx:if="{{!room && !received && !card.expired}}">修改后请重新分享，已发出的卡片不会自动更新。</view>
- </block>
- <block wx:else>
-  <view class="blank">{{error}}<button class="textBtn" bindtap="library">返回桌游仓库</button></view>
- </block>
+  <view wx:if="{{!total}}" class="blank">暂无上架桌游</view>
+  <view wx:elif="{{!results.length}}" class="blank">没有找到匹配的桌游<button class="textBtn" bindtap="reset">查看全部</button></view>
  <view class="version">桌游社 · {{version}}</view>
-</view>
-<view class="nav row">
- <button class="tab {{screen==='library'?'on':''}}" bindtap="library"><image src="/assets/Boxes{{screen==='library'?'On':''}}.svg"/>桌游仓库</button>
- <button class="tab {{screen==='form'?'on':''}}" bindtap="create"><image src="/assets/CalendarCheck{{screen==='form'?'On':''}}.svg"/>发起预约</button>
 </view>
 <view class="mask" wx:if="{{game}}" catchtap="close">
  <view class="sheet" catchtap="stop">
-  <image class="detailArt" src="{{game.image}}" mode="aspectFill"/>
+  <image class="detailArt" src="{{covers[game.cover] || game.image}}" mode="aspectFill"/>
   <button class="close" bindtap="close" aria-label="关闭">×</button>
   <view class="heading">{{game.name}}</view>
-  <view class="lime">{{game.pending?'人数、时长和难度待确认':game.tag+' · '+game.players+' · '+game.length+' · '+game.difficulty}}</view>
+  <view class="lime">{{game.tag}} · {{game.players}} · {{game.length}} · {{game.difficulty}}</view>
   <view class="desc">{{game.desc}}</view>
-  <button class="primary full" data-id="{{game.id}}" bindtap="create">＋ 发起预约</button>
+  <button class="primary" bindtap="close">返回仓库</button>
  </view>
 </view>
 <view class="opening" wx:if="{{opening}}">

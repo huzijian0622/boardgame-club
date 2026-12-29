@@ -1,6 +1,6 @@
 @import "./roll.wxss";
 @import "./opening.wxss";
-.page{padding:20rpx 30rpx calc(143rpx + env(safe-area-inset-bottom))}
+.page{padding:20rpx 30rpx calc(24rpx + env(safe-area-inset-bottom))}
 .row{display:flex;align-items:center;justify-content:space-between}
 .grow{flex:1;min-width:0}
 .lime,.tab.on,.switch{color:#c1fa54}
@@ -30,48 +30,15 @@ button.clear,button.close{font-size:42rpx;color:#d0dceb;padding:0;width:64rpx;mi
 .chip{display:inline-block;color:#bfcce0;background:#1c293a;font-size:26rpx;padding:12rpx 26rpx;margin-right:12rpx;border-radius:60rpx;font-weight:600}
 .chip.active{background:#c1fa54;color:#18220b}
 .grid{display:flex;flex-wrap:wrap;justify-content:space-between}
-.tile,.box,.ticket{border-radius:28rpx;background:#1a2536;border:1rpx solid #2b394d;overflow:hidden}
+.tile{border-radius:28rpx;background:#1a2536;border:1rpx solid #2b394d;overflow:hidden}
 .tile{position:relative;width:48.4%;margin-bottom:22rpx}
 .cover{height:236rpx;width:100%;display:block}
-.badge,.stamp{background:#0a101edf;color:#ddffac;border-radius:24rpx;padding:7rpx 16rpx;font-size:22rpx;font-weight:600}
+.badge{background:#0a101edf;color:#ddffac;border-radius:24rpx;padding:7rpx 16rpx;font-size:22rpx;font-weight:600}
 .badge{position:absolute;top:16rpx;left:14rpx}
 .tileCopy{padding:17rpx 19rpx 20rpx}
 .tileCopy .small{font-size:23rpx;margin:5rpx 0 18rpx}
 .title{font-size:32rpx;font-weight:730}
 button.outline{min-height:62rpx;font-size:25rpx;background:#293c32;color:#ceff7b;width:100%}
-.nav{position:fixed;bottom:0;right:0;left:0;z-index:5;background:#101b2afc;padding:10rpx 24rpx calc(12rpx + env(safe-area-inset-bottom));border-top:1rpx solid #29394d}
-button.tab{flex:1;color:#a7b9d1;flex-direction:column;font-size:23rpx;font-weight:550;min-height:84rpx}
-button.tab.on{color:#c1fa54}
-.tab image{width:41rpx;height:41rpx;margin:0 0 6rpx}
-.box{margin:22rpx 0;padding:26rpx}
-.thumb{width:100rpx;height:104rpx;border-radius:16rpx;margin-right:22rpx}
-.switch{font-size:24rpx}
-.label{font-size:28rpx;font-weight:650;margin:30rpx 0 14rpx}
-.form>.label:first-child{margin-top:0}
-.label .small{font-size:23rpx;font-weight:400}
-.dayButtons{margin-bottom:16rpx}
-.dayButtons .chip{display:flex;flex:1;min-height:60rpx;margin:0;background:#2b3c50}
-.dayButtons .chip.active{background:#c1fa54;color:#122009}
-.dayButtons .chip+.chip,.fields .time,.fields .grow+.grow{margin-left:16rpx}
-.time{width:39%}
-.field{background:#101a2a;justify-content:flex-start;padding:0 18rpx;font-size:28rpx}
-.field .icon,.info .icon{margin-right:14rpx}
-button.full{width:100%;margin-top:22rpx}
-.footnote{text-align:center;font-size:23rpx;margin-top:20rpx}
-.error{color:#ffbb94;font-size:25rpx}
-.ticket{animation:rise .26s ease-out}
-.poster{height:314rpx;position:relative}
-.poster image,.shade{width:100%;height:100%;position:absolute;top:0;left:0}
-.shade{background:linear-gradient(transparent 8%,#0a122535 30%,#101b2bf2)}
-.ticketTitle{position:absolute;bottom:25rpx;left:35rpx;font-size:49rpx;font-weight:800}
-.stamp{display:table;color:#1b250f;background:#c1fa54;margin-bottom:12rpx;letter-spacing:2rpx}
-.info{padding:24rpx 36rpx}
-.info .row{justify-content:flex-start;line-height:2.15;font-size:29rpx;font-weight:550}
-.info .small{margin-left:14rpx}
-.tear{border-top:2rpx dashed #40536a;position:relative;text-align:center;padding:32rpx 20rpx}
-.tear .lime{font-weight:700;font-size:34rpx;margin-bottom:8rpx}
-.tear::after,.tear::before{content:"";position:absolute;top:-20rpx;height:40rpx;width:40rpx;border-radius:50%;background:#0c121d}
-.tear::after{right:-20rpx}.tear::before{left:-20rpx}
 .blank{text-align:center;padding:100rpx 0}
 .mask{position:fixed;z-index:16;left:0;right:0;bottom:0;top:0;background:#030811c9;display:flex;align-items:flex-end}
 .sheet{width:100%;max-height:94vh;overflow-y:auto;position:relative;background:#192537;animation:rise .22s ease-out;padding:32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));border-radius:38rpx 38rpx 0 0}
@@ -82,20 +49,10 @@ button.close{position:absolute;top:46rpx;right:46rpx;background:#0c1322e0}
 @keyframes slideIn{from{opacity:.1;transform:translateY(-10%)}to{opacity:1;transform:translateY(0)}}
 @keyframes rise{from{opacity:0;transform:translateY(32rpx)}to{opacity:1;transform:translateY(0)}}
 @keyframes appear{from{opacity:0;transform:translateY(14rpx)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.sheet,.ticket,.shelf{animation:none}}
-.nick{width:100%;height:88rpx;color:#eef5ff}
-.notice{margin-top:13rpx;color:#adbed4;font-size:24rpx;line-height:1.55}
-.roster{padding:28rpx 30rpx}
-.roster .strong{font-weight:700;font-size:28rpx}
-.slots{display:flex;flex-wrap:wrap;gap:12rpx;margin-top:18rpx}
-.seat{width:calc(50% - 6rpx);display:flex;align-items:center;gap:9rpx;padding:16rpx 12rpx;border-radius:18rpx;background:#27374d;min-height:74rpx;font-size:25rpx}
-.num{border-radius:50%;font-size:20rpx;color:#c5d3e3;min-width:38rpx;line-height:38rpx;background:#172437}
-.player{text-align:left;flex:1;word-break:break-all}
-.seatRole{color:#c1fa54;font-size:19rpx}
-.vacant{background:transparent;border:2rpx dashed #40536a;color:#96a9bf}
-.mine{box-shadow:inset 0 0 0 2rpx #a7dc51;background:#2b3e35}
-.scan image{width:348rpx;height:348rpx;background:white;border-radius:18rpx;margin:32rpx auto 12rpx}
-.tools button{font-size:25rpx;color:#b7c8df;min-height:62rpx}
-button.danger{color:#ffb297}
-.decision{margin-top:22rpx;padding:24rpx;line-height:1.6}
-.decision .row{margin-top:20rpx}
+@media(prefers-reduced-motion:reduce){.sheet,.shelf{animation:none}}
+.pick{position:absolute;right:12rpx;top:12rpx;background:#c1fa54;color:#142010;border-radius:40rpx;font-size:21rpx;font-weight:700;padding:6rpx 14rpx}
+.title,.desc,.heading{word-break:break-all}
+.desc{white-space:pre-line}
+.sheet button.primary{width:100%}
+.tileCopy .title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{max-width:170rpx;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

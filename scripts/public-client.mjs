@@ -16,8 +16,8 @@ export function publicClient(input){
 }
 export async function configuration(){
  const key=publicClient(process.env.TCB_PUBLISHABLE_KEY)
- await writeFile('dist/invitation-client.json',JSON.stringify({key}))
- if(!key)console.log('Group card mode until a client Publishable Key is configured')
+ await writeFile('dist/catalog-client.json',JSON.stringify({key}))
+ if(!key)console.log('Using bundled catalog without a publishable key')
 }
 // Before changing production code, distinguish a gateway rejection from a
 // function error the incoming deployment may repair. After deploy require ready.
@@ -26,15 +26,15 @@ export async function verifyGateway({beforeDeploy=false}={}){
  if(!key)return
  for(let attempt=0;attempt<5;attempt++){
   const res=await fetch(functionURL,{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
-   headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({channel:'club-room-1',op:'health'})})
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({channel:'club-library-1',op:'health'})})
   const data=await res.json().catch(()=>null)
   if(res.status===403&&data?.code==='ACCESS_DENIED'){
-   throw Error('403 ACCESS_DENIED · 请检查 CloudBase 环境管理 → 安全管控 → OPA 策略鉴权，确认 anon 可 POST /v1/functions/boardclubV2，且没有匹配的 deny。参见 WECHAT.md。')
+   throw Error('403 ACCESS_DENIED · 请检查 CloudBase 环境管理 → 安全管控 → OPA 策略鉴权，确认 anon 可 POST /v1/functions/boardclubV2，且没有匹配的 deny。')
   }
-  if(res.status===401||res.status===403)throw Error('CloudBase rejected anonymous room access (HTTP '+res.status+'). Check client key and gateway policy.')
+  if(res.status===401||res.status===403)throw Error('CloudBase rejected anonymous catalog access (HTTP '+res.status+'). Check client key and gateway policy.')
   if(beforeDeploy&&res.ok&&data)return
-  if(res.ok&&data?.ready===true){console.log('Anonymous invitation endpoint verified',data.mode);return}
-  if(attempt===4)throw Error('Anonymous room endpoint unavailable: '+res.status+' '+String(data?.code||'INVALID_RESPONSE').replace(/[^A-Z_]/g,'').slice(0,32))
+  if(res.ok&&data?.ready===true&&data?.mode==='library'){console.log('Public catalog verified',data.mode);return}
+  if(attempt===4)throw Error('Catalog unavailable: '+res.status+' '+String(data?.code||'INVALID_RESPONSE').replace(/[^A-Z_]/g,'').slice(0,32))
   await new Promise(done=>setTimeout(done,3000))
  }
 }

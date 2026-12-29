@@ -1,5 +1,5 @@
 import {memo,useEffect,useRef} from 'react'
-import {library} from './data.js'
+import {useCover} from './web-service.js'
 
 // Indices into the active artwork palette, independent of the database IDs.
 const shelves=[
@@ -12,14 +12,13 @@ const shelves=[
  [-4, -0.68, [2,0,5]],
  [-5, -0.4,  [6,3,4]]
 ]
-function Sleeve({number,priority}){
- const game=library[number]
+function Sleeve({game,priority}){
  return <div className={'sleeve sleeve-'+game.id.slice(1)}>
-  <img loading={priority?"eager":"lazy"} src={clubAsset(game.art)} alt="" draggable={false} decoding="async" fetchPriority={priority?'high':'auto'}/>
-  {!['g14','g15'].includes(game.id)&&<div className="box-title"><strong>{game.id==='g1'?'Avalon':game.en||game.name}</strong>{game.en&&<span>{game.name}</span>}</div>}
+  <img loading={priority?"eager":"lazy"} src={useCover(game)} alt="" draggable={false} decoding="async" fetchPriority={priority?'high':'auto'}/>
+  {!game.cover&&!['g14','g15'].includes(game.id)&&<div className="box-title"><strong>{game.id==='g1'?'Avalon':game.en||game.name}</strong>{game.en&&<span>{game.name}</span>}</div>}
  </div>
 }
-export const CoverWall=memo(function CoverWall({lobby}){
+export const CoverWall=memo(function CoverWall({lobby,games:pool}){
  const scene=useRef(null)
  useEffect(()=>{
   const query=window.matchMedia?.('(prefers-reduced-motion: no-preference) and (pointer: fine)')
@@ -47,11 +46,12 @@ export const CoverWall=memo(function CoverWall({lobby}){
    el.style.removeProperty('--dx');el.style.removeProperty('--dy')
   }
  },[lobby])
+ if(!pool.length)return null
  return <div ref={scene} aria-hidden="true" className={'club-scene'+(lobby?'':' dimmed')}>
   <div className="pan">
    <div className="wall">
     {shelves.map(([col,shift,games])=><div key={col} className={'shelf'+(col<-1?' behind-copy':col===-1?' beside-copy':'')} style={{'--col':col,'--offset':shift,'--delay':Math.abs(col)*45+'ms','--from':col%2?'42%':'-38%'}}>
-     {games.map((n,j)=><Sleeve number={n} key={n} priority={j===1&&Math.abs(col)<2}/>)}
+     {games.map((n,j)=><Sleeve game={pool[n%pool.length]} key={n} priority={j===1&&Math.abs(col)<2}/>)}
     </div>)}
    </div>
   </div>
