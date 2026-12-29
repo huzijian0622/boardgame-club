@@ -27,3 +27,7 @@ await inspect('function settings',async()=>{
  const keys=(details.Environment?.Variables||[]).map(item=>item.Key)
  return {database:keys.includes('CLOUDBASE_APIKEY'),wxCode:keys.includes('WECHAT_APP_SECRET'),runtime:details.Runtime}
 })
+await inspect('anonymous access',async()=>{
+ const result=await api.env.describeApiKeyList({KeyType:'publish_key'})
+ return {publicClientKey:result.Data?.some(row=>row.Name==='publish_key'&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(row.ApiKey))||false}
+})
