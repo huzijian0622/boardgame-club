@@ -2,7 +2,7 @@ import CloudBase from '@cloudbase/manager-node'
 const {TCB_ENV_ID:envId,TENCENTCLOUD_SECRET_ID:secretId,TENCENTCLOUD_SECRET_KEY:secretKey,TCB_REGION:region}=process.env
 if(!envId||!secretId||!secretKey)throw Error('CloudBase configuration required')
 const app=CloudBase.init({envId,secretId,secretKey,...(region?{region}:{})})
-const name='boardclub_v2',fn='boardclubV2'
+const fn='boardclubV2'
 async function run(task,work){
  try{await work();console.log(task,'OK')}
  catch(e){console.error(String(e.message).match(/[0-9]{3,4}\b|runtime|Nodejs[0-9.]+|handler|unsupported|parameter|role|permission|access denied|invalid|installDependency|memory|[一-龥]{2,24}/ig)?.slice(0,12));console.error(task,/未开通文档型数据库/.test(e.message)?'NO_DOCUMENT_DATABASE':'',String(e.code||'failed').slice(0,80),String(e.message).match(/(?:tcb|scf|cos|cam|flexdb):[a-z]+/ig)||[]);process.exitCode=1}
@@ -13,13 +13,7 @@ await run('function lookup',async()=>{
  catch(e){if(!/ResourceNotFound|FunctionNotFound|not exist|不存在/i.test(e.code+' '+e.message))throw e}
 })
 import {resolve} from 'node:path'
-if(!process.exitCode)await run('function deploy',async()=>{
+if(exists&&!process.exitCode)await run('function deploy',async()=>{
  const config={func:{name:fn,handler:'index.main',timeout:15,memorySize:1024},functionPath:resolve('.function'),deployMode:'zip'}
- if(exists)await app.functions.updateFunctionCode(config)
- else await app.functions.createFunction(config)
+ await app.functions.updateFunctionCode(config)
 })
-// pgdoc collections use the console's basic permission presets.
-if(process.env.PGDOC_PRIVATE_COLLECTION!==name){
- console.error('Waiting for private pgdoc collection',name)
- process.exitCode=1
-}

@@ -1,295 +1,202 @@
-import QRCode from 'qrcode'
-import {Home,Boxes,CalendarCheck,Heart as Like} from 'lucide-react'
-import React,{useState,useEffect,useRef,useCallback} from 'react'
+import {useState,useEffect,useRef,useCallback} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Plus,Search,SlidersHorizontal,CalendarDays,LayoutGrid,List,Heart,Dices,Bell,Check,CalendarCheck2,UsersRound,Clock3,ChevronDown,RotateCw,X,Grid2X2,LoaderCircle,Layers3,ArrowDownWideNarrow,Store} from 'lucide-react'
-import {ctx,useClub,Avatar,GameMeta,EventMeta,Empty,Category,Drop,icons,categories,week} from './ui.jsx'
-import {dateKey,day,hero} from './data.js'
-import {Popups} from './popups.jsx'
+import {ArrowLeft,Plus,Search,Clock3,UsersRound,MapPin,CalendarDays,Share2,X,ArrowUpRight,CalendarPlus,MessageCircle,ChevronRight,Boxes,Dices} from 'lucide-react'
+import QRCode from 'qrcode'
+import {games,places,categories,searchGames,version,durations,dateOptions,draft,choose,seats,makeInvite,readInvite} from './invite.js'
 import {CoverWall} from './cover-wall.jsx'
-import './style.css'
-import './scene.css'
 import {Opening} from './opening.jsx'
-import './vault.css'
-const tabs=['组局大厅','桌游仓库','我的预约','我的订阅']
-const pages=['lobby','library','schedule','subscriptions']
-const defaults={cat:0,query:'',time:0,level:0,duration:0,only:false,count:0,date:'',sort:0}
-const navFromUrl=()=>Math.max(0,pages.indexOf(location.hash.slice(1)))
-import {guest} from './guest.js'
-import {hosted,cloud} from './account.jsx'
-function Root(){
- // Let invitations and bookmarks open straight to their destination.
- const [entrance,setEntrance]=useState(()=>location.hash||new URLSearchParams(location.search).get('event')?'done':'intro')
- const enter=useCallback(()=>setEntrance('leaving'),[])
+import './scene.css'
+import './style.css'
+
+const home='https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.com/'
+// Do not resume a member session from earlier releases.
+try{localStorage.removeItem('club.member')}catch{}
+function navigate(to){location.hash=to}
+function useClock(){
+ const [now,setNow]=useState(Date.now)
  useEffect(()=>{
-  if(entrance==='intro'){
-   window.addEventListener('hashchange',enter)
-   return ()=>window.removeEventListener('hashchange',enter)
-  }
-  if(entrance==='leaving'){
-   const delay=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:440
-   const timeout=setTimeout(()=>setEntrance('done'),delay)
-   return ()=>clearTimeout(timeout)
-  }
- },[entrance,enter])
- const [online,switchMode]=useState(()=>{
-  try{return hosted&&localStorage.getItem('club.member')==='yes'}catch{return false}
- })
- const initial=useRef(null)
- const [reauth,setReauth]=useState(false)
- function change(value,expired=false){
-  setReauth(expired)
-  try{
-   if(value)localStorage.setItem('club.member','yes')
-   else localStorage.removeItem('club.member')
-  }catch{}
-  initial.current=value||null
-  switchMode(!!value)
- }
+  const tick=()=>setNow(Date.now()),interval=setInterval(tick,30000)
+  document.addEventListener('visibilitychange',tick)
+  return ()=>{clearInterval(interval);document.removeEventListener('visibilitychange',tick)}
+ },[])
+ return now
+}
+function GameDetails({game,close,start}){
+ const ref=useRef()
+ useEffect(()=>{ref.current.showModal()},[])
+ return <dialog ref={ref} aria-labelledby="game-name" onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+  <section>
+   <button className="dismiss" aria-label="关闭" onClick={close}><X/></button>
+   <img className="banner" src={clubAsset(game.art)} alt=""/>
+   <div className="details">
+    <h2 id="game-name">{game.name}</h2>
+    <p className="meta">{game.pending?'人数、时长和难度待确认': [game.tag,game.players,game.length,game.difficulty].join(' · ')}</p>
+    <p>{game.desc}</p>
+    <button className="primary" onClick={()=>start(game)}><CalendarPlus size={19}/>发起预约</button>
+   </div>
+  </section>
+ </dialog>
+}
+function Library({start}){
+ const [category,setCategory]=useState('全部'),[query,setQuery]=useState(''),[selected,select]=useState(null)
+ const list=searchGames(query,category)
  return <>
-  {entrance!=='intro'&&<App key={String(online)} online={online} reauth={reauth} initial={initial.current} change={change}/>}
-  {entrance!=='done'&&<Opening enter={enter} leaving={entrance==='leaving'}/>}
+  <CoverWall lobby/>
+  <main className="wrap">
+   <section className="hero"><div className="intro">
+    <div className="overline"><i/>BOARD GAME CLUB</div>
+    <h1>今天，<span>玩点啥？</span></h1>
+    <p>挑一款桌游，约一桌朋友。</p>
+    <button className="primary lucky" onClick={()=>start()}><CalendarPlus/>发起预约</button>
+   </div></section>
+   <section className="board">
+    <div className="row heading"><h2>桌游仓库 <span>{list.length}</span></h2>
+     <label className="search"><Search size={18}/><input aria-label="搜索桌游" placeholder="搜索桌游名称" maxLength={40} value={query} onChange={e=>setQuery(e.target.value)}/>
+      {query&&<button aria-label="清空搜索" onClick={()=>setQuery('')}><X size={17}/></button>}</label>
+    </div>
+    <div className="row filters">{categories.map(c=><button key={c} aria-pressed={category===c} onClick={()=>setCategory(c)}>{c}</button>)}</div>
+    <div className="grid">
+     {list.map(g=><article key={g.id} className="tile">
+      <button className="art" aria-label={g.name+'详情'} onClick={()=>select(g)}>
+       <img src={clubAsset(g.art)} alt=""/><span>{g.tag}</span><i><ArrowUpRight size={17}/></i>
+      </button>
+      <div className="tileBody">
+       <button className="name" onClick={()=>select(g)}>{g.name}</button>
+       <div className="spec">{g.pending?'人数、时长和难度待确认':<><UsersRound/>{g.players}<b/><Clock3/>{g.length}</>}</div>
+       <div className="row bottom"><button className="read" onClick={()=>select(g)}>查看详情<ChevronRight size={15}/></button>
+       <button className="soft" onClick={()=>start(g)}><Plus size={16}/>约这款</button></div>
+      </div>
+     </article>)}
+    </div>
+    {!list.length&&<div className="empty">没有找到匹配的桌游。<button onClick={()=>{setQuery('');setCategory('全部')}}>查看全部</button></div>}
+   </section>
+  </main>
+  {selected&&<GameDetails game={selected} close={()=>select(null)} start={start}/>}
  </>
 }
-function requiresEmail(result){
- return ['SESSION_GATEWAY','SESSION_EMPTY','AUTH_EXPIRED'].includes(result?.code)
+function Ticket({card,game,form}){
+ const current=card?.game||game,fields=card?.form||form
+ return <section className="ticket">
+  <div className="poster">
+   <img src={clubAsset(current.art)} alt=""/>
+   <div><span>{!card?'邀请卡预览':card.ended?'已结束':card.expired?'已开局':'桌游邀请卡'}</span><h2>{current.name}</h2></div>
+  </div>
+  <div className="facts">
+   <p><CalendarDays/>{card?.dateLabel||fields.date||'请选择日期'}</p>
+   <p><Clock3/>{card?.span||fields.time||'请选择时间'}<small>北京时间</small></p>
+   <p><UsersRound/>{fields.cap?fields.cap+' 人局':'人数待定'} · {fields.minutes?'预计 '+fields.minutes+' 分钟':'时长待定'}</p>
+   <p><MapPin/>{places[fields.place]}</p>
+  </div>
+  <div className="tear">
+   <strong>{card?.expired?'本场预约已截止':'想参加？回微信群接龙'}</strong>
+   <p>{card?.expired?'可以另选时间，再约一场。':'人数和具体地点以群内确认为准。'}</p>
+  </div>
+ </section>
 }
-function App({online,change,initial,reauth}){
- const mounted=useRef(true)
- const latest=useRef(null),request=useRef(0),applied=useRef(0)
- async function connect(verify,token,verified){
-  if(locked.current)return
-  locked.current=true;setBusy(true)
-  try{
-   const client=await cloud()
-   if(verify){
-    try{await verify(token)}
-    catch{return '验证码无效或已过期，请重新获取。'}
-    verified()
-   }
-   const result=await client.sync()
-   if(requiresEmail(result))return {reauth:true}
-   if(!result?.me)return result?.error||'共享大厅暂时无法连接'
-   change(result)
-  }catch{return '无法加载登录服务，请刷新页面后重试。（CLIENT）'}
-  finally{locked.current=false;setBusy(false)}
+function Booking({form,update,onReady}){
+ const now=useClock(),dates=dateOptions(now)
+ const [error,setError]=useState('')
+ const game=games.find(g=>g.id===form.gid)
+ function set(k,v){setError('');update({...form,[k]:v})}
+ function generate(e){
+  e.preventDefault()
+  const card=makeInvite(form)
+  if(card.error)return setError(card.error)
+  onReady(card.token)
  }
- async function logout(){
-  if(locked.current)return
-  locked.current=true;setBusy(true)
-  try{await (await cloud()).logout();change(false)}catch{say('无法退出当前账号，请检查网络后重试。')}
-  finally{locked.current=false;setBusy(false)}
- }
- const [data,setData]=useState(null),[page,setPage]=useState(navFromUrl),[modal,setModal]=useState(reauth?{kind:'account'}:null),[toast,setToast]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
- const [filters,setFilters]=useState(defaults),[list,setList]=useState(false),[tab,setTab]=useState(0)
- const [now,setNow]=useState(Date.now())
- const wallet=data?.me.wallet||{balance:0,redeemed:[],equipped:null}
- const locked=useRef(false),timer=useRef(),first=useRef(true)
- const say=useCallback(text=>{clearTimeout(timer.current);setToast(text);timer.current=setTimeout(()=>setToast(''),2900)},[])
- const refresh=useCallback(async action=>{
-  const seq=++request.current
-  try{
-   const next=initial&&first.current&&!action?initial:online?await (await cloud()).sync(action,latest.current):guest(action)
-   if(!mounted.current)return null
-   if(online&&requiresEmail(next)){
-    // A late poll must not undo a more recent login or successful read.
-    if(seq===request.current)change(null,true)
-    return null
-   }
-   if(next?.error)throw Error(next.error)
-   if(next?.unchanged){applied.current=Math.max(applied.current,seq);setError('');setNow(Date.now());return}
-   if(!next?.me)throw Error('共享大厅暂不可用')
-   // A new role must refresh the controls even when the club revision is unchanged.
-   if(!latest.current||next.rev>latest.current.rev||(next.rev===latest.current.rev&&seq>applied.current)){
-    latest.current={rev:next.rev,viewer:next.viewer}
-    applied.current=seq
-    const {pairCode,...snapshot}=next
-    if(snapshot.history?.length)snapshot.events=snapshot.events.concat(snapshot.history)
-    setData(snapshot)
-   }
-   setError('');setNow(Date.now())
-   if(first.current){
-    first.current=false
-    const id=new URLSearchParams(location.search).get('event')
-    if(id&&hosted&&!online&&!id.startsWith('demo'))setModal({kind:'account'})
-    else if(id){
-     if(next.events.some(e=>e.id===id)||next.history?.some(e=>e.id===id))setModal({kind:'event',id})
-     else say('该组局已取消或不存在')
-     history.replaceState(null,'',location.pathname+location.hash)
-    }
-   }
-   return next
-  }catch(e){const text=online&&(!e?.message||!/[一-龥]/.test(e.message))?'同步失败，请检查网络或重新登录':e instanceof TypeError?'网络连接失败，请稍后重试':e.message
-   if(action)say(text);else setError(text);return null}
- },[])
- useEffect(()=>{
-  mounted.current=true
-  refresh()
-  const sync=()=>{if(!document.hidden&&!locked.current)refresh()}
-  const int=setInterval(sync,online?10000:25000)
-  const go=()=>{setPage(navFromUrl());setTab(0);setFilters(defaults);setModal(null);window.scrollTo(0,0)}
-  window.addEventListener('hashchange',go);window.addEventListener('focus',sync)
-  return ()=>{mounted.current=false;clearInterval(int);window.removeEventListener('focus',sync);window.removeEventListener('hashchange',go)}
- },[])
- function nav(i){
-  if(locked.current)return
-  if(location.hash!=='#'+pages[i])location.hash=pages[i]
-  setPage(i);setFilters(defaults);setTab(0);setModal(null);window.scrollTo({top:0,behavior:'instant'})
- }
- async function send(action){
-  if(locked.current)return
-  locked.current=true;setBusy(true)
-  try{return await refresh(action)}finally{locked.current=false;setBusy(false)}
- }
- const open=(kind,props={})=>setModal({kind,...props})
- const close=()=>{if(!locked.current)setModal(null)}
- const update=values=>setFilters(f=>({...f,...values}))
- async function toggle(g){
-  const on=!data.me.subs.includes(g.id)
-  if(await send({type:'sub',gid:g.id,on}))say(on?'已订阅《'+g.name+'》，有新局时会通知你':'已取消订阅《'+g.name+'》')
- }
- const unread=data?.me.notes.some(n=>n.at>(data.me.read||0))
- const getGame=id=>data?.games.find(g=>g.id===id)||data?.history?.find(e=>e.gid===id)?.archivedGame
- const upcoming=(data?.events||[]).filter(e=>!e.archivedGame&&e.start>now).sort((a,b)=>a.start-b.start)
- function random(){
-  const available=upcoming.filter(e=>e.players.length<e.cap&&e.index===-1)
-  if(!available.length){say('暂时没有可加入的空位，来发起一局吧');return}
-  const pool=available.length>1?available.filter(e=>e.id!==modal?.id):available
-  open('event',{id:pool[Math.floor(Math.random()*pool.length)].id,random:true})
- }
- function equip(id){return send({type:'equip',id})}
- async function redeem(prize){
-  const result=await send({type:'redeem',id:prize.id,expectedCost:prize.cost})
-  if(result)say('已兑换「'+prize.name+'」')
-  return result
- }
- return <ctx.Provider value={{online,reauth,connect,logout,data,equip,page,tab,setTab,filters,update,nav,open,modal,close,busy,send,say,toggle,getGame,upcoming,random,now,wallet,redeem}}>
- <CoverWall lobby={page===0}/>
- <header><div className="wrap bar">
- <div className="leadIn">
- <button className="mallBtn" aria-label="购物商城" disabled={!data} onClick={()=>open('mall')}><Store/><span>购物商城</span><em>{online&&!data?'—':wallet.balance} rc</em></button>
- <a className="brand" href="#lobby" onClick={e=>{e.preventDefault();nav(0)}}><img src={clubAsset('/logo.svg')} alt=""/>桌游社</a>
- </div>
- <nav><button className="quick" aria-label="快速组局" disabled={!data} onClick={()=>open("create")}><Plus/></button>{tabs.map((label,i)=><a key={i} className={page===i?'active':''} aria-current={page===i?'page':undefined} href={'#'+pages[i]} onClick={e=>{e.preventDefault();nav(i)}}>{React.createElement([Home,Boxes,CalendarCheck,Like][i])}{label}</a>)}</nav>
- <div className="right">
- {hosted&&!online&&<button className="memberLogin" onClick={()=>open('account')}>登录</button>}
- <button className="icon bell" aria-label="通知" disabled={!data} onClick={()=>{open('messages');if(unread)send({type:'read'})}}><Bell/>{unread&&<b/>}</button>
- <button className="profile" aria-label="个人设置" disabled={!data} onClick={()=>open('profile')}><Avatar p={data?.me||{av:0,name:'个人设置'}}/></button>
- <button className="btn primary create" onClick={()=>open('create')} disabled={!data}><Plus strokeWidth={2.6}/>发起组局</button></div>
- </div></header>
- <main className="wrap">
- {error&&<div className="alert">{error}<button onClick={()=>refresh()}>重新连接</button>{online&&<button onClick={logout}>返回访客模式</button>}</div>}
- {page===0&&<Hero/>}
- {data?<Board key={page} list={list} setList={setList}/>:!error&&<div className="loading"><LoaderCircle/>正在准备桌游…</div>}
- {data&&<footer><span>{online?'社员大厅 · 云端同步':'访客体验 · 仅本机生效'}</span><Share/></footer>}
+ return <main className="wrap workflow">
+  <section className="panel">
+   <div className="overline"><CalendarPlus size={18}/>发起预约</div>
+   <h2>约一桌朋友</h2><p>生成邀请卡发到群里，大家在群里接龙。</p>
+   <form onSubmit={generate}>
+    <label>想玩什么<select value={form.gid} onChange={e=>{setError('');update(choose(form,games.find(g=>g.id===e.target.value)))}}>
+     {games.map(g=><option key={g.id} value={g.id}>{g.name}　{g.pending?'人数、时长待确认':g.players+' · '+g.length}</option>)}</select></label>
+    <div className="row day"><label htmlFor="day">开局日期</label>
+     <div>{dates.days.map(d=><button type="button" key={d.date} aria-pressed={form.date===d.date} onClick={()=>set('date',d.date)}>{d.label}</button>)}</div>
+    </div>
+    <div className="pair date"><input id="day" type="date" min={dates.min} max={dates.max} value={form.date} required onChange={e=>set('date',e.target.value)}/>
+     <input type="time" aria-label="开局时间（北京时间）" value={form.time} required onChange={e=>set('time',e.target.value)}/>
+    </div>
+    <div className="pair">
+     <label>总人数 <small>含自己</small><select value={form.cap} required onChange={e=>set('cap',+e.target.value)}>
+      <option value="" disabled>请选择人数</option>{seats(game).map(n=><option key={n} value={n}>{n} 人</option>)}
+     </select></label>
+     <label>预计时长<select value={form.minutes} required onChange={e=>set('minutes',+e.target.value)}>
+      <option value="" disabled>请选择时长</option>{durations.map(n=><option key={n} value={n}>{n} 分钟</option>)}</select></label>
+    </div>
+    <label>集合地点<select value={form.place} onChange={e=>set('place',+e.target.value)}>
+     {places.map((s,i)=><option key={s} value={i}>{s}</option>)}</select></label>
+    {error&&<p role="alert">{error}</p>}
+    <button className="primary" type="submit"><Dices size={19}/>生成邀请卡</button>
+    <small>时间按北京时间计算。详细地址请在群内沟通。</small>
+   </form>
+  </section>
+  <aside><Ticket form={form} game={game}/></aside>
  </main>
- {data&&modal&&<Popups key={modal.kind+(modal.id||'')}/>}
- {toast&&!modal&&<div key={toast} className="toast" role="status">{toast}</div>}
- {modal&&toast&&<ModalToast text={toast}/>}
- </ctx.Provider>
 }
-import {createPortal} from 'react-dom'
-function ModalToast({text}){
- const [host,setHost]=useState(null)
- useEffect(()=>{setHost(document.querySelector('dialog[open]'))})
- return host?createPortal(<div className="toast" role="status">{text}</div>,host):null
-}
-function Hero(){
- const {online,random,data}=useClub()
- return <section className="hero">
- <div className="intro">
-  <span className="guest-tag">{online?(data?.me?.name?'共享大厅 · '+data.me.name:'共享大厅'):'访客体验 · 无需登录'}</span>
-  <h1>{hero.title}<span>{hero.accent}</span></h1>
-  <p>{online?hero.invitation:'模拟组局和预约，仅在本机生效。'}</p>
-  <button className="btn primary lucky" onClick={random} disabled={!data}><Dices size={21}/>帮我选一局</button>
- </div>
- </section>
-}
-function Board({list,setList}){
- const {data,page,filters:f,update,upcoming,getGame,nav,tab,setTab,open,now}=useClub()
- const games=page===1||page===3,schedule=page===2
- const countFilters=+!!f.level+ +!!f.duration+ +!!f.count+ +!!f.only+ +!!f.date
- const query=f.query.trim().toLowerCase()
- let entries=games?(page===1?data.games:data.me.subs.map(getGame).filter(Boolean)):schedule?
- data.events.filter(e=>e.index>=0&&(tab===2?e.archivedGame||e.start<=now:!e.archivedGame&&e.start>now&&(tab===0||e.index===0))).sort((a,b)=>tab===2?b.start-a.start:a.start-b.start):upcoming
- const total=entries.length
- entries=entries.filter(e=>{
-  const g=games?e:getGame(e.gid)
-  if(games&&g.pending&&(f.count||f.duration))return false
-  if(f.cat&&g.category!==f.cat||f.level&&g.level!==f.level-1)return false
-  const duration=games?g.minutes:e.duration
-  if(f.duration===1&&duration>60||f.duration===2&&(duration<=60||duration>120)||f.duration===3&&duration<=120)return false
-  if(f.count&&(games?g.max<f.count||g.min>f.count:e.cap-e.players.length<f.count))return false
-  if(!games){
-   if(f.only&&e.cap<=e.players.length)return false
-   const k=dateKey(e.start)
-   if(f.date&&k!==f.date||f.time===1&&k!==dateKey(now)||f.time===2&&k!==dateKey(now+day)||f.time===3&&![0,6].includes(week(e.start))||f.time===4&&k>=dateKey(now+7*day))return false
-  }
-  return [g.name,g.en,...(g.aliases||[]),e.place,e.players?.[0].name].filter(Boolean).join(' ').toLowerCase().includes(query)
- })
- if(games&&f.sort)entries.sort((a,b)=>Number(!!a.pending)-Number(!!b.pending)||(f.sort===1?a.minutes-b.minutes:f.sort===2?a.level-b.level:b.max-a.max))
- const clear=()=>update(defaults)
- return <section className={'board '+(page?'inner':'')}>
- <div className="titleRow">
- <h2>{page?tabs[page]:'近期组局'}<span className="count">{entries.length}</span></h2>
- <div className="tools">
- <label className="search"><Search/><input value={f.query} type="search" onChange={e=>update({query:e.target.value})} placeholder={games?'搜索桌游名称':'搜索桌游、地点'} aria-label="搜索"/>{f.query&&<button aria-label="清空搜索" onClick={()=>update({query:''})}><X size={16}/></button>}</label>
- {page===1?<button className="btn dark small" onClick={()=>open('add')}><Plus/>录入桌游</button>:<div className="views">{[LayoutGrid,List].map((Icon,i)=><button key={i} aria-label={i?'列表视图':'卡片视图'} aria-pressed={list===!!i} className={list===!!i?'active':''} onClick={()=>setList(!!i)}><Icon/></button>)}</div>}
- </div></div>
- {page===3&&!!total&&<p className="lead">有新的组局时，你会收到站内通知。</p>}
- {(total>0||schedule||page===0)&&<div className="barFilters">
- <div className="chips">
- {schedule?['即将开始','我发起的','历史组局'].map((s,i)=><button className={tab===i?'chosen':''} key={i} onClick={()=>{clear();setTab(i)}}>{s}</button>):categories.map((s,i)=>{const Icon=icons[i];return <button aria-pressed={f.cat===i} key={i} className={f.cat===i?'chosen':''} onClick={()=>update({cat:i})}><Icon/>{s}</button>})}
- </div>
- <div className="filters">
- {!schedule&&(games?<Drop options={['默认排序','时长从短到长','难度从低到高','人数从多到少']} icon={ArrowDownWideNarrow} selected={f.sort} onChange={sort=>update({sort})}/>:<Drop options={['全部时间','今天','明天','周末','未来 7 天']} icon={CalendarDays} selected={f.time} onChange={time=>update({time,date:''})}/>)}
- {!schedule&&<button className={'outline'+(countFilters?' filtered':'')} onClick={()=>open('filter',{games})}><SlidersHorizontal/>筛选{countFilters>0&&' · '+countFilters}</button>}
- </div></div>}
- {entries.length?<div className={list&&page!==1?'grid rowView':'grid'} key={[f.cat,f.time,f.sort,tab,list].join('-')}>
- {entries.map((x,i)=>games?<GameCard key={x.id} game={x} i={i}/>:<EventCard key={x.id} e={x} i={i}/>)}
- </div>:!total&&page===3?<Empty icon={Heart} title="还没有订阅的桌游" hint="点击桌游上的爱心，有人发起组局时就会通知你。"><button className="btn primary" onClick={()=>nav(1)}>逛逛桌游仓库</button></Empty>:!total&&schedule?<Empty icon={CalendarCheck2} title={['还没有即将开始的组局','你还没有发起组局','还没有历史组局'][tab]} hint={tab===1?'选好游戏、时间和地点，邀请大家一起来玩。':'从组局大厅找到下一场想玩的桌游吧。'}><button className="btn primary" onClick={()=>tab===1?open('create'):nav(0)}>{tab===1?'发起组局':'看看近期组局'}</button></Empty>:!total?<Empty icon={Dices} title="还没有新组局" hint="发起第一局，跟大家约个时间。"><button className="btn primary" onClick={()=>open('create')}>发起组局</button></Empty>:<Empty icon={Search} title="没有找到匹配的结果" hint="试试其他关键词，或放宽筛选条件。"><button className="btn primary" onClick={clear}>清空筛选</button></Empty>}
- </section>
-}
-export function Favorite({g,inline=false}){
- const {data,toggle,busy}=useClub(),on=data.me.subs.includes(g.id)
- return <button title={on?'取消订阅':'订阅桌游'} aria-label={(on?'取消订阅':'订阅')+g.name} aria-pressed={on} disabled={busy} className={(inline?'btn soft ':'round heart ')+(on?'liked':'')} onClick={e=>{e.stopPropagation();toggle(g)}}><Heart fill={on?'currentColor':'none'}/>{inline&&(on?'已订阅':'订阅桌游')}</button>
-}
-function clickable(handler){return {onClick:handler,onKeyDown:e=>{if((e.key==='Enter'||e.key===' ')&&e.target===e.currentTarget){e.preventDefault();handler()}},tabIndex:0}}
-function GameCard({game:g,i}){
- const {open,upcoming}=useClub()
- const n=upcoming.filter(e=>e.gid===g.id).length
- return <article className="card game" {...clickable(()=>open('game',{id:g.id}))} style={{'--i':Math.min(i,5)}}>
- <div className="cover"><img src={clubAsset(g.art)} alt={g.name}/><Favorite g={g}/></div>
- <div className="info"><div className="cardTitle"><h3>{g.name}</h3><Category id={g.category}/></div>
- <GameMeta g={g}/><div className="bottom"><span className="avail">{n?n+' 场近期组局':'暂无组局'}</span><button className="btn soft small" onClick={e=>{e.stopPropagation();open('create',{gid:g.id})}}><Plus/>发起组局</button></div></div>
- </article>
-}
-function EventCard({e,i}){
- const {getGame,open,now}=useClub(),g=getGame(e.gid)
- const left=e.cap-e.players.length,ended=g.archived||e.start<=now,mine=e.index!==-1,waiting=e.index>=e.cap
- const view=()=>open('event',{id:e.id})
- return <article className="card" {...clickable(view)} style={{'--i':Math.min(i,5)}}>
- <div className="cover"><img src={clubAsset(g.art)} alt={g.name} className={g.archived?"archived":undefined} loading={i>5?'lazy':'eager'}/>
- <span className={'status '+(ended||left<=0?'full':mine?'mine':'')}><i/>{ended?'已开始':mine?waiting?'候补中':e.index?'已预约':'我发起的':left<=0?'已满员':'招募中'}</span>
- {!g.archived&&<Favorite g={g}/>}</div>
- <div className="info">
- <div className="cardTitle"><h3>{g.name}</h3><Category id={g.category}/></div>
- <EventMeta e={e}/>
- <div className="bottom"><div className="joiners">
- <div className="faces">{e.players.slice(0,Math.min(4,e.cap)).map((p,j)=><Avatar p={p} key={j}/>)}</div>
- <span><strong>{Math.min(e.players.length,e.cap)}</strong> / {e.cap} 人</span></div>
- <button className={'btn small '+(ended||mine||left<=0?'soft':'primary')}>{ended||mine?'查看详情':left<=0?'加入候补':'立即预约'}</button></div>
- </div></article>
-}
-createRoot(document.getElementById('app')).render(<Root/>)
-
-function Share(){
- const ref=useRef(null),[img,setImg]=useState('')
- if(location.protocol==='file:')return null
- async function show(){
- const url=new URL('./',location.href).href
- setImg(await QRCode.toDataURL(url,{width:720,margin:4,errorCorrectionLevel:'M'}))
- ref.current.showModal()
+function Invite({token,own,edit}){
+ const now=useClock(),card=readInvite(token,now)
+ const [qr,setQr]=useState(''),[hint,setHint]=useState('')
+ const url=home+'#invite/'+card.token
+ useEffect(()=>{
+  let alive=true
+  if(!card.error&&!card.expired)QRCode.toDataURL(url,{margin:3,width:324,errorCorrectionLevel:'M'}).then(v=>{if(alive)setQr(v)}).catch(()=>{})
+  return ()=>{alive=false}
+ },[url,card.expired,card.error])
+ if(card.error)return <section className="empty">{card.error}<button onClick={()=>navigate('library')}>返回仓库</button></section>
+ async function share(){
+  if(Date.now()>=card.start){setHint('本场预约已截止');return}
+  try{await navigator.share({title:'桌游社',text:card.title,url})}
+  catch(e){if(e.name!=='AbortError')setHint('请手动选择下方的链接进行分享。')}
  }
- return <><button onClick={show}>分享二维码</button><dialog className="pad qr" ref={ref}><h2>桌游社 · 邀请好友</h2>{img&&<img src={img} alt="本网站二维码"/>}<p>长按保存图片，分享给朋友</p><button className="btn primary" onClick={()=>ref.current.close()}>关闭</button></dialog></>
+ return <main className="wrap workflow ready">
+  <Ticket card={card}/>
+  <section className="panel share">
+   <div className="overline"><MessageCircle size={18}/>桌游社 · 活动邀请</div>
+   <h2>{card.expired?'这场已开局':own?'邀请卡已生成':'一起上桌吧'}</h2>
+   {card.expired?<p>这张邀请卡已过期。要再约一场吗？</p>:<>
+    <p>{own?'把链接或二维码发到微信群，邀请朋友接龙。':'请回到分享这张卡片的微信群接龙。'}</p>
+    {qr&&<img src={qr} alt="本场邀请的网页二维码" width="162" height="162"/>}
+    {navigator.share&&<button className="primary" onClick={share}><Share2 size={18}/>分享邀请卡</button>}
+    <label>邀请链接 · 点选后复制<input readOnly value={url} onFocus={e=>e.target.select()} onClick={e=>e.target.select()}/></label>
+    {hint&&<p role="status">{hint}</p>}
+    <small>任何拿到链接的人都能看到这张卡片。修改后请重新分享。</small>
+   </>}
+   <button className="soft" onClick={()=>edit(own&&!card.expired?card.form:draft(card.game))}>{own&&!card.expired?'修改预约':'我也约这款'}</button>
+  </section>
+ </main>
 }
+function App(){
+ const [intro,setIntro]=useState(()=>location.hash||location.search?'done':'intro')
+ const [route,routeTo]=useState(location.hash.slice(1))
+ const [form,update]=useState(draft),own=useRef(null)
+ const enter=useCallback(()=>setIntro('leaving'),[])
+ useEffect(()=>{
+  if(intro==='leaving'){
+   const id=setTimeout(()=>setIntro('done'),matchMedia('(prefers-reduced-motion: reduce)').matches?0:430)
+   return ()=>clearTimeout(id)
+  }
+ },[intro])
+ useEffect(()=>{
+  function change(){setIntro('done');routeTo(location.hash.slice(1));window.scrollTo(0,0)}
+  window.addEventListener('hashchange',change)
+  return ()=>window.removeEventListener('hashchange',change)
+ },[])
+ function start(g){update(draft(g));navigate('book')}
+ const book=route==='book',card=route.startsWith('invite/'),token=route.slice(7)
+ return <>
+ {intro!=='intro'&&<>
+  <header><div className="bar wrap row">
+   <a href="#library" className="logo"><img src={clubAsset('/logo.svg')} alt=""/>桌游社</a>
+   <nav><a href="#library" className={!book&&!card?'current':''}><Boxes size={18}/>桌游仓库</a>
+    <a href="#book" className={book?'current':''}><CalendarPlus size={18}/>发起预约</a></nav>
+   {(book||card)?<a href="#library" className="back"><ArrowLeft size={17}/>回仓库</a>:<span className="series">BOARD GAME CLUB</span>}
+  </div></header>
+  {book?<Booking form={form} update={update} onReady={id=>{own.current=id;navigate('invite/'+id)}}/>:
+   card?<Invite key={token} token={token} own={own.current===token} edit={f=>{update(f);navigate('book')}}/>:<Library start={start}/>}
+  <footer>桌游社 · {version}</footer>
+ </>}
+ {intro!=='done'&&<Opening enter={enter} leaving={intro==='leaving'}/>}
+ </>
+}
+createRoot(document.getElementById('app')).render(<App/>)

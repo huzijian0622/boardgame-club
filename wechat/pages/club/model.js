@@ -1,108 +1,150 @@
-const local=require('../../catalog')
-const {content,artPath,catalogFor}=require('./content')
-const pad=n=>String(n).padStart(2,'0')
-const day=86400000
-function dateTime(ms){
- const t=new Date(ms+28800000)
- return {date:t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate()),
-  time:pad(t.getUTCHours())+':'+pad(t.getUTCMinutes()),week:t.getUTCDay()}
-}
-function moment(ms){
- const t=dateTime(ms),today=dateTime(Date.now()).date,tomorrow=dateTime(Date.now()+day).date
- return (t.date===today?'今天':t.date===tomorrow?'明天':t.date.slice(5).replace('-','/'))+'  '+t.time
-}
-function avatar(member,catalog=local){
- const {spirits,ranks}=catalog
- const spirit=spirits.find(s=>s.id===member.special)
- const tile=spirit?.art||spirit?.tile
- const base={name:member.name||'',av:member.av||0,special:spirit?.id||'',color:spirit?ranks[spirit.rank].color:''}
- if(typeof tile==='number')return {...base,src:artPath('/night-spirits.webp'),
-   style:'width:300%;height:200%;left:-'+(tile%3*100)+'%;top:-'+(Math.floor(tile/3)*100)+'%;'}
- return {...base,src:artPath(typeof tile==='string'?tile:'/av'+base.av+'.svg'),style:''}
-}
-const baseFaces=Array.from({length:12},(_,av)=>avatar({av}))
-function mall(me,games,selected,catalog){
- const {prizes,spirits,ranks}=catalog
- const {balance=0,redeemed=[],equipped}=me?.wallet||{}
- const gallery=spirits.map(s=>{
-  const rank=ranks[s.rank],owned=redeemed.some(row=>row.id===s.id)
-  return {...s,owned,active:equipped===s.id,face:avatar({special:s.id},catalog),holiday:s.id==='nailong-christmas',tone:rank.color,
-   shade:s.art?'#17665e':rank.shade,tier:rank.name,missing:s.cost-balance,
-   label:equipped===s.id?'佩戴中':owned?'已收藏':s.cost+' rc'}
- })
- const featured=gallery.find(s=>s.id===selected)||gallery.find(s=>s.active)||gallery[gallery.length-1]
- const rewards=prizes.map(p=>({...p,art:games.find(g=>g.id===p.gid)?.art||'',
-  left:Math.max(0,p.stock-redeemed.filter(r=>r.id===p.id).length)}))
- const history=redeemed.slice().reverse().map(r=>{
-  const p=gallery.find(s=>s.id===r.id)||rewards.find(s=>s.id===r.id)
-  const t=dateTime(r.at)
-  return {id:r.id,name:p?.name||r.name||'奖品',face:p?.face||null,art:p?.art||'',when:t.date+' '+t.time,
-   cost:r.restored?'管理员补录':(r.cost??p?.cost)+' rc'}
- })
- return {gallery,featured,festive:gallery.find(s=>s.holiday)||null,collection:gallery.filter(s=>s.owned),rewards,history,balance}
-}
-function model(state,selection){
- const me=state.me,now=Date.now(),catalog=catalogFor(state)
- const {cats,levels}=catalog
- const games=state.games.map(g=>({...g,art:g.localArt||artPath(g.art),
-  cat:cats[g.category]||'玩法待确认',difficulty:levels[g.level]||'待确认',subscribed:!!me&&me.subs.includes(g.id),count:0}))
- const index=new Map(games.map(g=>[g.id,g]))
- const all=state.events.concat(state.history||[]).filter(e=>e.archivedGame||index.has(e.gid)).map(e=>{
-  const game=e.archivedGame?{...e.archivedGame,cat:'已下架',art:artPath(e.archivedGame.art)}:index.get(e.gid)
-  const ended=!!e.archivedGame||e.start<=now
-  if(!ended)game.count++
-  const free=Math.max(0,e.cap-e.players.length)
-  const roster=e.players.map(m=>avatar(m,catalog))
-  const badge=ended?'已开始':e.index===0?'我发起的':e.index>=e.cap?'候补第 '+(e.index-e.cap+1)+' 位':e.index>0?'已预约':free?'余 '+free+' 席':'可候补'
-  return {...e,game,free,ended,roster,faces:roster.slice(0,Math.min(4,e.cap)),badge,timeLabel:moment(e.start),
-   seats:Math.min(e.players.length,e.cap),endTime:dateTime(e.start+e.duration*60000).time,
-   action:ended?'再开一局':e.index===0?'取消组局':e.index>=e.cap?'退出候补':e.index>0?'退出预约':free?'预约席位':'加入候补'}
- }).sort((a,b)=>a.start-b.start)
- const events=all.filter(e=>!e.ended)
- const notes=(me?.notes||[]).map(n=>({text:n.text,when:moment(n.at),unread:n.at>(me.read||0),eid:all.some(e=>e.id===n.eid)?n.eid:''}))
- return {games,events,mine:events.filter(e=>e.index>=0),past:all.filter(e=>e.ended&&e.index>=0).reverse(),
-  subs:(me?.subs||[]).map(id=>index.get(id)).filter(Boolean),self:me?avatar(me,catalog):null,
-  notes,unread:notes.filter(n=>n.unread).length,admin:me?.admin===true,operatorHint:!!me?.verifyOperator,
-  canClear:!!me?.owner&&all.some(e=>e.demo),...content(catalog),...mall(me,games,selection,catalog)}
-}
-function conflict(list,start,duration,id){
- return list.find(e=>e.id!==id&&e.index>=0&&e.index<e.cap&&e.start<start+duration*60000&&e.start+e.duration*60000>start)?.game.name||''
-}
-function details(v,kind,id){
- if(kind==='game'||kind==='create'){
-  const game=v.games.find(g=>g.id===id)
-  if(!game)return null
-  return {...game,sessions:v.events.filter(e=>e.gid===id).map(({id,timeLabel,place,badge})=>({id,timeLabel,place,badge}))}
- }
- const e=v.events.concat(v.past).find(e=>e.id===id)
- if(!e)return null
- return {...e,conflict:e.index<0&&!e.ended?conflict(v.mine.concat(v.past),e.start,e.duration,id):''}
-}
-const defaults=()=>({level:0,duration:0,count:'',date:'',only:false,time:0,sort:0})
-function filtered(d){
- const {tab,cursor,search,cat,filters:f}=d
- const query=search.trim().toLowerCase()
- const gameList=tab===1||tab===4
- const list=gameList?(tab===1?d.games:d.subs):tab===3?
-  (cursor===2?d.past:cursor===1?d.mine.filter(e=>e.index===0):d.mine):d.events
- const today=Date.now()
- const results=list.filter(e=>{
-  const g=gameList?e:e.game
-  if(gameList&&g.pending&&(+f.count||f.duration))return false
-  if(cat&&g.category!==cat||f.level&&g.level!==f.level-1)return false
-  const minutes=gameList?g.minutes:e.duration
-  if(f.duration===1&&minutes>60||f.duration===2&&(minutes<=60||minutes>120)||f.duration===3&&minutes<=120)return false
-  if(+f.count&&(gameList?g.max<+f.count||g.min>+f.count:e.free<+f.count))return false
-  if(!gameList){
-   const t=dateTime(e.start)
-   if(f.only&&!e.free||f.date&&f.date!==t.date||f.time===1&&t.date!==dateTime(today).date||
-    f.time===2&&t.date!==dateTime(today+day).date||f.time===3&&![0,6].includes(t.week)||
-    f.time===4&&(e.start<=today||t.date>=dateTime(today+7*day).date))return false
+// Generated by scripts/wechat-assets.mjs from src/invite.js
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
   }
-  return [g.name,g.en,...(g.aliases||[]),e.place,e.players?.[0]?.name].join(' ').toLowerCase().includes(query)
- })
- if(gameList&&f.sort)results.sort((a,b)=>Number(!!a.pending)-Number(!!b.pending)||(f.sort===1?a.minutes-b.minutes:f.sort===2?a.level-b.level:b.max-a.max))
- const count=[f.level,f.duration,+f.count,f.date,f.only].filter(Boolean).length
- return {results,gameList,filterCount:count,filtered:!!(count||cat||search||f.time||f.sort)}
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/invite.js
+var invite_exports = {};
+__export(invite_exports, {
+  categories: () => categories,
+  choose: () => choose,
+  dateOptions: () => dateOptions,
+  draft: () => draft,
+  durations: () => durations,
+  games: () => games,
+  makeInvite: () => makeInvite,
+  places: () => places,
+  readInvite: () => readInvite,
+  searchGames: () => searchGames,
+  seats: () => seats,
+  version: () => version
+});
+module.exports = __toCommonJS(invite_exports);
+
+// src/data.js
+var cats = ["全部", "策略", "聚会", "推理", "休闲", "合作"];
+var levels = ["入门", "进阶", "硬核"];
+var day = 864e5;
+var list = [
+  [0, "卡坦岛", "Catan", 1, 3, 4, 90, 0, "在富饶的海岛上拓荒，收集资源、修路建村。试着用一只羊换到你最需要的那块砖。"],
+  [1, "阿瓦隆", "The Resistance: Avalon", 3, 5, 10, 60, 0, "圆桌之上，忠诚与背叛只隔着一次投票。观察发言和组队记录，找出藏在骑士中的爪牙。"],
+  [12, "猎巫镇", "Salem 1692", 3, 4, 12, 30, 1, "1692 年的塞勒姆，谁才是真正的女巫？积累指控，翻开嫌疑人的身份牌。阴谋牌一出，连刚刚洗清嫌疑的同伴都可能变成女巫。"],
+  [13, "狼人杀", "Werewolf", 3, 6, 18, 45, 0, "夜晚闭眼，天亮发言。村民从发言和投票中寻找破绽，狼人则要让自己的故事经得起推敲。组局时可以在说明里写明角色配置和主持方式。"],
+  [14, "箱庭喵喵", "", null, null, null, null, null, "开局前请根据手边的游戏盒确认人数和时长，生成邀请卡时可以自己填写。"],
+  [15, "富饶之城", "Citadels", 1, null, null, null, null, "每轮秘密选择角色，利用不同的能力收集金币、建造城区。猜猜谁选了国王，又有谁正盯着你的钱袋？", ["荣耀之城", "富饒之城"]],
+  [16, "我是大老板", "I'm the Boss!", 2, 3, 6, 60, 1, "谈成一笔生意，需要几位投资人点头。你打算怎么分红？小心，坐在对面的伙伴随时可能抢走老板的位子。"]
+];
+var library = list.map(([id, name, en, category, min, max, minutes, level, desc, aliases]) => ({
+  id: "g" + id,
+  name,
+  en,
+  category,
+  min,
+  max,
+  minutes,
+  level,
+  desc,
+  art: "/" + id + ".webp",
+  ...aliases ? { aliases } : {},
+  ...minutes == null ? { pending: true } : {}
+}));
+
+// src/invite.js
+var places = ["群内确认", "社团活动室", "桌游馆", "咖啡馆"];
+var games = library.map((g) => ({
+  ...g,
+  tag: cats[g.category] || "待确认",
+  difficulty: levels[g.level] || "待确认",
+  players: g.pending ? "人数待确认" : g.min + "–" + g.max + " 人",
+  length: g.pending ? "时长待确认" : g.minutes + " 分钟",
+  image: "/assets/" + g.art.slice(1, -5) + ".jpg"
+}));
+var categories = ["全部", ...[...cats.slice(1), "待确认"].filter((c) => games.some((g) => g.tag === c))];
+var durations = [30, 45, 60, 90, 120, 150, 180, 210, 240, 300, 360];
+var version = "3.2.0";
+var week = "日一二三四五六";
+var offset = 8 * 36e5;
+var dateOf = (ms) => new Date(ms + offset).toISOString().slice(0, 10);
+var clockOf = (ms) => new Date(ms + offset).toISOString().slice(11, 16);
+var clean = (s) => s.toLowerCase().replace(/\s+/g, "");
+function searchGames(search = "", category = "全部") {
+  const key = clean(search);
+  return games.filter((g) => (category === "全部" || category === g.tag) && [g.name, g.en, ...g.aliases || []].some((name) => clean(name).includes(key)));
 }
-module.exports={dateTime,model,details,avatar,baseFaces,defaults,filtered,conflict,moment}
+function dateOptions(now = Date.now()) {
+  const weekday = new Date(now + offset).getUTCDay();
+  const next = 6 - weekday;
+  const days = [0, 1, next < 2 ? 2 : next];
+  return { min: dateOf(now), max: dateOf(now + 366 * day), days: days.map((n, i) => ({
+    label: ["今天", "明天", next < 2 ? "后天" : "周六"][i],
+    date: dateOf(now + n * day)
+  })) };
+}
+function seats(game) {
+  const min = game.min || 2;
+  return Array.from({ length: (game.max || 30) - min + 1 }, (_, i) => min + i);
+}
+function draft(game = games[0], now = Date.now()) {
+  return { gid: game.id, date: dateOf(now + day), time: "19:00", cap: game.max || "", minutes: game.minutes || "", place: 0 };
+}
+function choose(form, game) {
+  return { ...form, gid: game.id, cap: game.max || "", minutes: game.minutes || "" };
+}
+function check(form, now, received) {
+  const { gid, date, time, cap, minutes, place } = form;
+  const game = games.find((g) => g.id === gid);
+  if (!game) return { error: "请选择桌游" };
+  if (!/^20\d\d-\d\d-\d\d$/.test(date) || !/^\d\d:\d\d$/.test(time)) return { error: "请填写日期和开局时间" };
+  const [y, m, d] = date.split("-").map(Number), [h, t] = time.split(":").map(Number);
+  const start = Date.UTC(y, m - 1, d, h, t) - offset;
+  if (dateOf(start) !== date || clockOf(start) !== time) return { error: "日期或时间无效" };
+  if (!received && start <= now) return { error: "请选择未来的开局时间" };
+  if (date > dateOf(now + 366 * day)) return { error: "请选择一年以内的时间" };
+  if (!seats(game).includes(cap)) return { error: "请选择包含发起人在内的总人数" };
+  if (!durations.includes(minutes)) return { error: "请选择预计时长" };
+  if (!Number.isInteger(place) || !places[place]) return { error: "请选择集合地点" };
+  const end = start + minutes * 6e4;
+  const when = m + "月" + d + "日 周" + week[new Date(start + offset).getUTCDay()];
+  const span = time + " – " + (dateOf(end) !== date ? "次日 " : "") + clockOf(end);
+  const token = ["v1", gid, date.replace(/-/g, ""), time.replace(":", ""), cap, minutes, place].join(".");
+  return {
+    token,
+    form: { gid, date, time, cap, minutes, place },
+    game,
+    start,
+    end,
+    when,
+    dateLabel: y + "年" + when,
+    span,
+    venue: places[place],
+    title: when + " " + time + "｜《" + game.name + "》" + cap + " 人局，回群接龙",
+    expired: start <= now,
+    ended: end <= now
+  };
+}
+function makeInvite(form, now = Date.now()) {
+  return check(form, now, false);
+}
+function readInvite(token, now = Date.now()) {
+  const invalid = { error: "邀请卡无效，请向发起人索取完整的邀请。" };
+  if (typeof token !== "string" || token.length > 48) return invalid;
+  const parts = /^v1\.(g\d{1,3})\.(\d{4})(\d\d)(\d\d)\.(\d\d)(\d\d)\.(\d{1,2})\.(\d{2,3})\.(\d)$/.exec(token);
+  if (!parts) return invalid;
+  const [, gid, y, m, d, h, t, cap, minutes, place] = parts;
+  const card = check({ gid, date: [y, m, d].join("-"), time: h + ":" + t, cap: +cap, minutes: +minutes, place: +place }, now, true);
+  return card.token === token ? card : invalid;
+}

@@ -1,93 +1,79 @@
-import {shared} from '../worker/shared.js'
 import assert from 'node:assert/strict'
-import {library} from '../src/data.js'
-let row
-const store={async read(){return row},async save(r,next){if((row?.rev||0)!==r)return false;row=next;return true}}
-const call=(uid,action)=>shared(store,{uid},{action})
-assert.ok((await shared(store,{uid:'a',isAnonymous:true})).error)
-const gid='g0'
-await call('b',{type:'sub',gid,on:true})
-const e=(await call('a',{type:'create',gid,start:Date.now()+3600000,cap:3,duration:60,place:'游戏室',note:''})).events[0]
-assert.equal((await call('b')).me.notes.length,1)
-assert.deepEqual((await call('a')).me.subs,[])
-await call('fourth',{type:'join',id:e.id})
-const join={type:'join',id:e.id}
-const results=await Promise.all(['b','c'].map(u=>call(u,join)))
-assert.deepEqual(results.map(r=>r.events[0].index).sort(),[2,3])
-assert.ok((await call('b',join)).error)
-assert.ok((await call('b',{...join,type:'cancel',uid:'a'})).error)
-await call('b',{...join,type:'leave'})
-assert.equal((await call('c')).events[0].index,2)
-assert.match((await call('c')).me.notes[0].text,/候补成功/)
-await call('c',{type:'profile',name:'南风',av:5})
-assert.deepEqual((await call('a')).events[0].players[2],{name:'南风',av:5})
-assert.equal((await call('a',{...join,type:'cancel'})).events.length,0)
-console.log('Shared roster checks passed')
-// A legacy catalog with and without a user-added copy of 狼人杀.
-const firstTwelve=library.slice(0,2).concat(Array.from({length:10},(_,i)=>({id:'g'+(i+2),name:'原桌游'+i})))
-{
- const custom={...library.find(g=>g.id==='g13'),id:'local-wolf',max:10,art:'/1.webp'}
- const before={
-  games:[custom,...firstTwelve],
-  members:{host:{name:'社长',av:2,subs:[custom.id],notes:[]}},
-  events:[{id:'prior',gid:custom.id,players:['host'],start:Date.now()+3600000,cap:10,duration:45}],
-  owner:'host'
- }
- let saved={rev:8,payload:JSON.stringify(before)}
- const db={async read(){return saved},async save(r,v){if(saved.rev!==r)return false;saved=v;return true}}
- const read=revision=>shared(db,{uid:'host'},{revision})
- const [one,two]=await Promise.all([read(8),read(8)])
- assert.equal(saved.rev,9)
- for(const value of [one,two]){
-  assert.equal(value.games.length,library.length)
-  assert.deepEqual(value.games.filter(g=>g.name==='狼人杀'),[custom])
-  assert.equal(value.games.filter(g=>g.name==='猎巫镇').length,1)
- }
- const updated=JSON.parse(saved.payload)
- for(const field of ['members','events','owner'])assert.deepEqual(updated[field],before[field])
- assert.deepEqual(await read(9),{unchanged:true})
- assert.equal(saved.rev,9)
+import {createRequire} from 'node:module'
+import {readFileSync,readdirSync,statSync} from 'node:fs'
+import {games,readInvite,version} from '../src/invite.js'
+const require=createRequire(import.meta.url)
+const {main}=require('../.function/index.js')
+const read=path=>readFileSync(path,'utf8')
+const db=read('.function/index.js')
+assert.doesNotMatch(db,/boardclub_v2|CloudBase|fetch\(|require\(|process\.env/)
+for(const channel of ['wechat','mini-email','wechat-http','review',undefined]){
+ const result=await main({channel,action:{type:'create'}},{})
+ assert.deepEqual(Object.keys(result).sort(),['code','error'])
+ assert.equal(result.code,'SERVICE_RETIRED')
 }
-{
- // All additions must support subscriptions and bookings, including pending titles.
- let saved={rev:1,payload:JSON.stringify({games:firstTwelve,events:[],owner:null,members:{}})}
- const db={async read(){return saved},async save(r,v){if(saved.rev!==r)return false;saved=v;return true}}
- const run=(uid,action)=>shared(db,{uid},{action})
- for(const [gid,cap] of [['g12',8],['g13',12],['g14',4],['g15',5],['g16',6]]){
-  const sub=await run('reader',{type:'sub',gid,on:true})
-  assert.ok(sub.me.subs.includes(gid))
-  const event=(await run('host',{type:'create',gid,start:Date.now()+cap*3600000,cap,duration:45,place:'测试室',note:''})).events[0]
-  const join=await run('reader',{type:'join',id:event.id})
-  assert.ok(join.me.notes.some(note=>note.eid===event.id))
-  assert.equal(join.events.find(e=>e.id===event.id).index,1)
- }
- assert.equal((await run('reader')).games.length,library.length)
+console.log('PASS retired member service, no credential access or database I/O')
+const project=JSON.parse(read('project.config.json'))
+assert.equal(project.miniprogramRoot,'wechat/')
+assert.equal(project.appid,JSON.parse(read('wechat/project.config.json')).appid)
+const files=readdirSync('wechat',{recursive:true,withFileTypes:true}).filter(f=>f.isFile()&&!f.name.startsWith('project.private')).map(f=>f.parentPath+'/'+f.name)
+assert.ok(files.reduce((n,path)=>n+statSync(path).size,0)<2097152)
+for(const file of files.filter(f=>/\.(js|json|wxml|wxss)$/.test(f))){
+ const code=read(file)
+ assert.doesNotMatch(code,/clipboard|boardclubV2|cloudbase|OpenID|authorize|scope\.|登录|头像|商城|订阅|绑定码|验证码|手机号|隐私授权|发放 rc/i,file)
+ for(const [,api] of code.matchAll(/\bwx\.(\w+)/g))assert.ok(['removeStorageSync','pageScrollTo'].includes(api),api)
 }
-await import('./library-test.mjs')
-console.log('旧仓库升级、并发去重、订阅通知和预约测试通过')
-// The real bundled Node function must reject client-supplied identity, even on a fresh instance.
-process.env.TCB_ENV='test'
-const {main}=await import('../.function/index.js')
-assert.equal((await main({uid:'a',user:{uid:'a'}})).code,'AUTH_MISSING')
-assert.equal((await main({},{environment:JSON.stringify({TCB_UUID:'a',TCB_ISANONYMOUS_USER:'true'})})).code,'AUTH_GUEST')
-if(!process.env.CLOUDBASE_APIKEY&&!process.env.SCF_NAMESPACE)
- assert.equal((await main({},{environment:JSON.stringify({TCB_UUID:'a'})})).code,'DB_CONFIG')
-console.log('Function identity & runtime checks passed')
-const {memberIdentity}=await import('../worker/identity.js')
-const profile=body=>({getUserInfo:async()=>body})
-const expired={getUserInfo:async()=>{throw {error:'unauthenticated'}}}
-assert.deepEqual(await memberIdentity('test',profile({sub:'verified',email:'test@example.com'})),{uid:'verified',admin:false})
-assert.equal(await memberIdentity('test',profile({sub:'guest'})),null)
-assert.equal(await memberIdentity('test',expired),null)
-assert.equal(await memberIdentity('test',profile({sub:'guest',email:'test@example.com',email_verified:false})),null)
-assert.deepEqual(await memberIdentity('test',profile({data:{sub:'member',email:'test@example.com'}})),{uid:'member',admin:false})
-assert.equal(await memberIdentity('test',profile({email:'test@example.com'}),reason=>reason),'AUTH_UID')
-assert.equal(await memberIdentity('test',expired,reason=>reason),'AUTH_EXPIRED')
-console.log('Identity fallback checks passed')
-await import('./rc-test.mjs')
-await import('./wechat-test.mjs')
-await import('./mini-email-test.mjs')
-await import('./wechat-http-test.mjs')
-await import('./mini-club-test.mjs')
-await import('./review-test.mjs')
-process.exit(0)
+assert.deepEqual(require('../wechat/pages/club/model.js').games,games)
+for(const game of games)assert.ok(statSync('wechat'+game.image).size>0)
+let app,page
+const removed=[]
+globalThis.App=x=>{app=x}
+globalThis.Page=x=>{page=x}
+globalThis.getApp=()=>app
+globalThis.wx={removeStorageSync:k=>removed.push(k),pageScrollTo(){}}
+require('../wechat/app.js')
+app.onLaunch()
+assert.deepEqual(removed,['club.email.v1','club.wechat.signedIn','club.privacy'])
+require('../wechat/pages/club/index.js')
+page.setData=patch=>Object.assign(page.data,patch)
+try{
+ page.onLoad({})
+ page.enter()
+ assert.equal(page.data.version,version)
+ page.search({detail:{value:'荣耀之城'}})
+ assert.equal(page.data.results.length,1)
+ page.reset()
+ const tap=id=>({currentTarget:{dataset:{id}}})
+ page.detail(tap('g15'))
+ page.create(tap('g15'))
+ page.generate()
+ assert.match(page.data.error,/人数/)
+ for(const [field,value] of [['cap',3],['minutes',3],['place',2]])page.change({currentTarget:{dataset:{field}},detail:{value:String(value)}})
+ page.generate()
+ const card=page.data.card
+ assert.equal(card.form.cap,5)
+ assert.equal(card.form.minutes,90)
+ assert.equal(card.venue,'桌游馆')
+ const share=page.onShareAppMessage()
+ assert.equal(share.imageUrl,card.game.image)
+ assert.equal(share.path,'/pages/club/index?i='+card.token)
+ const token=share.path.split('?i=')[1]
+ assert.deepEqual(readInvite(token),card)
+ page.edit()
+ assert.deepEqual(page.data.form,card.form)
+ page.library()
+ app.onShow({query:{i:token}})
+ page.onShow()
+ assert.equal(page.data.screen,'card')
+ assert.equal(page.data.received,true)
+ page.onLoad({i:token})
+ assert.equal(page.data.opening,false)
+ assert.equal(page.data.card.token,token)
+ page.onLoad({i:'malformed'})
+ assert.equal(page.data.screen,'invalid')
+ assert.equal(page.onShareAppMessage().path,'/pages/club/index')
+ const wxml=read('wechat/pages/club/index.wxml')
+ for(const [,name] of wxml.matchAll(/(?:bind|catch)\w+="(\w+)"/g))assert.equal(typeof page[name],'function',name)
+ assert.match(wxml,/open-type="share"/)
+ console.log('PASS native static package, no account or permission APIs, native share, cold and warm opens, web parity')
+}finally{page.onUnload()}

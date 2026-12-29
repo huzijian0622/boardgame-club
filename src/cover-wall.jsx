@@ -16,7 +16,7 @@ function Sleeve({number,priority}){
  const game=library[number]
  return <div className={'sleeve sleeve-'+game.id.slice(1)}>
   <img loading={priority?"eager":"lazy"} src={clubAsset(game.art)} alt="" draggable={false} decoding="async" fetchPriority={priority?'high':'auto'}/>
-  <div className="box-title"><strong>{game.id==='g1'?'Avalon':game.en||game.name}</strong>{game.en&&<span>{game.name}</span>}</div>
+  {!['g14','g15'].includes(game.id)&&<div className="box-title"><strong>{game.id==='g1'?'Avalon':game.en||game.name}</strong>{game.en&&<span>{game.name}</span>}</div>}
  </div>
 }
 export const CoverWall=memo(function CoverWall({lobby}){

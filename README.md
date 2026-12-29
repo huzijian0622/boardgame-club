@@ -1,21 +1,28 @@
-# boardgame-club
-桌游社 · 桌游管理与组局预约平台
-## 原生微信小程序
+# 桌游社 · 3.2.0
 
-先读 [微信小程序接入指南](WECHAT.md)，了解独立测试账号、隐私授权与提审步骤。用 GitHub Desktop 克隆本仓库，在微信开发者工具导入仓库根目录一次。根目录的 `project.config.json` 会自动指向 `wechat/`。原生版 3.1.3 登录后会随网站部署更新共享目录和图片。已有社员可直接使用网页邮箱验证码登录。首次绑定可在邮箱登录后的「我的 → 绑定当前微信」完成，之后点「微信一键登录」即可。
+[网页版](https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.com/#library) 和 [原生微信小程序](WECHAT.md) 只提供桌游仓库和发起预约。选好桌游、日期、北京时间、人数、时长、集合地点后生成邀请卡。发到群里，由群友自行接龙。
 
-[查看小程序界面预览和商城说明](WECHAT.md#更新和预览)。小程序同步网页的社员、组局、头像、订阅、商城与 rc。管理员发放须使用指定邮箱验证。
+![仓库、发起预约和邀请卡的模拟渲染](docs/wechat-club.jpg)
 
-## 桌游社 H5
+## 数据和分享
 
-访客数据只保存在本机，已登录社员使用共享数据库。使用独立 CloudBase 静态托管环境，根目录的同名文件会被覆盖，未清理历史文件。
+- 不设账号、测试登录、后台报名表或公共场次列表。没有复制、定位、选图、日历等授权接口。升级时清除旧版登录标记，不恢复旧会话。
+- 两端共享 `src/data.js` 的七款桌游和 `src/invite.js` 的邀请格式。网页使用网址片段 `#invite/…`，二维码在浏览器本地生成。小程序在用户主动转发时把场次信息放入小程序卡片路径。没有向桌游社上传预约的接口。
+- 邀请卡是场次快照，任何持有链接或卡片的人都可以查看和转发。请在群内商量详细地址和确认人数。编辑后需要重新分享，旧卡不会同步变更或被远程撤回。过期卡片会提示已开局或已结束。
+- 网页托管及微信分享平台仍按其各自规则处理必要的访问或转发信息。旧 CloudBase 用户和数据库记录原地保留，旧云函数替换为仅返回升级提示的入口。构建和发布均不执行数据迁移、清库或账号删除。旧代码可从提交 `e6c0ea6` 查阅。
 
-## 初次设置
-1. 在 https://console.cloud.tencent.com/tcb 选择环境，开通静态网站托管，记录环境 ID、地域和静态托管桶名。注意不要选成云存储桶。
-2. 打开 https://console.cloud.tencent.com/cam ，进入用户列表，新建自定义子用户 boardgame-deploy，仅开启编程访问。不要给管理员权限。
-3. 在策略中新建自定义策略，通过策略生成器选择云开发环境查询及静态托管查询（DescribeEnvInfo、DescribeStaticStore），按控制台支持范围限定到目标环境；再为该环境的静态托管桶对象配置 COS PutObject 上传权限。实际所需权限会随托管类型变化，若某项操作无法限定资源，先核实后再授权。将策略关联给子用户。
-4. 在子用户的安全凭证中创建 API 密钥，仅保存到 GitHub 仓库的 Actions Secrets，勿提交到 Git。填写 TCB_ENV_ID、TENCENTCLOUD_SECRET_ID、TENCENTCLOUD_SECRET_KEY。可在 Actions Variables 填写 TCB_REGION，如 ap-shanghai。
-5. 将本目录内容（含 .github/workflows/deploy.yml）合并到仓库根目录，避免覆盖已有改动。main 推送后会自动部署；也可在 Actions → CloudBase H5 → Run workflow 选择 main。未配置完整时仅检查构建，日志有跳过提示。
-6. 发布后用 HTTPS 域名在手机验收，页尾可生成分享二维码。访问失败检查域名、备案、HTTPS 和托管配置。上传失败时核对授权目标和具体拒绝的操作，不要直接授予全局管理权限。
-## 本地验证和回退
-使用 Node.js 22，依次运行 npm ci、npm run build、node scripts/check.mjs。回退时在 GitHub 上还原相应合并提交，检查变更再合并到 main。
+## 本地构建和检查
+
+使用 Node.js 22 或更新版本，在仓库根目录执行以下命令。
+
+```sh
+npm ci
+npm run build
+node scripts/check.mjs
+node scripts/function-build.mjs
+node scripts/shared-test.mjs
+```
+
+网页发布目录为 `dist/`。打包同时生成微信资源和 `wechat/pages/club/model.js`。修改目录或邀请规则后，请同时提交生成结果，并在开发者工具重新编译。修改后的邀请格式要兼容已发出的旧卡。
+
+主分支推送后由 CloudBase H5 工作流更新正式网页、离线包及旧服务的停用提示。小程序发布须通过微信开发者工具和公众平台单独完成。
