@@ -9,25 +9,29 @@ const html=await response.text()
 if(!response.ok||!html.includes('桌游仓库与预约')||html.includes('cloud.js'))throw Error('Verify static hosting')
 console.log('Static invitation site available')
 
-// Diagnose which public endpoint can serve account-free reservations.
-// Report only the presence of the expected route and deployment settings.
-async function inspect(name,check){
- try{console.log('Invitation check',name,await check())}
- catch(e){console.log('Invitation check',name,String(e.code||e.name).replace(/[^a-zA-Z0-9_.-]/g,'').slice(0,60))}
+
+// Do not expose any keys, request bodies or names in Actions logs.
+const config=await fetch('https://'+CdnDomain+'/invitation-client.json',{redirect:'error',signal:AbortSignal.timeout(10000)})
+if(!config.ok)throw Error('Client configuration unavailable')
+const {key}=await config.json()
+const {functionURL}=await import('../src/entry.js')
+const data={channel:'club-room-1',op:'health'}
+let health
+if(key){
+ const res=await fetch(functionURL,{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
+  headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(data)})
+ if(!res.ok)throw Error('Anonymous group service not ready')
+ health=await res.json()
+}else{
+ console.warn('::warning::Anonymous client pending. Only local invitations are enabled.')
+ try{
+  const result=await api.functions.invokeFunction('boardclubV2',data)
+  health=JSON.parse(result.RetMsg)
+ }catch{
+  console.warn('::warning::Cannot run private function health check with the deployment account.')
+ }
 }
-await inspect('routes',async()=>{
- const {Domains=[]}=await api.env.describeHttpServiceRoute({EnvId:envId})
- return Domains.map(site=>({
-  type:site.Domain===CdnDomain?'hosting':site.Domain?.endsWith('.tcloudbasegateway.com')?'gateway':site.Domain?.split('.').slice(-3).join('.'),
-  routes:site.Routes?.length||0,room:site.Routes?.some(r=>r.Path==='/club-room'&&r.UpstreamResourceName==='boardclubV2'&&!r.EnableAuth)||false
- }))
-})
-await inspect('function settings',async()=>{
- const details=await api.functions.getFunctionDetail('boardclubV2')
- const keys=(details.Environment?.Variables||[]).map(item=>item.Key)
- return {database:keys.includes('CLOUDBASE_APIKEY'),wxCode:keys.includes('WECHAT_APP_SECRET'),runtime:details.Runtime}
-})
-await inspect('anonymous access',async()=>{
- const result=await api.env.describeApiKeyList({KeyType:'publish_key'})
- return {publicClientKey:result.Data?.some(row=>row.Name==='publish_key'&&/^[\w-]+\.[\w-]+\.[\w-]+$/.test(row.ApiKey))||false}
-})
+if(health){
+ if(!health.ready)throw Error('Room database health check failed')
+ console.log('Room database ready. Invitation mode',health.mode)
+}
