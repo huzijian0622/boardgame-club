@@ -1,3 +1,4 @@
+import {verifyGateway} from './public-client.mjs'
 import CloudBase from '@cloudbase/manager-node'
 const {TCB_ENV_ID:envId,TENCENTCLOUD_SECRET_ID:secretId,TENCENTCLOUD_SECRET_KEY:secretKey,TCB_REGION:region}=process.env
 if(!envId||!secretId||!secretKey)throw Error('CloudBase configuration required')
@@ -13,10 +14,10 @@ await run('function lookup',async()=>{
  catch(e){if(!/ResourceNotFound|FunctionNotFound|not exist|不存在/i.test(e.code+' '+e.message))throw e}
 })
 import {resolve} from 'node:path'
+if(exists&&!process.exitCode)await verifyGateway({beforeDeploy:true})
 if(exists&&!process.exitCode)await run('function deploy',async()=>{
  const config={func:{name:fn,handler:'index.main',timeout:15,memorySize:1024},functionPath:resolve('.function'),deployMode:'zip'}
  await app.functions.updateFunctionCode(config)
 })
-import {verifyGateway} from './public-client.mjs'
 if(!exists)throw Error('Missing boardclubV2')
 if(!process.exitCode)await verifyGateway()

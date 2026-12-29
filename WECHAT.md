@@ -20,6 +20,26 @@ https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.com
 https://insufficient-quail-d2c4637511257.api.tcloudbasegateway.com
 ```
 
+## 腾讯云拒绝匿名调用（403 ACCESS_DENIED）
+
+先到[环境管理 → 安全管控 → OPA 策略鉴权](https://docs.cloudbase.net/envconfig/authz-opa/intro#console-entry)查看当前环境的「语法视图」。本项目使用 PostgreSQL 环境的客户端角色 `anon`，经 HTTP API 请求单个函数。无需开放数据库、修改 CAM 或重新生成 AppSecret。
+
+**仅当自定义策略为空时**，可用下方配置。已有策略时请备份并保留原文，勿重复声明 package。若已存在命中该请求的 deny，新增 allow 不能覆盖，应由环境管理员核对该 deny 的用途，并仅在允许的范围内处理该接口的冲突。
+
+```rego
+package authz.user
+
+allow if {
+    input.cloudbase.entrypoint_type == "tcbopenapi"
+    input.cloudbase.resource_type == "functions"
+    input.request.method == "POST"
+    input.request.path == "/v1/functions/boardclubV2"
+    input.subject.auth_type == "anon"
+}
+```
+
+保存后先运行 [CloudBase Runtime Configuration](https://github.com/huzijian0622/boardgame-club/actions/workflows/health.yml)，无需修改线上文件即可验证待发布的客户端配置。看到 `Room database ready` 后运行 [CloudBase H5](https://github.com/huzijian0622/boardgame-club/actions/workflows/deploy.yml)，选择 main 分支。发布会在更新云函数前检查调用权限，在上传网站前再次验证组局服务。
+
 ## 选用微信小程序码
 
 建议使用官方小程序码。进入 CloudBase 的「云函数 → boardclubV2 → 函数配置」，保留原变量，新建 `WECHAT_APP_SECRET`，填写小程序 `wx062d164fec94d586` 的 AppSecret。不要发送到聊天、提交到仓库或填入客户端。云函数通过微信稳定令牌接口生成无限量小程序码。若微信限制来源 IP，需按平台要求使用已加入白名单的固定云函数出口。

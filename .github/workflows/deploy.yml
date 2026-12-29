@@ -30,6 +30,7 @@ jobs:
           TCB_REGION: ${{ vars.TCB_REGION }}
           PGDOC_PRIVATE_COLLECTION: ${{ vars.PGDOC_PRIVATE_COLLECTION }}
       - run: node scripts/check.mjs
+      - run: node scripts/check-access.mjs
       - run: node scripts/function-build.mjs && node scripts/shared-test.mjs
       - uses: actions/upload-artifact@v4
         with:
