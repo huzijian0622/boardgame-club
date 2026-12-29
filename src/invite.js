@@ -1,3 +1,4 @@
+export * from "./entry.js"
 // No identity, organizer, free text or device identifiers in a shared invitation.
 // Both clients build and read the same versioned, strictly bounded set of fields.
 import {library,day,levels,cats} from './data.js'
@@ -7,7 +8,7 @@ export const games=library.map(g=>({...g,tag:cats[g.category]||'待确认',diffi
  image:'/assets/'+g.art.slice(1,-5)+'.jpg'}))
 export const categories=['全部',...[...cats.slice(1),'待确认'].filter(c=>games.some(g=>g.tag===c))]
 export const durations=[30,45,60,90,120,150,180,210,240,300,360]
-export const version='3.2.0'
+export const version='3.3.0'
 const week='日一二三四五六'
 const pad=n=>String(n).padStart(2,'0')
 const offset=8*3600000

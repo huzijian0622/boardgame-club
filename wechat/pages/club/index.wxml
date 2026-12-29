@@ -39,7 +39,7 @@
  </block>
  <block wx:elif="{{screen==='form'}}">
   <view class="heading">发起预约</view>
-  <view class="hint">生成邀请卡发到群里，大家在群里接龙。</view>
+  <view class="hint">{{online?'发起人占一席，朋友扫码进小程序报名。':'席位同步尚未开启，可先发邀请到群里接龙。'}}</view>
   <picker range="{{labels}}" value="{{gameIndex}}" bindchange="pickGame">
    <view class="selectGame box row">
     <image src="{{selected.image}}" mode="aspectFill" class="thumb"/>
@@ -79,16 +79,25 @@
     <view class="field row"><image class="icon" src="/assets/MapPin.svg"/><text class="grow">{{places[form.place]}}</text><image class="icon" src="/assets/ChevronRight.svg"/></view>
    </picker>
   </view>
+  <block wx:if="{{online}}">
+  <view class="label">发起人昵称</view>
+  <input class="field nick" maxlength="12" placeholder="本局怎么称呼你？" value="{{nickname}}" bindinput="nickname"/>
+  <view class="notice">仅同步本局信息和席位。{{nameNotice}}</view>
+  </block>
   <view wx:if="{{error}}" class="error">{{error}}</view>
-  <button class="primary full" bindtap="generate">生成邀请卡</button>
-  <view class="footnote">信息只写入邀请卡，具体地址请在群内沟通。</view>
+  <button class="primary full" disabled="{{busy}}" loading="{{busy}}" bindtap="generate">生成邀请卡</button>
+  <button wx:if="{{fallback}}" class="soft full" bindtap="localCard">改用群聊邀请 · 不同步席位</button>
+  <view class="footnote" wx:if="{{online}}">席位凭证存在本设备，换设备或清缓存后无法管理。</view>
+ </block>
+ <block wx:elif="{{screen==='loading'}}">
+  <view class="blank">{{error || '正在打开本局…'}}<button wx:if="{{error}}" class="textBtn" bindtap="refresh">重新加载</button></view>
  </block>
  <block wx:elif="{{screen==='card' && card}}">
   <view class="ticket">
    <view class="poster">
     <image mode="aspectFill" src="{{card.game.image}}"/>
     <view class="shade"></view>
-    <view class="ticketTitle"><view class="stamp">{{card.ended?'已结束':card.expired?'已开局':'桌游邀请卡'}}</view>{{card.game.name}}</view>
+    <view class="ticketTitle"><view class="stamp">{{room.cancelled?'已取消':card.ended?'已结束':card.expired?'已开局':'桌游邀请卡'}}</view>{{card.game.name}}</view>
    </view>
    <view class="info">
     <view class="row"><image class="icon" src="/assets/CalendarDays.svg"/>{{card.dateLabel}}</view>
@@ -96,13 +105,50 @@
     <view class="row"><image class="icon" src="/assets/UsersRound.svg"/>{{card.form.cap}} 人局 · 预计 {{card.form.minutes}} 分钟</view>
     <view class="row"><image class="icon" src="/assets/MapPin.svg"/>{{card.venue}}</view>
    </view>
-   <view class="tear"><view class="lime">{{card.expired?'本场预约已截止':'想参加？回微信群接龙'}}</view>
+   <view wx:if="{{room}}" class="tear roster">
+    <block wx:if="{{!showPoster}}">
+    <view class="row"><text class="lime">{{room.label}}</text><text wx:if="{{!room.closed}}" class="strong">{{room.seats.length}} / {{room.capacity}} 人</text></view>
+    <view wx:if="{{!room.closed}}" class="slots">
+     <view class="seat {{item.mine?'mine':''}} {{item.name?'':'vacant'}}" wx:for="{{room.slots}}" wx:key="no">
+      <text class="num">{{item.no}}</text><text class="player">{{item.name||'等你入座'}}</text><text class="seatRole">{{item.mine?'我':item.host?'发起人':''}}</text>
+     </view>
+    </view>
+    </block>
+    <view wx:if="{{codeImage && !room.closed && showPoster}}" class="scan">
+     <image mode="aspectFit" src="{{codeImage}}"/>
+    </view>
+    <view wx:if="{{codeHint && (showPoster || !codeImage)}}" class="small">{{codeHint}}</view>
+   </view>
+   <view wx:else class="tear"><view class="lime">{{card.expired?'本场预约已截止':'想参加？回微信群接龙'}}</view>
     <view class="small">{{card.expired?'可以另选时间，再约一场。':'人数和具体地点以群内确认为准。'}}</view>
    </view>
   </view>
-  <button wx:if="{{!card.expired}}" class="primary full" open-type="share">发到微信群</button>
-  <button class="soft full" bindtap="edit">{{card.expired||received?'我也约这款':'修改预约'}}</button>
-  <view class="footnote" wx:if="{{!received&&!card.expired}}">修改后请重新分享，已发出的卡片不会自动更新。</view>
+  <block wx:if="{{room && !room.closed}}">
+   <button wx:if="{{codeImage}}" class="soft full" bindtap="togglePoster">{{showPoster?'返回席位名单':'展示扫码邀请卡'}}</button>
+   <view wx:if="{{showPoster}}" class="footnote">可直接截图转发，邀请卡不含报名名单。</view>
+   <block wx:elif="{{(!room.mine && !room.full) || editName}}">
+    <view class="label">本局昵称</view>
+    <input class="field nick" maxlength="12" placeholder="本局怎么称呼你？" value="{{nickname}}" bindinput="nickname"/>
+    <view class="notice">{{nameNotice}} 请用同一设备管理席位。</view>
+    <button class="primary full" disabled="{{busy}}" loading="{{busy}}" data-op="{{editName?'rename':'join'}}" bindtap="act">{{editName?'保存昵称':'加入本局'}}</button>
+    <button wx:if="{{editName}}" class="textBtn full" bindtap="dismiss">放弃修改</button>
+   </block>
+   <view wx:elif="{{confirm}}" class="box decision">
+    {{room.host?'取消后，所有人的席位都会释放。确认取消本局？':'退出后会释放你的席位。确认退出？'}}
+    <view class="row"><button class="textBtn" bindtap="dismiss">返回</button><button class="soft" disabled="{{busy}}" data-op="{{confirm}}" bindtap="act">确认{{room.host?'取消':'退出'}}</button></view>
+   </view>
+   <view wx:elif="{{room.mine}}" class="row">
+    <button class="textBtn" bindtap="rename">修改昵称</button>
+    <button class="textBtn danger" bindtap="confirm">{{room.host?'取消组局':'退出本局'}}</button>
+   </view>
+   <view class="row tools"><button class="textBtn" bindtap="refresh">刷新席位</button>
+    <button wx:if="{{!codeImage}}" class="textBtn" loading="{{qrBusy}}" bindtap="code">显示邀请码</button>
+   </view>
+  </block>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <button wx:if="{{!card.expired && !room.closed}}" class="{{room && !room.mine?'soft':'primary'}} full" open-type="share">发到微信群</button>
+  <button class="soft full" bindtap="edit">{{room || card.expired || received?'我也约这款':'修改预约'}}</button>
+  <view class="footnote" wx:if="{{!room && !received && !card.expired}}">修改后请重新分享，已发出的卡片不会自动更新。</view>
  </block>
  <block wx:else>
   <view class="blank">{{error}}<button class="textBtn" bindtap="library">返回桌游仓库</button></view>

@@ -83,3 +83,19 @@ button.close{position:absolute;top:46rpx;right:46rpx;background:#0c1322e0}
 @keyframes rise{from{opacity:0;transform:translateY(32rpx)}to{opacity:1;transform:translateY(0)}}
 @keyframes appear{from{opacity:0;transform:translateY(14rpx)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.sheet,.ticket,.shelf{animation:none}}
+.nick{width:100%;height:88rpx;color:#eef5ff}
+.notice{margin-top:13rpx;color:#adbed4;font-size:24rpx;line-height:1.55}
+.roster{padding:28rpx 30rpx}
+.roster .strong{font-weight:700;font-size:28rpx}
+.slots{display:flex;flex-wrap:wrap;gap:12rpx;margin-top:18rpx}
+.seat{width:calc(50% - 6rpx);display:flex;align-items:center;gap:9rpx;padding:16rpx 12rpx;border-radius:18rpx;background:#27374d;min-height:74rpx;font-size:25rpx}
+.num{border-radius:50%;font-size:20rpx;color:#c5d3e3;min-width:38rpx;line-height:38rpx;background:#172437}
+.player{text-align:left;flex:1;word-break:break-all}
+.seatRole{color:#c1fa54;font-size:19rpx}
+.vacant{background:transparent;border:2rpx dashed #40536a;color:#96a9bf}
+.mine{box-shadow:inset 0 0 0 2rpx #a7dc51;background:#2b3e35}
+.scan image{width:348rpx;height:348rpx;background:white;border-radius:18rpx;margin:32rpx auto 12rpx}
+.tools button{font-size:25rpx;color:#b7c8df;min-height:62rpx}
+button.danger{color:#ffb297}
+.decision{margin-top:22rpx;padding:24rpx;line-height:1.6}
+.decision .row{margin-top:20rpx}

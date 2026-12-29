@@ -142,3 +142,25 @@ form>small,.share small{display:block;text-align:center;margin-top:12px}
  .details{padding:20px}
 }
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important}}
+fieldset{margin:0;border:none;min-width:0;padding:0}
+button:disabled{opacity:.52;cursor:wait}
+.panel .privacy{font-size:13px;margin-top:10px}
+.badgeRow{margin:0 8px 14px}
+.badgeRow strong{margin:0}
+.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.seat{background:#293a52;display:flex;align-items:center;gap:7px;border-radius:12px;min-height:50px;padding:10px;text-align:left;font-size:14px}
+.seat span{flex:none;display:grid;place-items:center;font-size:12px;background:#172437;color:#c5d3e3;border-radius:50%;width:23px;height:23px}
+.seat b{overflow-wrap:anywhere;flex:1;font-weight:550}
+.seat small,.caption{color:var(--lime)}
+.seat.mine{background:#2c3e35;box-shadow:inset 0 0 0 1px #a7dc51}
+.seat.vacant{border:1px dashed #536481;background:none;color:#a6b6cd}
+.live{min-width:0}
+.live img{background:white;display:block}
+.live>p,.caption{text-align:center}
+.caption{font-weight:650;font-size:14px;margin:18px 0 6px;line-height:1.6}
+.roomControls{margin-top:18px;flex-wrap:wrap;gap:12px}
+.roomControls button,.live p button{background:transparent;font-weight:600;color:var(--lime);font-size:14px;padding:6px 0}
+.roomControls .danger{color:#ffb297}
+.actionBox{margin-top:16px;border-top:1px solid #364964;padding-top:12px}
+@media(max-width:370px){.seat{font-size:12px;gap:4px;padding:5px}.panel{padding:18px}}
+.live a.saveCard{display:flex;align-items:center;justify-content:center;text-align:center;padding:14px 12px;border-radius:40px;font-weight:700;color:#16200d;background:var(--lime)}

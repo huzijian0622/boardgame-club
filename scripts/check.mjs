@@ -5,11 +5,13 @@ import {versions} from './club-art.mjs'
 const read=file=>readFileSync('dist/'+file,'utf8')
 const html=read('index.html')
 assert.match(html,/桌游仓库与预约/)
-assert.match(html,/connect-src 'none'/)
+assert.match(html,/connect-src https:\/\/insufficient-quail-d2c4637511257-1559374724\.tcloudbaseapp\.com https:\/\/insufficient-quail-d2c4637511257\.api\.tcloudbasegateway\.com;/)
+assert.equal(read('join.html'),html)
+assert.deepEqual(Object.keys(JSON.parse(read('invitation-client.json'))),['key'])
 for(const path of Object.keys(versions))assert.ok(statSync('dist'+path).size>0)
 for(const file of ['index.html','app.js','offline.html','cloud.js']){
  const data=read(file)
- assert.doesNotMatch(data,/tcloudbasegateway|boardclubV2|clubCloud|微信绑定|邮箱验证|测试账号|接收验证码|navigator\.clipboard|localStorage\.setItem/)
+ assert.doesNotMatch(data,/WECHAT_APP_SECRET|CLOUDBASE_APIKEY|clubCloud|微信绑定|邮箱验证|测试账号|接收验证码|navigator\.clipboard|club\.session/)
 }
 assert.equal(read('cloud.js').trim(),'/* Retired in 3.2.0 */')
 assert.deepEqual(games.map(g=>g.name),['卡坦岛','阿瓦隆','猎巫镇','狼人杀','箱庭喵喵','富饶之城','我是大老板'])

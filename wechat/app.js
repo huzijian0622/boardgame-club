@@ -1,3 +1,4 @@
+const {entryKey}=require('./pages/club/model')
 // Remove old client login markers on upgrade. Never restore a session.
 App({
  onLaunch(){
@@ -7,7 +8,6 @@ App({
  },
  onShow(options){
   // A share may reopen the running page without another Page.onLoad.
-  if(options?.query?.i!==undefined)this.incoming=options.query.i
-  else this.incoming=undefined
+  this.incoming=entryKey(options?.query)
  }
 })

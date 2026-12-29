@@ -17,3 +17,6 @@ if(exists&&!process.exitCode)await run('function deploy',async()=>{
  const config={func:{name:fn,handler:'index.main',timeout:15,memorySize:1024},functionPath:resolve('.function'),deployMode:'zip'}
  await app.functions.updateFunctionCode(config)
 })
+import {verifyGateway} from './public-client.mjs'
+if(!exists)throw Error('Missing boardclubV2')
+if(!process.exitCode)await verifyGateway()

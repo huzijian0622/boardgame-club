@@ -22,18 +22,83 @@ var invite_exports = {};
 __export(invite_exports, {
   categories: () => categories,
   choose: () => choose,
+  configURL: () => configURL,
   dateOptions: () => dateOptions,
+  displayName: () => displayName,
   draft: () => draft,
   durations: () => durations,
+  entryKey: () => entryKey,
+  functionURL: () => functionURL,
   games: () => games,
+  home: () => home,
+  isRoom: () => isRoom,
   makeInvite: () => makeInvite,
+  nameNotice: () => nameNotice,
+  nameTip: () => nameTip,
   places: () => places,
   readInvite: () => readInvite,
+  roomTitle: () => roomTitle,
+  scanBase: () => scanBase,
+  scanURL: () => scanURL,
   searchGames: () => searchGames,
+  seatView: () => seatView,
   seats: () => seats,
+  validName: () => validName,
   version: () => version
 });
 module.exports = __toCommonJS(invite_exports);
+
+// src/entry.js
+var home = "https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.com/";
+var scanBase = home + "join.html";
+function scanURL(key) {
+  return scanBase + "?i=" + key;
+}
+function entryKey(query = {}) {
+  const { i, scene, q } = query || {};
+  const inputs = [i, scene, q].filter((v) => v !== void 0);
+  if (!inputs.length) return void 0;
+  if (inputs.length !== 1 || typeof inputs[0] !== "string" || inputs[0].length > 512) return "";
+  try {
+    if (q !== void 0) {
+      const url = decodeURIComponent(q);
+      const prefix = scanURL("");
+      return url.startsWith(prefix) ? url.slice(prefix.length) : "";
+    }
+    return scene !== void 0 ? decodeURIComponent(scene) : i;
+  } catch (e) {
+    return "";
+  }
+}
+var functionURL = "https://insufficient-quail-d2c4637511257.api.tcloudbasegateway.com/v1/functions/boardclubV2";
+var configURL = home + "invitation-client.json";
+function isRoom(key) {
+  return typeof key === "string" && /^r1[A-Za-z0-9_-]{22}$/.test(key);
+}
+function validName(value) {
+  return typeof value === "string" && /^[\u3400-\u9fffA-Za-z0-9_·-]{1,12}$/.test(value) && !/[0-9]{6}/.test(value);
+}
+var nameTip = "请用 1–12 个汉字、字母、数字或 _ · -，请勿填联系方式。";
+var nameNotice = "昵称对持有邀请的人可见，无需真名。退出后从名单移除。";
+function displayName() {
+  const list2 = ["山雀", "黑猫", "飞鱼", "星星", "橘子", "白熊", "阿狸", "竹子", "可乐", "方糖", "青柠", "小鹿"];
+  return list2[Math.floor(Math.random() * list2.length)] + String(Math.floor(100 + Math.random() * 900));
+}
+function roomTitle(card) {
+  return card.when + " " + card.form.time + "｜《" + card.game.name + "》" + card.form.cap + " 人局，来占座";
+}
+function seatView(state) {
+  const mine = state.seats.find((s) => s.mine);
+  const remaining = state.capacity - state.seats.length;
+  return {
+    mine: (mine == null ? void 0 : mine.name) || "",
+    host: !!(mine == null ? void 0 : mine.host),
+    remaining,
+    full: remaining === 0,
+    label: state.cancelled ? "本局已取消" : state.closed ? "报名已截止" : remaining === 0 ? "已满员" : remaining + " 个空位",
+    slots: state.seats.concat(Array.from({ length: remaining }, () => ({ name: "" }))).map((s, i) => ({ ...s, no: i + 1 }))
+  };
+}
 
 // src/data.js
 var cats = ["全部", "策略", "聚会", "推理", "休闲", "合作"];
@@ -75,7 +140,7 @@ var games = library.map((g) => ({
 }));
 var categories = ["全部", ...[...cats.slice(1), "待确认"].filter((c) => games.some((g) => g.tag === c))];
 var durations = [30, 45, 60, 90, 120, 150, 180, 210, 240, 300, 360];
-var version = "3.2.0";
+var version = "3.3.0";
 var week = "日一二三四五六";
 var offset = 8 * 36e5;
 var dateOf = (ms) => new Date(ms + offset).toISOString().slice(0, 10);

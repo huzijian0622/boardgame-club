@@ -8,7 +8,27 @@ import {Opening} from './opening.jsx'
 import './scene.css'
 import './style.css'
 
-const home='https://insufficient-quail-d2c4637511257-1559374724.tcloudbaseapp.com/'
+import {home,scanURL,isRoom,displayName,nameNotice,validName,nameTip} from './entry.js'
+import {client} from './room-client.js'
+import {poster} from './poster.js'
+
+const service=client(async(url,data,key)=>{
+ if(!key&&(location.pathname.endsWith('/offline.html')||location.protocol==='file:'))return {key:''}
+ let response
+ try{
+  response=await fetch(url,{method:key?'POST':'GET',cache:'no-store',redirect:'error',credentials:'omit',
+   headers:key?{'Content-Type':'application/json',Authorization:'Bearer '+key}:{},
+   body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(15000)})
+ }catch{throw Error('连接失败，请检查网络并刷新。')}
+ if(!response.ok)throw Error('组局服务暂时不可用，请稍后重试。')
+ return response.json()
+},{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),remove:k=>localStorage.removeItem(k)})
+// QR rules send the same opaque key to the mini program via q. Normal
+// browsers may still open the ticket if the rule is not published yet.
+if(location.pathname.endsWith('/join.html')&&location.search){
+ const key=new URLSearchParams(location.search).get('i')
+ history.replaceState(null,'','/#invite/'+(isRoom(key)?key:'invalid'))
+}
 // Do not resume a member session from earlier releases.
 try{localStorage.removeItem('club.member')}catch{}
 function navigate(to){location.hash=to}
@@ -74,12 +94,12 @@ function Library({start}){
   {selected&&<GameDetails game={selected} close={()=>select(null)} start={start}/>}
  </>
 }
-function Ticket({card,game,form}){
+function Ticket({card,game,form,room,online}){
  const current=card?.game||game,fields=card?.form||form
  return <section className="ticket">
   <div className="poster">
    <img src={clubAsset(current.art)} alt=""/>
-   <div><span>{!card?'邀请卡预览':card.ended?'已结束':card.expired?'已开局':'桌游邀请卡'}</span><h2>{current.name}</h2></div>
+   <div><span>{!card?'邀请卡预览':room?.cancelled?'已取消':card.ended?'已结束':card.expired?'已开局':'桌游邀请卡'}</span><h2>{current.name}</h2></div>
   </div>
   <div className="facts">
    <p><CalendarDays/>{card?.dateLabel||fields.date||'请选择日期'}</p>
@@ -88,27 +108,45 @@ function Ticket({card,game,form}){
    <p><MapPin/>{places[fields.place]}</p>
   </div>
   <div className="tear">
+   {room?<><div className="row badgeRow"><strong>{room.label}</strong>{!room.closed&&<b>{room.seats.length} / {room.capacity} 人</b>}</div>
+    {!room.closed&&<div className="seats">{room.slots.map(s=><div key={s.no} className={s.mine?'seat mine':s.name?'seat':'seat vacant'}>
+     <span>{s.no}</span><b>{s.name||'等你入座'}</b>{(s.mine||s.host)&&<small>{s.mine?'我':'发起人'}</small>}
+    </div>)}</div>}
+   </>:!card&&online?<><strong>微信扫码，加入本局</strong><p>开局前可修改昵称或退出。</p></>:<>
    <strong>{card?.expired?'本场预约已截止':'想参加？回微信群接龙'}</strong>
-   <p>{card?.expired?'可以另选时间，再约一场。':'人数和具体地点以群内确认为准。'}</p>
+   <p>{card?.expired?'可以另选时间，再约一场。':'人数和具体地点以群内确认为准。'}</p></>}
   </div>
  </section>
 }
 function Booking({form,update,onReady}){
  const now=useClock(),dates=dateOptions(now)
- const [error,setError]=useState('')
+ const [error,setError]=useState(''),[name,setName]=useState(displayName)
+ const [busy,setBusy]=useState(false),[fallback,setFallback]=useState(false)
+ const [online,setOnline]=useState(true)
+ useEffect(()=>{let active=true;service.available().then(ok=>{if(active)setOnline(ok)}).catch(()=>{})
+  return ()=>{active=false}
+ },[])
  const game=games.find(g=>g.id===form.gid)
  function set(k,v){setError('');update({...form,[k]:v})}
- function generate(e){
+ async function generate(e){
   e.preventDefault()
   const card=makeInvite(form)
   if(card.error)return setError(card.error)
-  onReady(card.token)
+  if(busy)return
+  if(!online)return onReady(card.token)
+  if(!validName(name.trim()))return setError(nameTip)
+  setBusy(true);setError('');setFallback(false)
+  try{
+   const room=await service.create(card.token,name.trim())
+   if(location.hash==='#book')onReady(room.key)
+  }catch(e){setError(e.message);setFallback(true)}
+  finally{setBusy(false)}
  }
  return <main className="wrap workflow">
   <section className="panel">
    <div className="overline"><CalendarPlus size={18}/>发起预约</div>
-   <h2>约一桌朋友</h2><p>生成邀请卡发到群里，大家在群里接龙。</p>
-   <form onSubmit={generate}>
+   <h2>约一桌朋友</h2><p>{online?'你先占一席，朋友微信扫码加入本局。':'小程序席位同步尚未开启，可先发邀请到群里接龙。'}</p>
+   <form onSubmit={generate}><fieldset disabled={busy}>
     <label>想玩什么<select value={form.gid} onChange={e=>{setError('');update(choose(form,games.find(g=>g.id===e.target.value)))}}>
      {games.map(g=><option key={g.id} value={g.id}>{g.name}　{g.pending?'人数、时长待确认':g.players+' · '+g.length}</option>)}</select></label>
     <div className="row day"><label htmlFor="day">开局日期</label>
@@ -126,12 +164,20 @@ function Booking({form,update,onReady}){
     </div>
     <label>集合地点<select value={form.place} onChange={e=>set('place',+e.target.value)}>
      {places.map((s,i)=><option key={s} value={i}>{s}</option>)}</select></label>
+    {online&&<><label>发起人昵称<input value={name} required maxLength={12} onChange={e=>setName(e.target.value)} placeholder="本局怎么称呼你？"/></label>
+    <p className="privacy">{nameNotice} 场次与席位同步到云端，请用本浏览器管理。</p></>}
     {error&&<p role="alert">{error}</p>}
-    <button className="primary" type="submit"><Dices size={19}/>生成邀请卡</button>
+    <button className="primary" type="submit"><Dices size={19}/>{busy?'正在生成…':'生成邀请卡'}</button>
+    {fallback&&<button type="button" className="soft" onClick={()=>{
+     const local=makeInvite(form)
+     if(local.error)setError(local.error)
+     else onReady(local.token)
+    }}>改用群聊邀请 · 不同步席位</button>}
+    </fieldset>
     <small>时间按北京时间计算。详细地址请在群内沟通。</small>
    </form>
   </section>
-  <aside><Ticket form={form} game={game}/></aside>
+  <aside><Ticket form={form} game={game} online={online}/></aside>
  </main>
 }
 function Invite({token,own,edit}){
@@ -166,6 +212,95 @@ function Invite({token,own,edit}){
   </section>
  </main>
 }
+function LiveRoom({id,start}){
+ const [room,setRoom]=useState(null),[error,setError]=useState(''),[warning,warn]=useState('')
+ const [image,setImage]=useState('')
+ const [qr,setQR]=useState(null),[retry,setRetry]=useState(0),[busy,setBusy]=useState(false)
+ const [edit,editing]=useState(''),[name,setName]=useState('')
+ const seq=useRef(0)
+ const url=scanURL(id)
+ const sync=useCallback(async(op='read',value)=>{
+  const n=++seq.current
+  if(op!=='read'){setBusy(true);setError('')}
+  try{
+   const state=await service.update(id,op,value)
+   if(seq.current!==n)return
+   setRoom(state);warn('')
+   if(op!=='read'||state.closed)editing('')
+  }catch(e){
+   if(seq.current!==n)return
+   if(e.code==='MISSING')setRoom(null)
+   if(op==='read'||e.code==='MISSING')warn(e.message)
+   else setError(e.message)
+  }finally{if(seq.current===n)setBusy(false)}
+ },[id])
+ useEffect(()=>{
+  sync()
+  return ()=>{seq.current++}
+ },[sync])
+ useEffect(()=>{
+  if(!room||busy||room.closed)return
+  const refresh=()=>{if(!document.hidden)sync()}
+  const handle=setInterval(refresh,12000)
+  document.addEventListener('visibilitychange',refresh)
+  return ()=>{clearInterval(handle);document.removeEventListener('visibilitychange',refresh)}
+ },[room,busy,sync])
+ const open=!!room&&!room.closed
+ useEffect(()=>{
+  if(!open)return
+  let live=true
+  setQR(null)
+  service.code(id).then(async code=>{
+   if(!code)code={image:await QRCode.toDataURL(url,{width:410,margin:4,errorCorrectionLevel:'M'}),version:'rule'}
+   if(live)setQR(code)
+  }).catch(e=>{if(live)setQR({error:e.message})})
+  return ()=>{live=false}
+ },[id,url,open,retry])
+ useEffect(()=>{
+  let current=true
+  setImage('')
+  if(open&&qr?.image)poster(room.card,qr,clubAsset(room.card.game.art)).then(src=>{if(current)setImage(src)}).catch(()=>{})
+  return ()=>{current=false}
+ },[open,qr])
+ if(!room)return <section className="empty">{warning||'正在打开本局…'}{warning&&<button onClick={()=>sync()}>重试</button>}<button onClick={()=>navigate('library')}>回仓库</button></section>
+ const {card,closed,host}=room
+ async function share(){
+  try{await navigator.share({title:'桌游社',text:card.title,url})}
+  catch(e){if(e.name!=='AbortError')setError('请点选链接手动分享。')}
+ }
+ return <main className="wrap workflow ready">
+  <Ticket card={card} room={room}/>
+  <section className="panel share live">
+   <div className="overline"><MessageCircle size={18}/>桌游社 · 组局邀请</div>
+   <h2>{closed?room.label:host?'邀请卡已生成':'一起上桌吧'}</h2>
+   {warning&&<p role="alert">{warning}</p>}
+   {!closed&&<>
+    {!qr?<p role="status">正在准备邀请码…</p>:qr.error?<p role="alert">{qr.error} <button onClick={()=>setRetry(retry+1)}>重试</button></p>:<>
+     <img src={qr.image} alt="本局邀请码" width="192" height="192"/>
+     <div className="caption">{qr.version==='trial'?'体验版小程序码 · 仅限体验成员':qr.version==='release'?'微信扫一扫，进入小程序占座':'普通二维码 · 微信规则生效后可直达小程序'}</div>
+     <p>{qr.version==='rule'?'未配置或未发布扫码规则时，仅打开网页。可从小程序转发本局卡片。':'请用微信扫码，填写本局昵称后加入。'}</p>
+    </>}
+    {image&&<a className="primary saveCard" download={card.game.name+'-桌游社邀请卡.png'} href={image} target="_blank" rel="noopener">下载邀请卡 · 含扫码入口</a>}
+    {navigator.share&&<button className="soft" onClick={share}><Share2 size={18}/>分享邀请链接</button>}
+    <label>本局网页链接<input readOnly value={url} onFocus={e=>e.target.select()} onClick={e=>e.target.select()}/></label>
+    <small>邀请持有人可以看到名单。请仅发给想邀请的人。</small>
+    <div className="row roomControls">
+     <button disabled={busy} onClick={()=>sync()}>刷新席位</button>
+     {host&&<><button disabled={busy} onClick={()=>{editing('rename');setName(room.mine);setError('')}}>修改昵称</button>
+     <button disabled={busy} className="danger" onClick={()=>{editing('cancel');setError('')}}>取消组局</button></>}
+    </div>
+    {host&&edit&&<div className="actionBox">
+     {edit==='rename'?<label>本局昵称<input maxLength={12} value={name} onChange={e=>setName(e.target.value)}/></label>:<p>取消后所有席位都会释放，确认取消本局？</p>}
+     <div className="row roomControls"><button disabled={busy} onClick={()=>{editing('');setError('')}}>返回</button>
+      <button disabled={busy} onClick={()=>edit==='rename'&&!validName(name.trim())?setError(nameTip):sync(edit,edit==='rename'?name.trim():undefined)}>{edit==='rename'?'保存昵称':'确认取消'}</button>
+     </div>
+    </div>}
+   </>}
+   {error&&<p role="alert">{error}</p>}
+   <button className="soft" onClick={()=>start(card.game)}>再约一场</button>
+  </section>
+ </main>
+}
 function App(){
  const [intro,setIntro]=useState(()=>location.hash||location.search?'done':'intro')
  const [route,routeTo]=useState(location.hash.slice(1))
@@ -193,7 +328,7 @@ function App(){
    {(book||card)?<a href="#library" className="back"><ArrowLeft size={17}/>回仓库</a>:<span className="series">BOARD GAME CLUB</span>}
   </div></header>
   {book?<Booking form={form} update={update} onReady={id=>{own.current=id;navigate('invite/'+id)}}/>:
-   card?<Invite key={token} token={token} own={own.current===token} edit={f=>{update(f);navigate('book')}}/>:<Library start={start}/>}
+   card&&isRoom(token)?<LiveRoom key={token} id={token} start={start}/>:card?<Invite key={token} token={token} own={own.current===token} edit={f=>{update(f);navigate('book')}}/>:<Library start={start}/>}
   <footer>桌游社 · {version}</footer>
  </>}
  {intro!=='done'&&<Opening enter={enter} leaving={intro==='leaving'}/>}
